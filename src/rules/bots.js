@@ -145,18 +145,18 @@ export const pair = (s, a, b, kind, da, db) => { const x = G.promise(s, { from: 
 export const billOf = (s, k) => ({ law: s.bills[k].law, dir: s.bills[k].dir, repealBan: s.bills[k].repealBan });
 export function springTalks(s, bots) { // truces, mergers and joint projects
   const waiting = [], pact = {};
-  bots.forEach((b, i) => { if (b) for (const o of b.offers(V(s, i))) { if (!bots[o.to]) waiting.push({ kind: 'truce', from: i }); else if (bots[o.to].accept(V(s, o.to), o)) pair(s, i, o.to, 'truce'); } });
+  bots.forEach((b, i) => { if (b) for (const o of b.offers(V(s, i))) { if (!bots[o.to]) waiting.push({ kind: 'truce', from: i, to: o.to }); else if (bots[o.to].accept(V(s, o.to), o)) pair(s, i, o.to, 'truce'); } });
   if (s.year > s.start) bots.forEach((b, i) => {
     if (!b) return; const t = b.mergeWith(V(s, i)), q = s.parties.find(z => z.id === t); if (t == null || !q || G.partyOf(s, s.players[i]).members.length > 1) return;
-    if (!q.members.every(m => !bots[m] || bots[m].takeMerge(V(s, m), i))) return; if (q.members.some(m => !bots[m])) waiting.push({ kind: 'merge', from: i, party: t }); else G.merge(s, t, i);
+    if (!q.members.every(m => !bots[m] || bots[m].takeMerge(V(s, m), i))) return; if (q.members.some(m => !bots[m])) waiting.push({ kind: 'merge', from: i, party: t, to: q.members.find(m => !bots[m]) }); else G.merge(s, t, i);
   });
   const free = s.players.filter(p => JOBS.includes(p.job) && p.jailedUntil <= s.year).map(p => p.id);
-  for (const i of free) if (bots[i] && pact[i] == null) { const j = free.find(k => k !== i && pact[k] == null && (k > i || !bots[k]) && !(bots[i].grudges[k] > 0.8) && !(bots[k]?.grudges[i] > 0.8) && G.dist(s.players[i], s.players[k]) < 0.8); if (j != null && G.rand(s) < 0.3) { if (!bots[j]) waiting.push({ kind: 'joint', from: i }); else { pact[i] = j; pact[j] = i; } } }
+  for (const i of free) if (bots[i] && pact[i] == null) { const j = free.find(k => k !== i && pact[k] == null && (k > i || !bots[k]) && !(bots[i].grudges[k] > 0.8) && !(bots[k]?.grudges[i] > 0.8) && G.dist(s.players[i], s.players[k]) < 0.8); if (j != null && G.rand(s) < 0.3) { if (!bots[j]) waiting.push({ kind: 'joint', from: i, to: j }); else { pact[i] = j; pact[j] = i; } } }
   return { waiting, pact };
 }
 export function voteTrades(s, bots) {
-  const waiting = [];
-  bots.forEach((b, i) => { const o = b && s.players[i].jailedUntil <= s.year && b.trade(V(s, i)); if (!o) return; if (!bots[o.to]) waiting.push({ kind: 'trade', from: i, mine: o.mine, theirs: o.theirs }); else if (bots[o.to].takeTrade(V(s, o.to), i, o.mine, o.theirs)) pair(s, o.to, i, 'vote', billOf(s, o.mine), billOf(s, o.theirs)); });
+  const waiting = []; if (s.government === 'dictatorship') return waiting; // nobody votes
+  bots.forEach((b, i) => { const o = b && s.players[i].jailedUntil <= s.year && b.trade(V(s, i)); if (!o) return; if (!bots[o.to]) waiting.push({ kind: 'trade', from: i, to: o.to, mine: o.mine, theirs: o.theirs }); else if (bots[o.to].takeTrade(V(s, o.to), i, o.mine, o.theirs)) pair(s, o.to, i, 'vote', billOf(s, o.mine), billOf(s, o.theirs)); });
   return waiting;
 }
 export const botOrders = (s, bots, pact) => bots.map((b, i) => b && b.one(V(s, i), pact[i]));

@@ -13,8 +13,8 @@ const same = (a, b) => ['do', 'who', 'region', 'bloc', 'country', 'bill', 'dir',
 
 export class Match {
   // seats: [{ name, bot: null | 'honest' | 'mixed' | 'schemer' }]
-  constructor({ seats, seed, mix = 'mixed', all = false, years }) {
-    Object.assign(this, { seats, seed: seed | 0, mix, all, years, n: 0, stage: 'join', s: null, report: null, reports: [], offers: [], pact: {}, lines: [] });
+  constructor({ seats, seed, mix = 'mixed', all = false, years, rule = null }) {
+    Object.assign(this, { seats, seed: seed | 0, mix, all, years, rule: ARTICLES.rule.includes(rule) ? rule : null, n: 0, stage: 'join', s: null, report: null, reports: [], offers: [], pact: {}, lines: [] });
     this.bots = seats.map((p, i) => p.bot ? B.makeBot(p.bot, (seed % 1e6) + i * 97 + 5) : null);
     this.standin = seats.map((p, i) => p.bot ? null : B.makeBot('honest', (seed % 1e6) + i * 131 + 11)); // plays a turn for someone who is missing
     this.home = this.pre();
@@ -86,6 +86,7 @@ export class Match {
   do_draft(inputs) {
     const s = this.s, N = this.seats.length;
     this.drafts = this.seats.map((_, i) => { const d = inputs[i]?.draft, b = (this.bots[i] || this.standin[i]).draft(G.view(s, i)); return d ? Object.fromEntries(Object.keys(ARTICLES).map(k => [k, ARTICLES[k].find(v => String(v) === String(d[k])) ?? ARTICLES[k][0]])) : b; });
+    if (this.rule) this.drafts.forEach(d => { d.rule = this.rule; }); // the host picked the government
     const votes = this.seats.map((_, i) => { const v = inputs[i]?.place; return Number.isInteger(v) && v >= 0 && v < N && v !== i ? v : (i + 1 + Math.floor(G.rand(s) * (N - 1))) % N; }), c = this.places.map((_, i) => votes.filter(v => v === i).length), top = c.flatMap((x, i) => x === Math.max(...c) ? [i] : []);
     const w = top[Math.floor(G.rand(s) * top.length)]; [s.country, s.people] = this.places[w];
     this.report = { type: 'named', by: w, tie: top.length > 1 }; this.stage = 'vote';
@@ -106,7 +107,7 @@ export class Match {
     this.seats.forEach((_, i) => {
       const w = inputs[i]; let k = w ? w.k : Object.keys(ARTICLES).find(a => this.drafts[i][a] !== s.articles[a]), v = w ? ARTICLES[k]?.find(x => String(x) === String(w.v)) : this.drafts[i][k];
       if (w) { const l = clean(w.line, 90); if (l) this.lines.push({ by: i, text: l }); }
-      if (k && ARTICLES[k] && v !== undefined && v !== s.articles[k] && !this.amend.some(a => a.k === k && a.v === v)) this.amend.push({ by: i, k, v });
+      if (k && ARTICLES[k] && !(k === 'rule' && this.rule) && v !== undefined && v !== s.articles[k] && !this.amend.some(a => a.k === k && a.v === v)) this.amend.push({ by: i, k, v });
     });
     this.stage = 'amend'; if (!this.amend.length) this.do_amend({});
   }

@@ -1,7 +1,16 @@
 {
   "name": "formerly",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test test/*.test.js", "report": "node tools/report.js" }
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "report": "node tools/report.js",
+    "serve": "node tools/mock/server.js 8200",
+    "fb": "npx esbuild src/net/fb-entry.js --bundle --format=esm --minify --outfile=src/net/fb.js"
+  },
+  "devDependencies": {
+    "firebase": "^13.5.1",
+    "esbuild": "*"
+  }
 }

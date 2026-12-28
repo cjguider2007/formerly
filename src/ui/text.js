@@ -2,7 +2,16 @@
 import { COUNTRIES, REGIONS, PROGRAMS, LAWS } from '../rules/data.js';
 export const JOB = { leader: 'President', treasury: 'Treasury', foreign: 'Foreign Affairs', war: 'War', interior: 'Interior', opposition: 'Opposition' };
 export const BLOC = { workers: 'Workers', landowners: 'Landowners', business: 'Business', army: 'The army', church: 'The church', city: 'City middle class' };
+export const jobName = (j, g) => j === 'leader' ? { republic: 'President', monarchy: 'Monarch', oneparty: 'Party chairman', dictatorship: 'Dictator' }[g] || 'Leader' : j === 'opposition' ? { republic: 'Opposition', monarchy: 'Out of office', oneparty: 'Sidelined wing', dictatorship: 'Banned opposition' }[g] || 'Opposition' : JOB[j];
+export const GOV = { republic: 'Republic', monarchy: 'Monarchy', oneparty: 'One-party state', dictatorship: 'Dictatorship' };
+export const HOW = {
+  republic: 'Congress votes on everything. The president breaks ties, can veto, and can\'t serve two terms in a row.',
+  monarchy: 'The crown decides which bills become law. The council can delay a decree by one year. Favor gets you influence, and maybe the throne.',
+  oneparty: 'Everyone is a wing of one party. The party congress votes, and party regulars follow the chairman. The wings can throw the chairman out.',
+  dictatorship: 'The dictator rules by decree. Everyone else answers at the yearly address. The dictator has to keep three backers happy.',
+};
 export const ARTICLE = {
+  rule: ['Who leads', { elected: 'An elected president', crown: 'A crowned monarch', party: 'The chairman of the only party', strongman: 'Whoever holds the army' }],
   term: ['President\'s term', { 4: '4 years', 6: '6 years' }],
   apportion: ['Seats in congress', { population: 'By population', equal: 'Equal per region' }],
   army: ['The army answers to', { leader: 'The president', minister: 'The War minister', regions: 'The regions' }],
@@ -38,17 +47,24 @@ export const MOVE = {
   bribe: ['Bribe independents', 'Costs a stolen coin. About 13 votes.', 2],
   sabotage: ['Make the crisis worse', 'Quietly. Leaves evidence.', 2],
   emergency: ['Declare an emergency', 'Pass one bill by decree. People resent it.', 2],
+  flatter: ['Flatter the leader', 'Win favor. Costs a little public trust.', 1],
+  challenge: ['Challenge the chairman', 'Win a majority of the party congress and take the job.', 1],
+  accuse: ['Accuse someone of plotting', 'Pays if they are. Costs you favor if they aren\'t.', 1],
+  purge: ['Have someone taken away', 'Prison, no evidence needed. If they were innocent, people notice.', 1],
+  abdicate: ['Give up the throne', 'Keep everything but the crown. Die on the throne and you start over.', 1],
+  convention: ['Call a convention', 'Two-thirds of players can agree on a new kind of government.', 1],
   impeach: ['Move to impeach', 'Needs 67 votes and a public scandal.', 1],
-  coup: ['Launch the coup', 'Win and the republic is over. Fail and you go to prison.', 3],
+  coup: ['Launch the coup', 'Win and you decide what kind of country this is. Fail and you go to prison.', 3],
   rest: ['Sit in a cell', 'You are in prison this year.', 1],
 };
 const cap = x => x[0].toUpperCase() + x.slice(1);
 
-export const billName = (s, b) => b.repealBan ? 'Let presidents serve back-to-back terms' : `${cap(b.law)}: ${LAWS[b.law].settings[s.laws[b.law]]} → ${LAWS[b.law].settings[s.laws[b.law] + b.dir] ?? '?'}`;
+export const billName = (s, b) => { if (b.repealBan) return 'Let presidents serve back-to-back terms'; const now = b.now ?? s.laws[b.law]; return `${cap(b.law)}: ${LAWS[b.law].settings[now]} → ${LAWS[b.law].settings[now + b.dir] ?? 'done'}`; };
 export function target(s, m) { // the "who or where" of a move, in words
   const n = i => s.players[i].name;
   if (m.do === 'sway' || m.do === 'bribe' || (m.do === 'speech' && m.bill != null)) return `${m.dir > 0 ? 'For' : 'Against'} "${s.bills[m.bill] ? billName(s, s.bills[m.bill]) : 'a bill'}"`;
   if (m.do === 'speech') return 'To the whole country';
+  if (m.gov) return GOV[m.gov];
   if (m.who != null) return n(m.who); if (m.region != null) return `${REGIONS[m.region].name} (${REGIONS[m.region].kind}, ${REGIONS[m.region].pop}% of people)`;
   if (m.bloc) return BLOC[m.bloc]; if (m.country != null) return COUNTRIES[m.country].name; if (m.job) return JOB[m.job];
   if (m.problem != null) return cap(s.problems[m.problem]?.type || 'crisis');
@@ -69,7 +85,7 @@ export function dutyLabel(s, d) {
   if (d.posture) return { light: 'Light touch', normal: 'Normal', crackdown: 'Crackdown' }[d.posture];
   if (d.focus) return { train: 'Train', expand: 'Expand (costs money)', modernize: 'Modernize (helps growth)', cut: 'Cut back (saves money, angers the army)' }[d.focus];
   if (d.stance) return `${cap(d.stance)} ${COUNTRIES[d.country].name}`;
-  if (d.target === 'job') return `${JOB[d.id]}${(h => h ? ` (${h.name})` : '')(s.players.find(p => p.job === d.id))}`;
+  if (d.target === 'job') return `${jobName(d.id, s.government)}${(h => h ? ` (${h.name})` : '')(s.players.find(p => p.job === d.id))}`;
   if (d.target === 'region') return REGIONS[d.id].name; if (d.target === 'law') return `The ${d.id} law`;
   return '';
 }

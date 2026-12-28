@@ -1,0 +1,96 @@
+rules_version = '2';
+// Formerly a Republic security rules. Paste into Firebase console > Firestore > Rules, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function game(g) { return get(/databases/$(database)/documents/games/$(g)).data; }
+    function turn(g, n) { return get(/databases/$(database)/documents/games/$(g)/turns/$(n)).data; }
+    function mine(g) { return game(g).who[request.auth.uid]; }
+    function member(g) { return signedIn() && request.auth.uid in game(g).who; }
+
+    match /games/{g} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.status == 'lobby'
+        && request.resource.data.who.keys().hasOnly([request.auth.uid]);
+      allow update: if signedIn() && (
+        // The host sets up the lobby, starts the game, and can hand an empty chair to a bot.
+        (resource.data.host == request.auth.uid && request.resource.data.host == request.auth.uid
+          && (resource.data.status == 'lobby'
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['away', 'status'])))
+        // Anyone with the code can add or remove themselves while the lobby is open.
+        || (resource.data.status == 'lobby' && request.resource.data.status == 'lobby'
+          && request.resource.data.who.size() <= 6
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['who', 'names'])
+          && request.resource.data.who.diff(resource.data.who).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([request.auth.uid]))
+        // A player can step away, come back, or mark the game finished.
+        || (resource.data.status != 'lobby' && request.auth.uid in resource.data.who
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['away', 'status'])
+          && request.resource.data.status in ['play', 'over']
+          && request.resource.data.away.diff(resource.data.away).affectedKeys().hasOnly([request.auth.uid])));
+      allow delete: if false;
+
+      // One document per turn: when it started, who has sealed, and whether it is open.
+      match /turns/{n} {
+        allow read: if member(g);
+        allow create: if member(g) && game(g).status == 'play'
+          && request.resource.data.start == request.time
+          && request.resource.data.open == false
+          && request.resource.data.done.size() == 0
+          && request.resource.data.extra.size() == 0
+          && request.resource.data.secs >= 45
+          && (n == '0' || turn(g, string(int(n) - 1)).open == true);
+        allow update: if member(g) && resource.data.open == false && (
+          // seal my own orders
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done'])
+            && request.resource.data.done.diff(resource.data.done).affectedKeys().hasOnly([request.auth.uid])
+            && existsAfter(/databases/$(database)/documents/games/$(g)/turns/$(n)/sealed/$(request.auth.uid)))
+          // ask for one more minute
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['extra'])
+            && request.resource.data.extra.diff(resource.data.extra).affectedKeys().hasOnly([request.auth.uid]))
+          // open everything, once all have sealed or the clock has run out
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['open'])
+            && request.resource.data.open == true
+            && (resource.data.done.keys().hasAll(resource.data.need.removeAll(game(g).away.keys()))
+              || request.time > resource.data.start + duration.value(resource.data.secs + 60 * resource.data.extra.size(), 's'))));
+        allow delete: if false;
+
+        // Sealed orders. Only the writer can read them until the turn is open.
+        match /sealed/{u} {
+          allow read: if member(g) && (request.auth.uid == u || turn(g, n).open == true);
+          allow create, update: if member(g) && request.auth.uid == u && turn(g, n).open == false
+            && request.resource.data.seat == mine(g)
+            && request.resource.data.json is string && request.resource.data.json.size() < 12000;
+          allow delete: if false;
+        }
+      }
+
+      // Offers between two players. Only those two can see them.
+      match /deals/{d} {
+        allow read: if member(g) && (resource.data.a == mine(g) || resource.data.b == mine(g));
+        allow create: if member(g) && request.resource.data.a == mine(g)
+          && request.resource.data.state == 'asked' && request.resource.data.size() <= 8;
+        allow update: if member(g) && resource.data.b == mine(g) && resource.data.state == 'asked'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
+          && request.resource.data.state in ['yes', 'no'];
+        allow delete: if false;
+      }
+
+      // Messages. to = -1 is the public wire; anything else is a private telegram.
+      match /wire/{w} {
+        allow read: if member(g) && (resource.data.to == -1 || resource.data.to == mine(g) || resource.data.from == mine(g));
+        allow create: if member(g) && request.resource.data.from == mine(g)
+          && request.resource.data.at == request.time
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 280;
+        allow update, delete: if false;
+      }
+    }
+
+    // Each player's own list of games, for rejoining.
+    match /users/{u}/games/{g} {
+      allow read, write: if signedIn() && request.auth.uid == u;
+    }
+  }
+}

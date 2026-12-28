@@ -2,11 +2,14 @@
 
 Found a country with your friends, run it for about 17 years, and argue about who ruined it.
 
-**State:** stage 1, step 2. The republic is playable against bots, in plain text and buttons. No online play and no art yet.
+Play: https://cjguider2007.github.io/formerly/
+
+**State:** stage 1, step 4. Four governments, playable online with 3 to 6 people or alone against bots. Text and buttons only; the art comes next.
 
 - `src/rules/` the whole game, no graphics. `data.js` holds every tunable number (`TUNE`).
-- `src/ui/` the plain one-screen version.
-- `tools/report.js` plays bot games and prints a balance report. `tools/moves.js` shows what each move is worth, `tools/deeds.js` where legacy comes from.
-- `npm test` runs the rule tests.
-
-To play locally: `python3 -m http.server` in this folder, then open the address it prints.
+- `src/core/match.js` one game from founding to history book. The same turns always give the same game, so solo, online and rejoining all use it.
+- `src/net/` sign-in, rooms and sealed turns (`table.js`), the real back end (`fire.js`) and the test one (`fake.js`).
+- `src/ui/` the screens.
+- `firestore.rules` database security. Paste into Firebase console > Firestore > Rules after any change, then Publish.
+- `npm test` runs the rule, match and cheating tests. `npm run serve`, then open `localhost:8200/?fake=Ann` and `?fake=Bob` in two windows to test online play without Firebase.
+- `tools/report.js` balance report (`--govs` compares governments). `tools/moves.js`, `tools/deeds.js` for detail.

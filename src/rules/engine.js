@@ -42,9 +42,10 @@ export function createGame({ names, seed = 1, mix = 'mixed', years = TUNE.years,
   };
   const homes = REGIONS.map((_, i) => i);
   for (let i = homes.length - 1; i > 0; i--) { const j = Math.floor(rand(s) * (i + 1)); [homes[i], homes[j]] = [homes[j], homes[i]]; }
+  const spot = names.map((_, i) => [clamp((rand(s) - 0.5) * 1.3, -1, 1), clamp((rand(s) - 0.5) * 1.3, -1, 1)].map((v, k) => quiz[i]?.[k ? 'p' : 'e'] ?? v)); // always roll, so agendas don't depend on the quiz
   s.players = names.map((name, id) => ({
     id, name, base: name, gen: 1, home: homes[id], job: null, party: id, seats: 0, trust: 50,
-    e: quiz[id]?.e ?? clamp((rand(s) - 0.5) * 1.3, -1, 1), p: quiz[id]?.p ?? clamp((rand(s) - 0.5) * 1.3, -1, 1),
+    e: spot[id][0], p: spot[id][1],
     fund: 0, legacy: 0, deeds: {}, track: {}, agenda: null, plot: 0, army: 10, jailedUntil: 0, arrestedIn: -9, yearsLed: 0, powerUsed: 0, target: null,
   }));
   const share = MIXES[mix], health = Object.keys(AGENDAS).filter(a => AGENDAS[a].needs === 'health'), self = Object.keys(AGENDAS).filter(a => AGENDAS[a].needs === 'self');
