@@ -162,7 +162,7 @@ function expose(s, ev, by) {
   if (ev.public) return; ev.public = true; const p = P(s, ev.about);
   if (ev.real) { trust(s, p, -ev.strength * 0.24); for (const b in BLOCS) mood(s, b, p, -ev.strength * 0.08); legacy(p, -ev.strength * 0.04, 'scandal'); if (['steal'].includes(ev.act) && p.fund > 0) p.fund = Math.max(0, p.fund - 1); }
   if (by) { trust(s, by, 4); legacy(by, 3.5, 'exposed'); }
-  note(s, 'scandal', `${p.name} is caught: ${ev.act}.`, { by: by?.id ?? null });
+  note(s, 'scandal', `${p.name} is caught: ${{ steal: 'stealing public money', plot: 'plotting a coup', bribe: 'bribing congress', smear: 'planting a false story', sabotage: 'making a crisis worse' }[ev.act]}.`, { by: by?.id ?? null });
 }
 
 // ---------------------------------------------------------------- turn one
@@ -267,7 +267,7 @@ function split(s, p) { const q = partyOf(s, p); if (q.members.length < 2) return
 
 // ---------------------------------------------------------------- trouble
 function brewTrouble(s) {
-  const add = (type, owner, region = null) => { if (s.problems.some(x => x.type === type)) return; s.problems.push({ type, owner, region, size: 1, since: s.year }); s.stats.crises++; note(s, 'problem', `Trouble: ${type}${region != null ? ' in ' + s.regions[region].name : ''}.`); };
+  const add = (type, owner, region = null) => { if (s.problems.some(x => x.type === type)) return; s.problems.push({ type, owner, region, size: 1, since: s.year }); s.stats.crises++; note(s, 'problem', `${type[0].toUpperCase() + type.slice(1)}${region != null ? ' in ' + s.regions[region].name : ''}!`); };
   const living = mean(s.regions.map(r => r.living));
   if (rand(s) < 0.05 + Math.max(0, s.eco.boom - 1) * 0.06) { add('bank run', 'treasury', 6); s.eco.boom = 0; }
   if (rand(s) < TUNE.strikeOdds + s.laws.labor * 0.05 + Math.max(0, 48 - living) * 0.004 + Math.max(0, s.eco.prices - 6) * 0.01) add('strike', 'interior', pick(s, [0, 1, 5, 6]));
@@ -355,7 +355,7 @@ export function resolveTwo(s, acts) {
     if (b) for (const q of s.promises) if (q.open && q.kind === 'vote' && sameBill(q.detail, b)) settle(s, q, !!acts[q.from].votes[i] === (q.detail.want !== false));
     if (b) for (const [p, m] of swayed) if (m.bill === it.bill && (m.dir > 0) === res.pass) { legacy(p, 1.2, 'whip'); trust(s, p, 1); }
     if (it.kind === 'budget' && res.pass) s.budget = s.pending.budget; else if (it.kind === 'budget') s.budget = fitBudget(s, null);
-    if (b && res.pass) { if (b.repealBan) { s.banRepeal = false; s.regions.forEach(r => { r.resent += 4; }); } else { s.laws[b.law] += b.dir; if (b.law === 'press' || b.law === 'courts') s.regions.forEach(r => { r.resent += b.dir * 1.5; }); } s.stats.lawsPassed++; legacy(P(s, b.author), 1.8, 'law'); note(s, 'law', `Passed ${res.y} to ${res.n}: ${billText(b)}.`); }
+    if (b && res.pass) { if (b.repealBan) { s.banRepeal = false; s.regions.forEach(r => { r.resent += 4; }); } else { s.laws[b.law] += b.dir; if (b.law === 'press' || b.law === 'courts') s.regions.forEach(r => { r.resent += b.dir * 1.5; }); } s.stats.lawsPassed++; legacy(P(s, b.author), 1.8, 'law'); note(s, 'law', b.repealBan ? 'Presidents may now serve back-to-back terms.' : `New law on ${b.law}: ${LAWS[b.law].settings[s.laws[b.law]]}.`); }
   });
   if (impeach && boss0 && filled >= 67) {
     const hurt = Math.max(0, ...s.evidence.filter(e => e.public && e.real && e.about === boss0.id).map(e => e.strength)), ind = Math.round(clamp(s.independents * hurt / 50, 0, s.independents)), r = tally(p => p.id !== boss0.id && acts[p.id].impeach, ind, 67);
@@ -405,7 +405,7 @@ function yearEnd(s) {
     const d = PROGRAMS[pr.name], r = s.regions[d.regions[pr.step]], hand = holder(s, ['railways', 'industry'].includes(pr.name) ? 'treasury' : pr.name === 'defense' ? 'war' : 'interior');
     pr.step++; r.living = clamp(r.living + 6, 0, 95); r.resent = Math.max(0, r.resent - 6); s.eco.growth += 0.3;
     for (const [p, w] of [[boss, 1], [hand, 0.8]]) if (p) { gain(r, p, 5 * w); mood(s, d.bloc, p, 6 * w); legacy(p, 2.4 * w, 'program'); trust(s, p, 2 * w); }
-    if (boss) nudge(boss, d.e, d.p); note(s, 'program', `${pr.name}: step ${pr.step} opens in ${r.name}.`);
+    if (boss) nudge(boss, d.e, d.p); note(s, 'program', `National Program (${pr.name}): step ${pr.step} of 3 is finished in ${r.name}.`);
     if (pr.step === 3) { pr.done = true; s.stats.programs++; if (boss) legacy(boss, 3, 'program'); s.regions.forEach(x => { x.living = clamp(x.living + 2, 0, 95); }); }
   }
   economyYear(s);

@@ -122,18 +122,32 @@ export function found(s, bots) {
   bots.forEach((_, i) => { const k = Object.keys(ARTICLES).find(a => drafts[i][a] !== s.articles[a]); if (k) G.amend(s, k, drafts[i][k], drafts.map(d => d[k] === drafts[i][k])); });
   G.ratify(s);
 }
-export function step(s, bots) { // advances one phase
-  if (s.phase === 'cabinet') { const b = G.leader(s).id; G.setCabinet(s, bots[b].cabinet(V(s, b))); return; }
-  if (s.phase === 'orders') {
-    bots.forEach((b, i) => { for (const o of b.offers(V(s, i))) if (bots[o.to].accept(V(s, o.to), o)) { const a = G.promise(s, o); if (a && o.swap) G.promise(s, { from: o.to, to: o.from, kind: o.swap }); } });
-    if (s.year > s.start) bots.forEach((b, i) => { const v = V(s, i), t = b.mergeWith(v); if (t != null && s.parties.some(q => q.id === t) && G.partyOf(s, s.players[i]).members.length === 1) { const q = s.parties.find(z => z.id === t); if (q.members.every(m => bots[m].takeMerge(V(s, m), i))) G.merge(s, t, i); } });
-    const pact = {}, free = s.players.filter(p => JOBS.includes(p.job) && p.jailedUntil <= s.year).map(p => p.id); // ministers talk before orders
-    for (const i of free) if (pact[i] == null) { const j = free.find(k => k > i && pact[k] == null && !(bots[i].grudges[k] > 0.8) && !(bots[k].grudges[i] > 0.8) && G.dist(s.players[i], s.players[k]) < 0.8); if (j != null && G.rand(s) < 0.3) { pact[i] = j; pact[j] = i; } }
-    G.resolveOne(s, bots.map((b, i) => b.one(V(s, i), pact[i]))); return;
-  }
-  if (s.phase === 'session') {
-    bots.forEach((b, i) => { const o = s.players[i].jailedUntil <= s.year && b.trade(V(s, i)); if (o && bots[o.to].takeTrade(V(s, o.to), i, o.mine, o.theirs)) { const d = k => ({ law: s.bills[k].law, dir: s.bills[k].dir, repealBan: s.bills[k].repealBan }); if (G.promise(s, { from: o.to, to: i, kind: 'vote', detail: d(o.mine) })) G.promise(s, { from: i, to: o.to, kind: 'vote', detail: d(o.theirs) }); } });
-    G.resolveTwo(s, bots.map((b, i) => b.two(V(s, i)))); if (!s.over) bots.forEach((b, i) => b.learn(V(s, i))); }
+// The talking between moves. A person's chair is null in bots; offers made to them are returned, not decided.
+export const pair = (s, a, b, kind, da, db) => { const x = G.promise(s, { from: a, to: b, kind, detail: da }); if (x) G.promise(s, { from: b, to: a, kind, detail: db }); return !!x; };
+export const billOf = (s, k) => ({ law: s.bills[k].law, dir: s.bills[k].dir, repealBan: s.bills[k].repealBan });
+export function springTalks(s, bots) { // truces, mergers and joint projects
+  const waiting = [], pact = {};
+  bots.forEach((b, i) => { if (b) for (const o of b.offers(V(s, i))) { if (!bots[o.to]) waiting.push({ kind: 'truce', from: i }); else if (bots[o.to].accept(V(s, o.to), o)) pair(s, i, o.to, 'truce'); } });
+  if (s.year > s.start) bots.forEach((b, i) => {
+    if (!b) return; const t = b.mergeWith(V(s, i)), q = s.parties.find(z => z.id === t); if (t == null || !q || G.partyOf(s, s.players[i]).members.length > 1) return;
+    if (!q.members.every(m => !bots[m] || bots[m].takeMerge(V(s, m), i))) return; if (q.members.some(m => !bots[m])) waiting.push({ kind: 'merge', from: i, party: t }); else G.merge(s, t, i);
+  });
+  const free = s.players.filter(p => JOBS.includes(p.job) && p.jailedUntil <= s.year).map(p => p.id);
+  for (const i of free) if (bots[i] && pact[i] == null) { const j = free.find(k => k !== i && pact[k] == null && (k > i || !bots[k]) && !(bots[i].grudges[k] > 0.8) && !(bots[k]?.grudges[i] > 0.8) && G.dist(s.players[i], s.players[k]) < 0.8); if (j != null && G.rand(s) < 0.3) { if (!bots[j]) waiting.push({ kind: 'joint', from: i }); else { pact[i] = j; pact[j] = i; } } }
+  return { waiting, pact };
+}
+export function voteTrades(s, bots) {
+  const waiting = [];
+  bots.forEach((b, i) => { const o = b && s.players[i].jailedUntil <= s.year && b.trade(V(s, i)); if (!o) return; if (!bots[o.to]) waiting.push({ kind: 'trade', from: i, mine: o.mine, theirs: o.theirs }); else if (bots[o.to].takeTrade(V(s, o.to), i, o.mine, o.theirs)) pair(s, o.to, i, 'vote', billOf(s, o.mine), billOf(s, o.theirs)); });
+  return waiting;
+}
+export const botOrders = (s, bots, pact) => bots.map((b, i) => b && b.one(V(s, i), pact[i]));
+export const botActs = (s, bots) => bots.map((b, i) => b && b.two(V(s, i)));
+export const botsLearn = (s, bots) => bots.forEach((b, i) => b && b.learn(V(s, i)));
+export function step(s, bots) { // advances one phase, bots only
+  if (s.phase === 'cabinet') { const b = G.leader(s).id; G.setCabinet(s, bots[b].cabinet(V(s, b))); }
+  else if (s.phase === 'orders') { const { pact } = springTalks(s, bots); G.resolveOne(s, botOrders(s, bots, pact)); }
+  else if (s.phase === 'session') { voteTrades(s, bots); G.resolveTwo(s, botActs(s, bots)); if (!s.over) botsLearn(s, bots); }
 }
 export function playGame({ seed, styles, mix = 'mixed', years, leans = [] }) {
   const s = G.createGame({ names: ['Ada', 'Ben', 'Cole', 'Dee', 'Eli', 'Fay'].slice(0, styles.length), seed, mix, ...(years ? { years } : {}) });

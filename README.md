@@ -1,7 +1,12 @@
 # Formerly a Republic
 
-Found a country with your friends, then spend two hours fighting over who runs it.
+Found a country with your friends, run it for about 17 years, and argue about who ruined it.
 
-A multiplayer political strategy game for 3 to 6 players. You name the country, write its constitution, and hold the jobs that run it. Each turn is a year. The country can be a republic, a monarchy, a one-party state or a dictatorship, and it can change between them.
+**State:** stage 1, step 2. The republic is playable against bots, in plain text and buttons. No online play and no art yet.
 
-**Status:** design and concept art are done. No game code yet.
+- `src/rules/` the whole game, no graphics. `data.js` holds every tunable number (`TUNE`).
+- `src/ui/` the plain one-screen version.
+- `tools/report.js` plays bot games and prints a balance report. `tools/moves.js` shows what each move is worth, `tools/deeds.js` where legacy comes from.
+- `npm test` runs the rule tests.
+
+To play locally: `python3 -m http.server` in this folder, then open the address it prints.
