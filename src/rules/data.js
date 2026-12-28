@@ -43,7 +43,21 @@ export const LAWS = {
   courts:   { settings: ['independent', 'appointed', 'controlled'],       push: { e: 0, p: 0.08 },    likes: { army: 3, city: -6, business: -4, church: -1 } },
 };
 
+// The "who leads" article decides the kind of government.
+export const GOV_OF = { elected: 'republic', crown: 'monarchy', party: 'oneparty', strongman: 'dictatorship' };
+export const GOVS = ['republic', 'monarchy', 'oneparty', 'dictatorship'];
+export const BACKERS = ['army', 'business', 'landowners'];
+export const SLOT_OF = { leader: 'program', war: 'army', interior: 'police', foreign: 'foreign', opposition: 'regions' }; // who speaks for which coins
+export const NEEDS = {
+  army: ['The army\'s boots are falling apart', 'Border posts are short of men', 'The navy\'s one good ship needs an engine'],
+  police: ['Police stations are closing at night', 'Prisons are full', 'A smuggling ring has better cars than the police'],
+  foreign: ['Two embassies can\'t pay their rent', 'A neighbor expects a very expensive state visit', 'The translators have quit'],
+  program: ['The National Program is over budget', 'Contractors on the National Program want paying', 'Half the National Program\'s cement has gone missing'],
+  regions: ['Floods have hit the farms', 'The roads won\'t last another winter', 'Schools are teaching in barns'],
+};
+
 export const ARTICLES = {
+  rule:      ['elected', 'crown', 'party', 'strongman'],
   term:      [4, 6],
   apportion: ['population', 'equal'],
   army:      ['leader', 'minister', 'regions'],
@@ -96,6 +110,14 @@ export const TUNE = {
   scrutinyPay: 1.0,
   seatPay: 0.15,
   borderScare: 0.1,
+  needOdds: 0.2,
+  favorPay: 0.8,
+  backerDrift: 7,
+  backerPay: 19,
+  backerSnaps: 24,
+  unrest: { republic: 0, monarchy: 0.6, oneparty: 0.8, dictatorship: 1.3 },   // anger added to every region each year
+  drive: { republic: 0, monarchy: 0.05, oneparty: 0.1, dictatorship: 0.14 },  // how much easier the National Program is
+  revolt: 34,               // average anger where a revolution becomes possible
   strikeOdds: 0.06,
   crisisBase: 0.9,
   crisisOwn: 2.4,

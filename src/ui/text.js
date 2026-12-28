@@ -43,7 +43,7 @@ export const MOVE = {
   rest: ['Sit in a cell', 'You are in prison this year.', 1],
 };
 const cap = x => x[0].toUpperCase() + x.slice(1);
-export const lawStep = b => b.repealBan ? 'Allow presidents to serve back-to-back terms' : null;
+
 export const billName = (s, b) => b.repealBan ? 'Let presidents serve back-to-back terms' : `${cap(b.law)}: ${LAWS[b.law].settings[s.laws[b.law]]} → ${LAWS[b.law].settings[s.laws[b.law] + b.dir] ?? '?'}`;
 export function target(s, m) { // the "who or where" of a move, in words
   const n = i => s.players[i].name;
@@ -89,7 +89,9 @@ export const NAMES = {
   merge: ['The Coalition of Temporary Friends', 'The Marriage of Convenience', 'Enemies of Our Enemies', 'The Awkward Alliance', 'The Two-Headed Party', 'Agree to Disagree', 'Strange Bedfellows United', 'The Party We Swore We\'d Never Join'],
   split: ['The Injured Party', 'We Quit First', 'The Principled Exit', 'The Party of One (or More)'],
 };
-export function namesFor(p, used, n = 3) {
+export function namesFor(p, used, n = 3, rnd = Math.random) {
   const far = Math.hypot(p.e, p.p), pool = far < 0.25 ? NAMES.c : NAMES[(p.e < 0 ? 's' : 'm') + (p.p < 0 ? 'l' : 'o')][far > 0.65 ? 1 : 0];
-  return pool.concat(NAMES.c).filter(x => !used.includes(x)).sort((a, b) => pool.includes(b) - pool.includes(a)).slice(0, 6).sort(() => Math.random() - 0.5).sort((a, b) => pool.includes(b) - pool.includes(a)).slice(0, n);
+  const near = pool.filter(x => !used.includes(x)), rest = NAMES.c.filter(x => !used.includes(x) && !near.includes(x)), out = [];
+  while (out.length < n && near.length + rest.length) { const l = near.length ? near : rest; out.push(l.splice(Math.floor(rnd() * l.length), 1)[0]); }
+  return out;
 }
