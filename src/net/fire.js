@@ -3,11 +3,11 @@ import * as F from './fb.js';
 import { firebaseConfig } from './config.js';
 const app = F.initializeApp(firebaseConfig), auth = F.getAuth(app), db = F.getFirestore(app);
 const ref = p => F.doc(db, ...p.split('/')), col = p => F.collection(db, ...p.split('/'));
-const plain = d => { const o = d.data({ serverTimestamps: 'estimate' }); for (const k of ['start', 'at']) if (o?.[k]?.toMillis) o[k] = o[k].toMillis(); return o; };
-const conv = f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === DELETE ? F.deleteField() : v]));
-export const DELETE = Symbol('delete');
+const plain = d => { const o = d.data({ serverTimestamps: 'estimate' }); for (const k of ['start', 'at', 'go']) if (o?.[k]?.toMillis) o[k] = o[k].toMillis(); return o; };
+const conv = f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === DELETE ? F.deleteField() : v === NOW ? F.serverTimestamp() : v]));
+export const DELETE = Symbol('delete'), NOW = Symbol('now');
 export default {
-  kind: 'firebase', DELETE,
+  kind: 'firebase', DELETE, NOW,
   onUser(cb) { F.getRedirectResult(auth).catch(() => {}); F.onAuthStateChanged(auth, u => cb(u ? { uid: u.uid, name: (u.displayName || 'Player').split(' ')[0] } : null)); },
   async signIn() { const p = new F.GoogleAuthProvider(); try { await F.signInWithPopup(auth, p); } catch (e) { if (e.code === 'auth/popup-blocked') await F.signInWithRedirect(auth, p); else if (!/closed|cancelled/.test(e.code || '')) throw e; } },
   signOut: () => F.signOut(auth),

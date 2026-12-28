@@ -13,7 +13,7 @@ test('numbers stay sane in 300 whole games', () => {
       assert.equal(s.players.filter(p => p.job === 'leader').length, 1);
       if (s.phase === 'orders') { const free = s.players.filter(p => p.jailedUntil <= s.year); assert.ok(s.players.some(p => p.job === 'opposition'), 'someone opposes'); assert.ok(free.length > 0); }
       for (const p of s.players) { assert.ok(p.trust >= 0 && p.trust <= 100 && p.fund >= 0 && Number.isFinite(p.legacy)); assert.ok(Math.abs(p.e) <= 1 && Math.abs(p.p) <= 1); assert.equal(s.parties.filter(q => q.members.includes(p.id)).length, 1); }
-      for (const v of Object.values(s.eco)) assert.ok(Number.isFinite(v)); for (const v of Object.values(s.laws)) assert.ok(v >= 0 && v <= 2); } }
+      for (const v of Object.values(s.eco)) assert.ok(Number.isFinite(v)); for (const v of Object.values(s.laws)) assert.ok(v >= 0 && v <= 4); } }
 });
 test('a saved game continues exactly', () => { const [a, b1] = start(9), [, b2] = start(9); to(a, b1, 'orders'); const c = JSON.parse(JSON.stringify(a)); G.resolveOne(a, b1.map((b, i) => ({ move: { do: 'rest' } }))); G.resolveOne(c, b2.map(() => ({ move: { do: 'rest' } }))); assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(c))); });
 test('a player cannot see other players\' secrets', () => {

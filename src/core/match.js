@@ -45,7 +45,7 @@ export class Match {
     if (o.kind === 'truce') { if (!s.promises.some(q => q.open && q.kind === 'truce' && q.from === a.id && q.to === b.id)) B.pair(s, a.id, b.id, 'truce'); }
     if (o.kind === 'joint') { this.pact[a.id] = b.id; this.pact[b.id] = a.id; }
     if (o.kind === 'merge' && s.government !== 'oneparty' && a.party !== b.party) { const A = G.partyOf(s, a), C = G.partyOf(s, b); if (A.members.length + C.members.length < s.players.length && Math.min(A.members.length, C.members.length) === 1) { G.merge(s, A.members.length >= C.members.length ? A.id : C.id, A.members.length >= C.members.length ? C.id : A.id); this.names(); } }
-    if (o.kind === 'trade' && s.bills[o.mine] && s.bills[o.theirs]) B.pair(s, b.id, a.id, 'vote', B.billOf(s, o.mine), B.billOf(s, o.theirs)); // b votes for a's bill, a votes for b's
+    if (o.kind === 'trade' && o.mine !== o.theirs && s.bills[o.mine] && s.bills[o.theirs]) B.pair(s, b.id, a.id, 'vote', B.billOf(s, o.mine), B.billOf(s, o.theirs)); // b votes for a's bill, a votes for b's
   }
   names() { // merged and split parties get new names
     const s = this.s, used = s.parties.map(p => p.name);
@@ -75,7 +75,7 @@ export class Match {
   // ---------------------------------------------------------- founding
   do_join(inputs) {
     const used = [], quiz = this.seats.map((_, i) => inputs[i]?.quiz ? { e: clampQ(inputs[i].quiz.e), p: clampQ(inputs[i].quiz.p) } : undefined);
-    this.s = G.createGame({ names: this.seats.map(p => clean(p.name, 14) || 'Someone'), seed: this.seed, mix: this.mix, quiz, ...(this.years ? { years: this.years } : {}) });
+    this.s = G.createGame({ names: this.seats.map(p => clean(p.name, 14) || 'Someone'), seed: this.seed, mix: this.mix, quiz, all: this.all, ...(this.years ? { years: this.years } : {}) });
     const s = this.s; s.log = [];
     s.parties.forEach((p, i) => { const w = clean(inputs[i]?.party, 60); if (w && !used.includes(w)) { p.name = w; used.push(w); } else p.name = null; });
     s.parties.forEach((p, i) => { if (!p.name) { p.name = namesFor(s.players[i], used, 1, () => G.rand(s))[0]; used.push(p.name); } });

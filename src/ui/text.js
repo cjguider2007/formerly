@@ -59,7 +59,7 @@ export const MOVE = {
 };
 const cap = x => x[0].toUpperCase() + x.slice(1);
 
-export const billName = (s, b) => { if (b.repealBan) return 'Let presidents serve back-to-back terms'; const now = b.now ?? s.laws[b.law]; return `${cap(b.law)}: ${LAWS[b.law].settings[now]} → ${LAWS[b.law].settings[now + b.dir] ?? 'done'}`; };
+export const billName = (s, b) => { if (b.repealBan) return 'Let presidents serve back-to-back terms'; const now = b.now ?? s.laws[b.law]; return `${LAWS[b.law].name}: ${LAWS[b.law].settings[now]} → ${LAWS[b.law].settings[now + b.dir] ?? 'done'}`; };
 export function target(s, m) { // the "who or where" of a move, in words
   const n = i => s.players[i].name;
   if (m.do === 'sway' || m.do === 'bribe' || (m.do === 'speech' && m.bill != null)) return `${m.dir > 0 ? 'For' : 'Against'} "${s.bills[m.bill] ? billName(s, s.bills[m.bill]) : 'a bill'}"`;
@@ -86,7 +86,7 @@ export function dutyLabel(s, d) {
   if (d.focus) return { train: 'Train', expand: 'Expand (costs money)', modernize: 'Modernize (helps growth)', cut: 'Cut back (saves money, angers the army)' }[d.focus];
   if (d.stance) return `${cap(d.stance)} ${COUNTRIES[d.country].name}`;
   if (d.target === 'job') return `${jobName(d.id, s.government)}${(h => h ? ` (${h.name})` : '')(s.players.find(p => p.job === d.id))}`;
-  if (d.target === 'region') return REGIONS[d.id].name; if (d.target === 'law') return `The ${d.id} law`;
+  if (d.target === 'region') return REGIONS[d.id].name; if (d.target === 'law') return `The law on ${LAWS[d.id].name.toLowerCase()}`;
   return '';
 }
 export const QUIZ = [

@@ -1,0 +1,133 @@
+// Fixed facts about the world and every tunable number. Balance changes belong in TUNE.
+export const JOBS = ['treasury', 'foreign', 'war', 'interior'];
+export const SLOTS = ['army', 'police', 'foreign', 'program', 'regions'];
+
+// Ideology: e = economy (-1 shared, +1 market), p = power (-1 liberty, +1 order).
+export const BLOCS = {
+  workers:    { e: -0.7, p: -0.2 },
+  landowners: { e: 0.5,  p: 0.4 },
+  business:   { e: 0.8,  p: 0.0 },
+  army:       { e: 0.0,  p: 0.7 },
+  church:     { e: -0.1, p: 0.5 },
+  city:       { e: 0.1,  p: -0.7 },
+};
+
+// pop = share of the people; blocs = who lives there.
+export const REGIONS = [
+  { name: 'Highmoor',    kind: 'mines',    pop: 10, blocs: { workers: 5, church: 3, landowners: 2 } },
+  { name: 'Ironvale',    kind: 'factory',  pop: 17, blocs: { workers: 6, business: 3, city: 1 } },
+  { name: 'Eastmarch',   kind: 'border',   pop: 8,  blocs: { army: 6, landowners: 2, church: 2 } },
+  { name: 'Goldfield',   kind: 'farms',    pop: 12, blocs: { landowners: 5, workers: 2, church: 3 } },
+  { name: 'Crownhaven',  kind: 'capital',  pop: 20, blocs: { city: 6, business: 3, workers: 1 } },
+  { name: 'Millbrook',   kind: 'rail',     pop: 11, blocs: { workers: 4, business: 3, church: 3 } },
+  { name: 'Port Merrin', kind: 'port',     pop: 13, blocs: { business: 4, workers: 3, city: 3 } },
+  { name: 'Sandreach',   kind: 'oil',      pop: 9,  blocs: { business: 5, landowners: 3, army: 2 } },
+];
+
+export const COUNTRIES = [
+  { name: 'Varkovy',  temper: 0.8, power: 3 },
+  { name: 'Selmark',  temper: 0.2, power: 1 },
+  { name: 'Ostrel',   temper: 0.3, power: 1 },
+  { name: 'Brannica', temper: 0.5, power: 2 },
+  { name: 'Kestren',  temper: 0.2, power: 4 },
+  { name: 'Orlande',  temper: 0.4, power: 4 },
+];
+
+// Each law has three settings, 0 to 2. push = how a vote for a higher setting moves the voter.
+// likes = how each bloc feels about the law moving up one step.
+export const LAWS = {
+  voting:   { settings: ['everyone', 'property owners', 'party members'], push: { e: 0.02, p: 0.07 }, likes: { landowners: 5, business: 3, workers: -7, city: -5 } },
+  press:    { settings: ['free', 'licensed', 'state-run'],                push: { e: 0, p: 0.08 },    likes: { church: 3, army: 3, city: -7, business: -2 } },
+  labor:    { settings: ['strong unions', 'limited', 'banned'],           push: { e: 0.08, p: 0.02 }, likes: { business: 7, landowners: 3, workers: -8, city: -1 } },
+  policing: { settings: ['local', 'national', 'secret police'],           push: { e: 0, p: 0.08 },    likes: { army: 4, church: 3, landowners: 2, city: -6, workers: -2 } },
+  courts:   { settings: ['independent', 'appointed', 'controlled'],       push: { e: 0, p: 0.08 },    likes: { army: 3, city: -6, business: -4, church: -1 } },
+};
+
+// The "who leads" article decides the kind of government.
+export const GOV_OF = { elected: 'republic', crown: 'monarchy', party: 'oneparty', strongman: 'dictatorship' };
+export const GOVS = ['republic', 'monarchy', 'oneparty', 'dictatorship'];
+export const BACKERS = ['army', 'business', 'landowners'];
+export const SLOT_OF = { leader: 'program', war: 'army', interior: 'police', foreign: 'foreign', opposition: 'regions' }; // who speaks for which coins
+export const NEEDS = {
+  army: ['The army\'s boots are falling apart', 'Border posts are short of men', 'The navy\'s one good ship needs an engine'],
+  police: ['Police stations are closing at night', 'Prisons are full', 'A smuggling ring has better cars than the police'],
+  foreign: ['Two embassies can\'t pay their rent', 'A neighbor expects a very expensive state visit', 'The translators have quit'],
+  program: ['The National Program is over budget', 'Contractors on the National Program want paying', 'Half the National Program\'s cement has gone missing'],
+  regions: ['Floods have hit the farms', 'The roads won\'t last another winter', 'Schools are teaching in barns'],
+};
+
+export const ARTICLES = {
+  rule:      ['elected', 'crown', 'party', 'strongman'],
+  term:      [4, 6],
+  apportion: ['population', 'equal'],
+  army:      ['leader', 'minister', 'regions'],
+  power:     ['central', 'self-rule'],
+  rights:    ['free', 'limited', 'few'],
+  courts:    ['independent', 'appointed'],
+};
+
+export const PROGRAMS = {
+  railways:  { bloc: 'business',   e: 0.02,  p: 0.0,   regions: [5, 1, 6] },
+  schools:   { bloc: 'city',       e: -0.03, p: -0.02, regions: [4, 3, 0] },
+  land:      { bloc: 'workers',    e: -0.05, p: 0.0,   regions: [3, 0, 7] },
+  industry:  { bloc: 'business',   e: 0.04,  p: 0.01,  regions: [1, 7, 6] },
+  defense:   { bloc: 'army',       e: 0.0,   p: 0.04,  regions: [2, 0, 6] },
+  hospitals: { bloc: 'workers',    e: -0.03, p: 0.0,   regions: [1, 6, 5] },
+  unity:     { bloc: 'church',     e: 0.0,   p: 0.03,  regions: [0, 2, 3] },
+};
+
+// needs = 'health' agendas want a working country; 'self' agendas do not.
+export const AGENDAS = {
+  solvent:  { needs: 'health', text: 'Leave the country with little debt.',               met: s => s.eco.debt < 44 },
+  uplift:   { needs: 'health', text: 'Raise living standards in every region.',           met: s => s.regions.every(r => r.living >= 50) },
+  jobs:     { needs: 'health', text: 'Leave the country with nearly everyone in work.',    met: s => s.eco.jobless < 5.2 },
+  calm:     { needs: 'health', text: 'Leave no region resentful.',                         met: s => s.regions.every(r => r.resent < 9) },
+  liberty:  { needs: 'health', text: 'Leave no law at its harshest setting.',          met: s => Object.values(s.laws).every(v => v < 2) },
+  builder:  { needs: 'health', text: 'See four National Programs finished.',                met: s => s.stats.programs >= 4 },
+  fortune:  { needs: 'self',   text: 'Retire with four coins in your secret fund.',        met: (s, p) => p.fund >= 4 },
+  ruler:    { needs: 'self',   text: 'Be president for six years or more.',              met: (s, p) => p.yearsLed >= 6 },
+  order:    { needs: 'self',   text: 'Leave behind secret police and a state-run press.',  met: s => s.laws.policing === 2 && s.laws.press === 2 },
+  machine:  { needs: 'self',   text: 'End with the most seats in congress.',               met: (s, p) => s.players.every(q => q.id === p.id || q.seats < p.seats) },
+};
+
+export const MIXES = { statesmen: 0.8, mixed: 0.6, cutthroat: 0.3 };
+
+export const TUNE = {
+  years: 17,
+  independents: 9,          // influence independents hold in every region
+  homeInfluence: 20,
+  buildInfluence: 5,
+  investigateBase: 0.4,
+  freePressBreaks: 0.16,
+  evidenceFade: 0.75,
+  agendaLegacy: 14,
+  coinLegacy: 5,          // legacy per stolen coin still held at the end
+  strayLimit: 0.45,
+  resentErupts: 62,
+  promiseTrustLoss: 12,
+  promiseTrustGain: 3,
+  servePay: 1.2,
+  scrutinyPay: 1.0,
+  seatPay: 0.15,
+  borderScare: 0.1,
+  needOdds: 0.2,
+  favorPay: 0.8,
+  backerDrift: 7,
+  backerPay: 19,
+  backerSnaps: 24,
+  unrest: { republic: 0, monarchy: 0.6, oneparty: 0.8, dictatorship: 1.3 },   // anger added to every region each year
+  drive: { republic: 0, monarchy: 0.05, oneparty: 0.1, dictatorship: 0.14 },  // how much easier the National Program is
+  revolt: 34,               // average anger where a revolution becomes possible
+  strikeOdds: 0.06,
+  crisisBase: 0.9,
+  crisisOwn: 2.4,
+  crisisHelp: 1.5,
+  rally: 5.5,
+  trustFade: 0.13,
+  speechPay: 0.9,
+  crisisLuck: 0.55,
+  extremeDrag: 5,
+  courtMood: 16,
+  plotArmy: 24,
+  coupArmy: 40,
+};

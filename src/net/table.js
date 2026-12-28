@@ -1,6 +1,7 @@
 // What a screen talks to. SoloTable and OnlineTable look the same from outside:
 // match, seat, sealed, waiting, deadline, asks (offers I made), inbox (offers to me), wire (messages), and submit().
 import { Match } from '../core/match.js';
+export const REV = 2; // goes up when the rules of the game change. Older games open in old/<rev>/, so their history stays the same.
 const id = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
 export const SPEEDS = { relaxed: 1.6, normal: 1, quick: 0.65, off: 0 };
 const BASE = { join: 200, draft: 180, vote: 90, runoff: 60, propose: 120, amend: 60, cabinet: 75, spring: 200, session: 180 };
@@ -17,7 +18,7 @@ class Table { // offers work the same way for both kinds
 }
 const tidy = o => ({ a: o.a, b: o.b, kind: o.kind, mine: o.mine ?? 0, theirs: o.theirs ?? 0 });
 
-const KEY = 'formerly-solo-2';
+const KEY = 'formerly-solo-3', READ = 60000; // a minute at most to read the results
 export class SoloTable extends Table {
   constructor(on, cfg, turns = []) { super(on); this.solo = true; this.seat = 0; this.cfg = cfg; this.turns = turns; this.match = new Match(cfg); for (const t of turns) this.match.apply(t); this.fresh(); }
   static load(on) { try { const d = JSON.parse(localStorage.getItem(KEY)); return d ? new SoloTable(on, d.cfg, d.turns) : null; } catch { return null; } }
@@ -32,25 +33,25 @@ export class SoloTable extends Table {
 export class OnlineTable extends Table {
   constructor(on, B, me, gid) { super(on); this.B = B; this.me = me; this.gid = gid; this.off = {}; this.skew = 0; this.live = false; this.error = null; this.off.game = B.watch(`games/${gid}`, g => this.gotGame(g), e => this.fail(e)); }
   static async host(B, me, o) { // returns the new game's id
-    const g = id(16), code = id(5); await B.set(`games/${g}`, { code, host: me.uid, status: 'lobby', who: { [me.uid]: 0 }, names: { [me.uid]: o.name }, total: o.total, foes: o.foes, mix: o.mix, speed: o.speed, all: !!o.all, rule: o.rule || null, seed: 0, seats: [], away: {}, at: Date.now() }); return g; }
-  static async join(B, me, code, name) {
-    const g = await B.findLobby(code.trim().toUpperCase()); if (!g) throw new Error('No game with that code.'); if (me.uid in g.who) return g.id;
+    const g = id(16), code = id(5); await B.set(`games/${g}`, { code, host: me.uid, status: 'lobby', who: { [me.uid]: 0 }, names: { [me.uid]: o.name }, faces: { [me.uid]: o.face }, rev: REV, total: o.total, foes: o.foes, mix: o.mix, speed: o.speed, all: !!o.all, rule: o.rule || null, seed: 0, seats: [], away: {}, at: Date.now() }); return g; }
+  static async join(B, me, code, name, face) {
+    const g = await B.findLobby(code.trim().toUpperCase()); if (!g) throw new Error('No game with that code.'); if ((g.rev || 1) !== REV) throw new Error('That table was opened in an older version. Ask the host to refresh the page and open a new one.'); if (me.uid in g.who) return g.id;
     if (g.status !== 'lobby') throw new Error('That game has already started.'); if (Object.keys(g.who).length >= g.total) throw new Error('That table is full.');
-    await B.patch(`games/${g.id}`, { [`who.${me.uid}`]: Object.keys(g.who).length, [`names.${me.uid}`]: name }); return g.id; }
+    await B.patch(`games/${g.id}`, { [`who.${me.uid}`]: Object.keys(g.who).length, [`names.${me.uid}`]: name, [`faces.${me.uid}`]: face }); return g.id; }
   fail(e) { this.error = /permission|denied/i.test(e.message + e.code) ? 'The database refused that. If this keeps happening, the security rules may not be published yet.' : 'Lost the connection. Trying again.'; console.warn(e); this.on(); }
   try(p) { const n = this.match?.n; return p.then(() => { this.error = null; }).catch(e => { if (this.match?.n === n) this.fail(e); }); } // too late is not an error
   get isHost() { return this.game?.host === this.me.uid; }
   // lobby
   set(f) { return this.try(this.B.patch(`games/${this.gid}`, f)); }
-  leave() { return this.try(this.B.patch(`games/${this.gid}`, { [`who.${this.me.uid}`]: this.B.DELETE, [`names.${this.me.uid}`]: this.B.DELETE })); }
+  leave() { return this.try(this.B.patch(`games/${this.gid}`, { [`who.${this.me.uid}`]: this.B.DELETE, [`names.${this.me.uid}`]: this.B.DELETE, [`faces.${this.me.uid}`]: this.B.DELETE })); }
   begin() {
     const g = this.game, uids = Object.keys(g.who).sort((a, b) => (b === g.host) - (a === g.host) || g.who[a] - g.who[b]).slice(0, g.total), pools = { mixture: ['mixed', 'honest', 'schemer'], honest: ['honest'], schemers: ['schemer'] }[g.foes], spare = ['Ada', 'Cole', 'Dee', 'Eli', 'Fay', 'Gus'].filter(x => !uids.some(u => g.names[u] === x));
-    const seats = uids.map(u => ({ uid: u, name: g.names[u], bot: null })); while (seats.length < g.total) seats.push({ uid: null, name: spare.shift(), bot: pools[seats.length % pools.length] });
+    const seats = uids.map(u => ({ uid: u, name: g.names[u], bot: null, face: g.faces?.[u] || null })); while (seats.length < g.total) seats.push({ uid: null, name: spare.shift(), bot: pools[seats.length % pools.length] });
     return this.set({ status: 'play', seats, who: Object.fromEntries(uids.map((u, i) => [u, i])), seed: crypto.getRandomValues(new Uint32Array(1))[0] >>> 1 });
   }
   // play
   async gotGame(g) {
-    if (!g) { this.error = 'This game is gone.'; return this.on(); } const first = !this.match; this.game = g; if (!(this.me.uid in g.who)) { this.gone = true; return this.on(); }
+    if (!g) { this.error = 'This game is gone.'; return this.on(); } const first = !this.match; this.game = g; if ((g.rev || 1) !== REV) { this.old = g.rev || 1; return this.on(); } if (!(this.me.uid in g.who)) { this.gone = true; return this.on(); }
     if (g.status !== 'lobby' && first && !this.starting) { this.starting = true; this.seat = g.who[this.me.uid]; this.build(); this.uids = g.seats.map(x => x.uid);
       if (g.away[this.me.uid]) this.set({ [`away.${this.me.uid}`]: this.B.DELETE });
       const w = f => (this.off['w' + f[0] + f[1]] = this.B.watchList(`games/${this.gid}/wire`, f, l => { this.box ||= {}; this.box[f[0] + f[1]] = l; const m = new Map(Object.values(this.box).flat().map(x => [x.id, x])); this.wire = [...m.values()].sort((a, b) => a.at - b.at); this.on(); }, e => this.fail(e)));
@@ -75,10 +76,10 @@ export class OnlineTable extends Table {
   }
   secs() { const f = SPEEDS[this.game.speed] ?? 1, m = this.match; if (!f) return 86400; return Math.max(45, Math.round(BASE[m.stage] * f + (m.s?.problems?.length ? 40 : 0))); }
   listen() {
-    const n = this.match.n; this.off.turn?.(); this.turn = null; if (this.offered !== n) { this.offered = n; this.botOffers(); } this.gotDeals();
+    const n = this.match.n; this.off.turn?.(); this.turn = null; this.said1 = false; if (this.offered !== n) { this.offered = n; this.botOffers(); } this.gotDeals();
     const need = this.match.needs().map(i => this.uids[i]);
     this.off.turn = this.B.watch(`games/${this.gid}/turns/${n}`, async t => {
-      if (this.match.n !== n) return; if (!t) { if (!this.made) { this.made = true; await this.try(this.B.startTurn(this.gid, n, { need, secs: this.secs(), open: false, done: {}, extra: {} })); this.made = false; } return; }
+      if (this.match.n !== n) return; if (!t) { if (!this.made) { this.made = true; await this.try(this.B.startTurn(this.gid, n, { need, secs: this.secs(), open: false, done: {}, extra: {}, ready: {}, go: null })); this.made = false; } return; }
       if (!this.turn && !t.done[this.me.uid] && Math.abs(t.start - Date.now()) > 1500 && Object.keys(t.done).length === 0) this.skew = t.start - Date.now();
       this.turn = t; if (t.done[this.me.uid]) this.sealed = true;
       if (t.open && !this.taking) { this.taking = true; try { if (await this.take(n, t)) { this.taking = false; this.on(); return; } this.off.turn?.(); if (this.match.stage === 'over') this.over(); else this.listen(); } catch (e) { if (!/on their way|permission/.test(e.message + e.code)) this.fail(e); setTimeout(() => { if (this.match.n === n) this.listen(); }, 900); } this.taking = false; this.on(); return; }
@@ -87,9 +88,15 @@ export class OnlineTable extends Table {
   }
   get mustAct() { return !!this.turn?.need.includes(this.me.uid) && !this.sealed; }
   get waiting() { const t = this.turn; return t ? t.need.filter(u => !t.done[u] && !this.game.away[u]).map(u => this.uids.indexOf(u)) : []; }
-  get deadline() { const t = this.turn; return t && this.game.speed !== 'off' ? t.start - this.skew + (t.secs + 60 * Object.keys(t.extra).length) * 1000 : null; }
+  // Reading time: the clock for a turn starts when everyone has finished the last results, or after a minute.
+  get began() { const t = this.turn; return !t ? null : t.go === undefined ? t.start : t.go ?? (this.noPause ? t.start + READ : null); }
+  get reading() { const t = this.turn; return t && this.began == null ? t.need.filter(u => !t.ready[u] && !t.done[u] && !this.game.away[u]).map(u => this.uids.indexOf(u)) : []; }
+  get readBy() { const t = this.turn; return t && this.began == null ? t.start - this.skew + READ : null; }
+  ready() { const t = this.turn; if (!t || t.go !== null || t.ready[this.me.uid] || !t.need.includes(this.me.uid) || this.said1) return; this.said1 = true; this.B.patch(`games/${this.gid}/turns/${this.match.n}`, { [`ready.${this.me.uid}`]: true }).catch(() => { this.noPause = !this.turn?.go; }); }
+  startClock() { if (this.starting2) return; this.starting2 = true; this.B.patch(`games/${this.gid}/turns/${this.match.n}`, { go: this.B.NOW }).catch(() => { if (Date.now() > (this.readBy ?? 1e18) + 4000) this.noPause = true; }).finally(() => { setTimeout(() => { this.starting2 = false; }, 700); }); }
+  get deadline() { const t = this.turn; return t && this.began != null && this.game.speed !== 'off' ? this.began - this.skew + (t.secs + 60 * Object.keys(t.extra).length) * 1000 : null; }
   tick() { // anyone may open the turn once everyone has sealed or time is up
-    const t = this.turn; if (!t || t.open || this.opening) return; const late = this.deadline && Date.now() > this.deadline;
+    const t = this.turn; if (!t || t.open || this.opening) return; if (this.began == null && (!this.reading.length || Date.now() > this.readBy)) this.startClock(); const late = this.deadline && Date.now() > this.deadline;
     if (late && this.mustAct && !this.auto) { this.auto = true; const x = this.draft?.(); Promise.resolve(x ? this.submit(x) : null).finally(() => { this.auto = false; }); return; }
     if (!this.waiting.length || (late && Date.now() > this.deadline + 2500)) { this.opening = true; this.B.patch(`games/${this.gid}/turns/${this.match.n}`, { open: true }).catch(() => {}).finally(() => { setTimeout(() => { this.opening = false; }, 800); }); }
   }

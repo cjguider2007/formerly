@@ -22,7 +22,8 @@ service cloud.firestore {
         // Anyone with the code can add or remove themselves while the lobby is open.
         || (resource.data.status == 'lobby' && request.resource.data.status == 'lobby'
           && request.resource.data.who.size() <= 6
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['who', 'names'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['who', 'names', 'faces'])
+          && request.resource.data.get('faces', {}).diff(resource.data.get('faces', {})).affectedKeys().hasOnly([request.auth.uid])
           && request.resource.data.who.diff(resource.data.who).affectedKeys().hasOnly([request.auth.uid])
           && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([request.auth.uid]))
         // A player can step away, come back, or mark the game finished.
@@ -40,6 +41,8 @@ service cloud.firestore {
           && request.resource.data.open == false
           && request.resource.data.done.size() == 0
           && request.resource.data.extra.size() == 0
+          && request.resource.data.get('go', null) == null
+          && request.resource.data.get('ready', {}).size() == 0
           && request.resource.data.secs >= 45
           && (n == '0' || turn(g, string(int(n) - 1)).open == true);
         allow update: if member(g) && resource.data.open == false && (
@@ -47,6 +50,14 @@ service cloud.firestore {
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done'])
             && request.resource.data.done.diff(resource.data.done).affectedKeys().hasOnly([request.auth.uid])
             && existsAfter(/databases/$(database)/documents/games/$(g)/turns/$(n)/sealed/$(request.auth.uid)))
+          // say I'm done reading the results
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ready'])
+            && request.resource.data.ready.diff(resource.data.get('ready', {})).affectedKeys().hasOnly([request.auth.uid]))
+          // start the clock, once everyone is done reading or a minute has passed
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['go'])
+            && resource.data.get('go', null) == null && request.resource.data.go == request.time
+            && (resource.data.get('ready', {}).keys().hasAll(resource.data.need.removeAll(game(g).away.keys()))
+              || request.time > resource.data.start + duration.value(60, 's')))
           // ask for one more minute
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['extra'])
             && request.resource.data.extra.diff(resource.data.extra).affectedKeys().hasOnly([request.auth.uid]))
@@ -54,7 +65,7 @@ service cloud.firestore {
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['open'])
             && request.resource.data.open == true
             && (resource.data.done.keys().hasAll(resource.data.need.removeAll(game(g).away.keys()))
-              || request.time > resource.data.start + duration.value(resource.data.secs + 60 * resource.data.extra.size(), 's'))));
+              || request.time > resource.data.get('go', resource.data.start) + duration.value(resource.data.secs + 60 * resource.data.extra.size(), 's'))));
         allow delete: if false;
 
         // Sealed orders. Only the writer can read them until the turn is open.

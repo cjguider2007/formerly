@@ -10,7 +10,7 @@ export function makeStore() {
     list(uid, p, w) { const out = [...D].filter(([k]) => k.startsWith(p + '/') && k.split('/').length === p.split('/').length + 1).filter(([, v]) => !w || v[w[0]] === w[1]); // a query must be allowed by its own filter, whatever it finds
       if (!allow('list', p + '/*', ctx(uid), w ? { [w[0]]: w[1] } : {})) no(p); return out.map(([k, v]) => ({ id: k.split('/').pop(), ...clone(v) })); },
     write(uid, l) { const t = now(), next = {}; for (const w of l) { if (w.once && D.has(w.p)) return;
-        const old = clone(next[w.p] ?? D.get(w.p)); let v; if (w.v) { v = clone(w.v); for (const k in v) if (v[k]?.__now) v[k] = t; } else { if (!old) no(w.p); v = clone(old); for (const [k, x] of Object.entries(w.f)) { const s = k.split('.'); let o = v; while (s.length > 1) o = o[s.shift()] ??= {}; if (x?.__del) delete o[s[0]]; else o[s[0]] = x; } } next[w.p] = v; }
+        const old = clone(next[w.p] ?? D.get(w.p)); let v; if (w.v) { v = clone(w.v); for (const k in v) if (v[k]?.__now) v[k] = t; } else { if (!old) no(w.p); v = clone(old); for (const [k, x] of Object.entries(w.f)) { const s = k.split('.'); let o = v; while (s.length > 1) o = o[s.shift()] ??= {}; if (x?.__del) delete o[s[0]]; else o[s[0]] = x?.__now ? t : x; } } next[w.p] = v; }
       for (const p in next) { const old = D.get(p) || null, c = ctx(uid, next); c.time = t; if (!allow(old ? 'update' : 'create', p, c, old, next[p])) no(p); } for (const p in next) D.set(p, next[p]); } };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

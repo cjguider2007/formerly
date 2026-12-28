@@ -14,7 +14,7 @@ const run = (name, stylesFor, rule = 'elected') => {
     for (const [o, m] of [[m1, s.stats.moves1], [m2, s.stats.moves2]]) for (const k in m) o[k] = (o[k] || 0) + m[k];
     s.players.forEach(p => { (homes[s.regions[p.home].name] ||= []).push(s.result[p.id].total); for (const j in p.jobYears) { const o = seat[j] ||= [0, 0]; o[0] += p.byJob?.[j] || 0; o[1] += p.jobYears[j]; } });
     for (const l of s.govLog) govs[l.gov] = (govs[l.gov] || 0) + 1; endGov[s.government] = (endGov[s.government] || 0) + 1;
-    for (const k in s.laws) (laws[k] ||= [0, 0, 0])[s.laws[k]]++;
+    for (const k in s.laws) (laws[k] ||= [0, 0, 0, 0, 0])[s.laws[k]]++;
   }
   const f = x => x.toFixed(1), pc = x => (x * 100).toFixed(0) + '%', share = o => { const t = Object.values(o).reduce((a, b) => a + b, 0); return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pc(v / t)}`).join(', '); };
   console.log(`\n== ${name} (${N} games, ${K} players)`);

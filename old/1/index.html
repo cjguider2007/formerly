@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formerly a Republic</title>
+<meta name="claude:search" content="A political strategy game for 3 to 6 players, online with friends or against computer opponents. Players found a fictional 1920s country as a republic, monarchy, one-party state or dictatorship, then run it for about 17 years of budgets, bills, scandals and coups. Plain test version with text and buttons.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Old+Standard+TT:wght@400;700&family=Libre+Franklin:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15110f);--ink:light-dark(#17120f,#f1ebe4);--soft:light-dark(#6a5f57,#b3a79c);--line:light-dark(#17120f,#6d6259);--panel:light-dark(#f3f1ee,#221c19);--red:light-dark(#b3201c,#ff7a6b);--pick:light-dark(#17120f,#f1ebe4);--onpick:light-dark(#fff,#17120f);--good:light-dark(#1d6b3f,#7fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Libre Franklin',system-ui,sans-serif}
+h1,h2,h3{font-family:'Old Standard TT',Georgia,serif;line-height:1.1;margin:0;text-wrap:balance}h1{font-size:clamp(34px,6vw,52px)}h1 s{color:var(--red);text-decoration-thickness:3px}h2{font-size:28px;margin-bottom:6px}h3{font-size:20px;margin:22px 0 8px}
+p{margin:6px 0;max-width:68ch}.soft{color:var(--soft)}small{font-size:14px;color:var(--soft)}.up{color:var(--good)}.down,.red{color:var(--red)}
+button,select,input{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:3px;padding:8px 12px;max-width:100%}button{cursor:pointer;text-align:left}button:hover{background:var(--panel)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}button.on{background:var(--pick);color:var(--onpick)}button.on small{color:inherit}button.go{background:var(--red);border-color:var(--red);color:light-dark(#fff,#17120f);font-weight:700;padding:12px 26px;margin-top:18px}button:disabled{opacity:.45;cursor:default}
+header{border-bottom:3px double var(--line);padding:12px 16px;position:sticky;top:0;background:var(--bg);z-index:2}header>div,main,.wrap{max-width:1240px;margin:auto}header>div{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:baseline}header b.t{font:700 22px 'Old Standard TT',Georgia,serif;margin-right:auto}header span{font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:32px;padding:22px 16px 80px}main.one{grid-template-columns:minmax(0,760px);justify-content:center}
+aside{font-size:15px}aside section{border-top:1px solid var(--line);padding:10px 0 14px}aside h3{margin:0 0 6px;font-size:19px}
+.moves{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.moves button{display:block}.moves small{display:block}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+  .row button.go{margin-top:0;padding:8px 22px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:4px 8px 4px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 25%,transparent);vertical-align:top}th{font-weight:600;font-size:14px;color:var(--soft)}
+.news{border-top:3px double var(--line);border-bottom:1px solid var(--line);padding:10px 0;margin:10px 0}.news p{margin:4px 0}.card{background:var(--panel);padding:12px 14px;margin:10px 0;border-radius:3px}.bar{height:9px;background:var(--panel);border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--ink)}
+.compass{width:100%;max-width:240px;display:block}button.sm{min-height:34px;padding:4px 10px;font-size:14px}.bar2{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--panel);padding:8px 12px;margin-bottom:16px;border-radius:3px}#clock{font:700 24px 'Old Standard TT',Georgia,serif;font-variant-numeric:tabular-nums}  .due{color:var(--red);font-weight:600}
+.wire{max-height:230px;overflow-y:auto;overflow-wrap:anywhere}.wire p{margin:3px 0}#msg{flex:1 1 140px}.lone{margin-top:28px;border-top:1px solid var(--line);padding-top:10px}details summary{cursor:pointer;min-height:36px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}header{position:static}}
+</style></head><body><div id="app"><p style="padding:24px">Opening the archives…</p></div>
+<script type="module" src="src/ui/main.js"></script></body></html>
