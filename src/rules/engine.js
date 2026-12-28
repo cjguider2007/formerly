@@ -1,0 +1,459 @@
+// The rules of Formerly a Republic (stage 1, republic). No graphics, no network.
+// State is plain JSON. Every function that changes it takes the state first.
+// Randomness comes from state.seed, so the same choices always give the same game.
+import { JOBS, SLOTS, BLOCS, REGIONS, COUNTRIES, LAWS, ARTICLES, PROGRAMS, AGENDAS, MIXES, TUNE } from './data.js';
+
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const copy = o => { if (o === null || typeof o !== 'object') return o; if (Array.isArray(o)) return o.map(copy); const n = {}; for (const k in o) n[k] = copy(o[k]); return n; };
+const sum = a => a.reduce((x, y) => x + y, 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+export function rand(s) {
+  s.seed = (s.seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const pick = (s, a) => a[Math.floor(rand(s) * a.length)];
+export const P = (s, id) => s.players[id];
+export const holder = (s, job) => s.players.find(p => p.job === job) || null;
+export const leader = s => holder(s, 'leader');
+export const partyOf = (s, p) => s.parties.find(q => q.id === p.party);
+export const dist = (a, b) => Math.hypot(a.e - b.e, a.p - b.p);
+const note = (s, kind, text, extra = {}) => s.log.push({ year: s.year, kind, text, ...extra });
+const trust = (s, p, d) => { p.trust = clamp(p.trust + d, 0, 100); };
+const nudge = (p, e, q) => { p.e = clamp(p.e + e, -1, 1); p.p = clamp(p.p + q, -1, 1); };
+const mood = (s, bloc, p, d) => { s.blocs[bloc].mood[p.id] += d; };
+const gain = (r, p, d) => { r.inf[p.id] = Math.max(0, r.inf[p.id] + d); };
+const legacy = (p, d, why) => { p.legacy += d; if (p.job) { const k = p.job; (p.byJob ||= {})[k] = (p.byJob[k] || 0) + d; } p.deeds[why] = (p.deeds[why] || 0) + d; };
+
+// ---------------------------------------------------------------- set-up
+export function createGame({ names, seed = 1, mix = 'mixed', years = TUNE.years, start = 1920, quiz = [] }) {
+  if (names.length < 3 || names.length > 6) throw new Error('3 to 6 players');
+  const s = {
+    v: 1, seed: seed | 0, start, year: start, years, phase: 'founding', over: null, government: 'republic',
+    country: 'Halvoria', articles: null, laws: { voting: 0, press: 0, labor: 0, policing: 0, courts: 0 },
+    eco: { growth: 2.5, jobless: 6, prices: 2, debt: 35, boom: 0, tax: 1 },
+    budget: { army: 2, police: 2, foreign: 1, program: 3, regions: 2 }, loans: 0,
+    program: null, termEnds: null, lastLeader: null, banRepeal: true, emergency: 0,
+    countries: COUNTRIES.map(c => ({ name: c.name, view: 50 })),
+    problems: [], bills: [], promises: [], evidence: [], nextId: 1, log: [],
+    stats: { programs: 0, crises: 0, handled: 0, coups: 0, arrests: 0, impeached: 0, broken: 0, kept: 0, lawsPassed: 0, moves1: {}, moves2: {} },
+  };
+  const homes = REGIONS.map((_, i) => i);
+  for (let i = homes.length - 1; i > 0; i--) { const j = Math.floor(rand(s) * (i + 1)); [homes[i], homes[j]] = [homes[j], homes[i]]; }
+  s.players = names.map((name, id) => ({
+    id, name, home: homes[id], job: null, party: id, seats: 0, trust: 50,
+    e: quiz[id]?.e ?? clamp((rand(s) - 0.5) * 1.3, -1, 1), p: quiz[id]?.p ?? clamp((rand(s) - 0.5) * 1.3, -1, 1),
+    fund: 0, legacy: 0, deeds: {}, track: {}, agenda: null, plot: 0, army: 10, jailedUntil: 0, arrestedIn: -9, yearsLed: 0, powerUsed: 0, target: null,
+  }));
+  const share = MIXES[mix], health = Object.keys(AGENDAS).filter(a => AGENDAS[a].needs === 'health'), self = Object.keys(AGENDAS).filter(a => AGENDAS[a].needs === 'self');
+  for (const p of s.players) { const pool = rand(s) < share ? health : self; const i = Math.floor(rand(s) * pool.length); p.agenda = pool[i]; if (pool.length > 1) pool.splice(i, 1); }
+  s.parties = s.players.map(p => ({ id: p.id, name: `Party of ${p.name}`, members: [p.id] }));
+  s.regions = REGIONS.map((r, i) => ({ name: r.name, living: 44 + Math.round(rand(s) * 10), resent: 12, buried: 0, inf: s.players.map(p => p.home === i ? TUNE.homeInfluence : 3 + Math.round(rand(s) * 3)) }));
+  s.blocs = Object.fromEntries(Object.keys(BLOCS).map(b => [b, { support: s.players.map(p => 60 - 28 * dist(p, BLOCS[b])), mood: s.players.map(() => 0) }]));
+  return s;
+}
+
+// drafts[i] = {article: value}. votes[i] = the draft that player backs (never their own).
+export function chooseDraft(s, drafts, votes, runoff) {
+  votes.forEach((v, i) => { if (v === i) throw new Error('No voting for your own draft'); });
+  const count = drafts.map((_, i) => votes.filter(v => v === i).length), top = Math.max(...count);
+  let tied = count.flatMap((c, i) => c === top ? [i] : []);
+  if (tied.length > 1) {
+    const second = runoff(tied), c2 = tied.map(t => second.filter(v => v === t).length), m = Math.max(...c2);
+    tied = tied.filter((_, i) => c2[i] === m);
+  }
+  const win = pick(s, tied);
+  s.articles = { ...drafts[win] };
+  for (const r of s.regions) gain(r, P(s, win), 1);
+  legacy(P(s, win), 2, 'constitution');
+  note(s, 'constitution', `${P(s, win).name}'s draft is chosen.`);
+  return win;
+}
+export function amend(s, article, value, votes) {
+  if (!ARTICLES[article]?.includes(value)) throw new Error('Bad amendment');
+  const pass = votes.filter(Boolean).length * 2 > votes.length;
+  if (pass) s.articles[article] = value;
+  return pass;
+}
+export function ratify(s) {
+  const a = s.articles, r = ARTICLES.rights.indexOf(a.rights);
+  s.laws.press = r; s.laws.voting = r === 2 ? 1 : 0; s.laws.labor = r === 2 ? 1 : 0; s.laws.policing = r === 0 ? 0 : 1;
+  s.laws.courts = a.courts === 'independent' ? 0 : 1;
+  elections(s); electPresident(s); s.phase = 'cabinet';
+  note(s, 'constitution', `The ${a.power === 'self-rule' ? 'Federal Republic' : 'Republic'} of ${s.country} is founded.`);
+}
+
+// ---------------------------------------------------------------- elections
+function regionVote(s, i, ids) {
+  const r = s.regions[i], mix = { ...REGIONS[i].blocs };
+  if (s.laws.voting === 1) { for (const b of ['landowners', 'business']) if (mix[b]) mix[b] *= 1.8; if (mix.workers) mix.workers *= 0.5; }
+  const total = sum(Object.values(mix)), boss = leader(s);
+  return ids.map(id => {
+    const p = P(s, id), like = sum(Object.entries(mix).map(([b, w]) => w * s.blocs[b].support[id])) / total;
+    let v = r.inf[id] * (0.55 + p.trust / 110) * (0.4 + like / 80);
+    if (s.laws.voting === 2 && boss && boss.party === p.party) v *= 1.3;
+    return Math.max(0.01, v);
+  });
+}
+function allot(n, scores) { // highest averages, so seats always add up
+  const got = scores.map(() => 0);
+  for (let k = 0; k < n; k++) { let b = 0; scores.forEach((v, i) => { if (v / (got[i] + 1) > scores[b] / (got[b] + 1)) b = i; }); got[b]++; }
+  return got;
+}
+export function elections(s) {
+  const ids = s.players.map(p => p.id), per = allot(100, REGIONS.map(r => s.articles.apportion === 'population' ? r.pop : 1));
+  s.players.forEach(p => { p.seats = 0; }); s.independents = 0;
+  per.forEach((n, i) => { const got = allot(n, [...regionVote(s, i, ids), TUNE.independents * 0.9]); ids.forEach(id => { P(s, id).seats += got[id]; }); s.independents += got[ids.length]; });
+  if (s.phase !== 'founding') s.players.forEach(p => legacy(p, (p.seats - (100 - s.independents) / s.players.length) * TUNE.seatPay, 'power'));
+  note(s, 'election', 'Congress is elected.', { seats: s.players.map(p => p.seats) });
+}
+const eligible = (s, p) => p.jailedUntil <= s.year && !(s.banRepeal && s.lastLeader === p.id);
+export function candidates(s) { // each party runs its biggest eligible sub-faction
+  const out = [];
+  for (const q of s.parties) { const m = q.members.map(id => P(s, id)).filter(p => eligible(s, p)).sort((a, b) => b.seats - a.seats); if (m[0]) out.push(m[0].id); }
+  return out.length ? out : s.players.filter(p => p.jailedUntil <= s.year).map(p => p.id);
+}
+export function electPresident(s) {
+  let ids = candidates(s);
+  const tally = list => {
+    const t = list.map(() => 0);
+    REGIONS.forEach((r, i) => { const v = regionVote(s, i, list).map((x, k) => x + sum(partyOf(s, P(s, list[k])).members.filter(m => m !== list[k]).map(m => regionVote(s, i, [m])[0] * 0.6))); const tot = sum(v); v.forEach((x, k) => { t[k] += x / tot * r.pop; }); });
+    return t;
+  };
+  let t = tally(ids);
+  if (ids.length > 2 && Math.max(...t) <= 50) { const o = ids.map((id, i) => [id, t[i]]).sort((a, b) => b[1] - a[1]).slice(0, 2); ids = o.map(x => x[0]); t = tally(ids); }
+  const w = ids[t.indexOf(Math.max(...t))], old = leader(s);
+  if (old && old.id !== w) old.job = null;
+  s.players.forEach(p => { if (p.id === w) p.job = 'leader'; });
+  s.termEnds = s.year + s.articles.term; s.program = s.program && old?.id === w ? s.program : (s.program ? { ...s.program, inherited: true } : null);
+  legacy(P(s, w), 3, 'elected'); note(s, 'president', `${P(s, w).name} becomes president.`);
+  return w;
+}
+// At least one free player always sits in opposition; civil servants run any post left over.
+export const maxMinisters = s => Math.min(4, s.players.length - 2);
+export function setCabinet(s, posts) { // posts = {job: playerId or null (a civil servant)}
+  const b = leader(s), used = new Set([b.id]);
+  if (Object.values(posts).filter(x => x != null).length > maxMinisters(s)) throw new Error('Someone has to be the opposition');
+  for (const p of s.players) if (p.id !== b.id) p.job = null;
+  for (const j of JOBS) { const id = posts[j]; if (id == null) continue; if (used.has(id) || P(s, id).jailedUntil > s.year) throw new Error('Bad cabinet'); used.add(id); P(s, id).job = j; if (P(s, id).track.job !== j) P(s, id).track = { job: j, n: P(s, id).shadow === j ? 2 : 0 }; }
+  for (const p of s.players) if (!p.job) p.job = 'opposition';
+  s.promises.filter(q => q.open && q.kind === 'job' && q.from === b.id).forEach(q => settle(s, q, JOBS.includes(P(s, q.to).job)));
+  s.phase = 'orders';
+}
+
+// ---------------------------------------------------------------- promises
+export function promise(s, { from, to, kind, detail = {} }) {
+  if (from === to || !['vote', 'job', 'truce'].includes(kind)) return null;
+  if ([from, to].some(id => s.promises.filter(q => q.open && q.from === id).length >= 2)) return null;
+  const q = { id: s.nextId++, from, to, kind, detail, due: s.year + (kind === 'job' ? 4 : kind === 'truce' ? 2 : 0), open: true };
+  s.promises.push(q); return q;
+}
+function settle(s, q, kept) {
+  q.open = false; q.kept = kept; const a = P(s, q.from), b = P(s, q.to);
+  if (kept) { const easy = q.kind === 'truce'; trust(s, a, easy ? 0.5 : TUNE.promiseTrustGain); if (!easy) legacy(a, 0.6, 'kept word'); s.stats.kept++; }
+  else { trust(s, a, -TUNE.promiseTrustLoss); legacy(a, -1, 'broke word'); s.stats.broken++; note(s, 'promise', `${a.name} breaks a promise to ${b.name}: ${q.kind}.`); }
+}
+const hostile = (s, a, b) => s.promises.filter(q => q.open && q.kind === 'truce' && q.from === a.id && q.to === b.id).forEach(q => settle(s, q, false));
+
+// ---------------------------------------------------------------- evidence
+function leaveTrail(s, p, act, strength) { s.evidence.push({ id: s.nextId++, about: p.id, act, strength, year: s.year, known: [], public: false, real: true }); }
+function expose(s, ev, by) {
+  if (ev.public) return; ev.public = true; const p = P(s, ev.about);
+  if (ev.real) { trust(s, p, -ev.strength * 0.24); for (const b in BLOCS) mood(s, b, p, -ev.strength * 0.08); legacy(p, -ev.strength * 0.04, 'scandal'); if (['steal'].includes(ev.act) && p.fund > 0) p.fund = Math.max(0, p.fund - 1); }
+  if (by) { trust(s, by, 4); legacy(by, 3.5, 'exposed'); }
+  note(s, 'scandal', `${p.name} is caught: ${ev.act}.`, { by: by?.id ?? null });
+}
+
+// ---------------------------------------------------------------- turn one
+const canAct = (s, p) => p.jailedUntil <= s.year;
+export function movesOne(s, p) { // every free move this player may make in turn one
+  if (!canAct(s, p)) return [{ do: 'rest' }];
+  const m = [], others = s.players.filter(q => q.id !== p.id);
+  s.regions.forEach((_, i) => m.push({ do: 'build', region: i }));
+  Object.keys(BLOCS).forEach(b => m.push({ do: 'court', bloc: b }));
+  others.forEach(q => m.push({ do: 'investigate', who: q.id }));
+  m.push({ do: 'generals' });
+  if (p.job !== 'opposition') m.push({ do: 'steal' });
+  if (JOBS.includes(p.job)) others.filter(q => JOBS.includes(q.job)).forEach(q => m.push({ do: 'joint', who: q.id }));
+  if (p.job === 'interior') others.forEach(q => m.push({ do: 'spy', who: q.id }));
+  if (p.job === 'treasury') m.push({ do: 'audit' });
+  if (p.job === 'foreign') s.countries.forEach((_, i) => m.push({ do: 'negotiate', country: i }));
+  if (partyOf(s, p).members.length > 1) m.push({ do: 'split' });
+  if (p.army >= TUNE.plotArmy || p.plot) m.push({ do: 'plot' });
+  return m;
+}
+export function dutyOptions(s, p) {
+  if (p.job === 'leader') return s.program && !s.program.inherited ? [{ program: s.program.name }] : Object.keys(PROGRAMS).map(n => ({ program: n }));
+  if (p.job === 'interior') return ['light', 'normal', 'crackdown'].map(posture => ({ posture }));
+  if (p.job === 'war') return ['train', 'expand', 'modernize', 'cut'].map(focus => ({ focus }));
+  if (p.job === 'foreign') return s.countries.flatMap((_, i) => ['court', 'pressure'].map(stance => ({ country: i, stance })));
+  if (p.job === 'opposition') return [...JOBS.concat('leader').map(j => ({ target: 'job', id: j })), ...s.regions.map((_, i) => ({ target: 'region', id: i })), ...Object.keys(LAWS).map(l => ({ target: 'law', id: l }))];
+  return [{}];
+}
+export const coinsAvailable = s => clamp(8 + s.eco.tax * 2 + (s.eco.growth > 4 ? 1 : 0) - (s.eco.growth < 0 ? 1 : 0) - (s.eco.debt > 80 ? 1 : 0) + s.loans, 5, 15);
+function fitBudget(s, want) { // keep last year's split, move at most three coins, spend what there is
+  const have = coinsAvailable(s), b = { ...s.budget }; let moved = 0;
+  if (want) for (const k of SLOTS) { while (b[k] < (want[k] ?? b[k]) && moved < 3) { const from = SLOTS.filter(x => b[x] > (want[x] ?? b[x])).sort((x, y) => (b[y] - want[y]) - (b[x] - want[x]))[0]; if (!from) break; b[from]--; b[k]++; moved++; } }
+  while (sum(Object.values(b)) > have) { const k = SLOTS.slice().sort((x, y) => b[y] - b[x])[0]; b[k]--; }
+  while (sum(Object.values(b)) < have) b[(want && SLOTS.slice().sort((x, y) => ((want[y] ?? 0) - b[y]) - ((want[x] ?? 0) - b[x]))[0]) || 'regions']++;
+  return b;
+}
+export function legalBills(s) { const o = []; for (const l in LAWS) for (const d of [-1, 1]) if (s.laws[l] + d >= 0 && s.laws[l] + d <= 2) o.push({ law: l, dir: d }); if (s.banRepeal) o.push({ repealBan: true }); return o; }
+const sameBill = (a, b) => a.law === b.law && a.dir === b.dir && !!a.repealBan === !!b.repealBan;
+
+// orders[id] = { duty, move, bill, tax, borrow, budget }
+export function resolveOne(s, orders) {
+  if (s.phase !== 'orders') throw new Error(`Not the time for orders: ${s.phase}`);
+  s.players.forEach(p => { orders[p.id] ||= {}; const mv = orders[p.id].move ||= { do: 'rest' }; if (mv.do !== 'rest' && !movesOne(s, p).some(x => x.do === mv.do && x.who === mv.who && x.region === mv.region && x.bloc === mv.bloc && x.country === mv.country)) throw new Error(`Illegal move ${JSON.stringify(mv)} by ${p.name} (${p.job})`); s.stats.moves1[mv.do] = (s.stats.moves1[mv.do] || 0) + 1; });
+  s.loans = 0; s.pending = { budget: null };
+  // duties; a missing minister means a civil servant does a plain job
+  const skill = p => 1 + Math.min(0.3, (p.track.n || 0) * 0.06), duty = j => { const p = holder(s, j); return p && canAct(s, p) ? [p, orders[p.id].duty || {}] : [null, {}]; };
+  const [boss, bd] = duty('leader');
+  if (boss) { boss.yearsLed++; const n = PROGRAMS[bd.program] ? bd.program : (s.program?.name || 'railways'); if (!s.program || s.program.inherited && n !== s.program.name || s.program.done) s.program = { name: n, step: 0, by: boss.id }; delete s.program.inherited; }
+  const [tr, td] = duty('treasury');
+  if (tr) { s.eco.tax = clamp(s.eco.tax + Math.sign(td.tax || 0), 0, 2); s.loans += clamp(td.borrow || 0, 0, 2); if (td.tax) { mood(s, 'business', tr, -3 * td.tax); mood(s, 'workers', tr, 2 * td.tax); nudge(tr, -0.03 * td.tax, 0); } }
+  s.eco.debt += s.loans * 2.2; s.pending.budget = fitBudget(s, tr ? td.budget : null);
+  const [fo, fd] = duty('foreign');
+  if (fo && s.countries[fd.country]) { const c = s.countries[fd.country], pw = COUNTRIES[fd.country].power; if (fd.stance === 'court') { c.view = clamp(c.view + 9 * skill(fo), 0, 100); if (c.view > 62 && rand(s) < 0.4) { s.eco.growth += 0.25; legacy(fo, 1.5, 'treaty'); mood(s, 'business', fo, 2); trust(s, fo, 1); note(s, 'foreign', `Trade deal with ${c.name}.`); } } else { c.view = clamp(c.view - 8, 0, 100); mood(s, 'army', fo, 2); if (rand(s) < 0.35 - pw * 0.05) { s.eco.debt -= 1.5; legacy(fo, 1, 'treaty'); } } }
+  s.countries.forEach((c, i) => { c.view = clamp(c.view + (48 - COUNTRIES[i].temper * 10 - c.view) * 0.08 + (s.budget.foreign - 1) * 0.8, 0, 100); });
+  const [wa, wd] = duty('war'); s.focus = wa ? (wd.focus || 'train') : 'train';
+  if (wa) { mood(s, 'army', wa, { train: 2, expand: 4, modernize: 3, cut: -5 }[s.focus] ?? 0); if (s.focus === 'cut') { s.eco.debt -= 1.6; legacy(wa, 0.6, 'savings'); } if (s.focus === 'expand') s.eco.debt += 0.8; if (s.focus === 'modernize') { s.eco.growth += 0.1; } if (s.focus === 'train') legacy(wa, 0.4, 'ready army'); wa.army = clamp(wa.army + (s.articles.army === 'minister' ? 5 : 3) * (s.focus === 'cut' ? -1 : 1), 0, 100); }
+  if (boss && s.articles.army === 'leader') boss.army = clamp(boss.army + 3, 0, 100);
+  const [it, id] = duty('interior'); s.posture = it ? (id.posture || 'normal') : 'normal';
+  if (it) { nudge(it, 0, { light: -0.04, normal: 0, crackdown: 0.06 }[s.posture] ?? 0); if (s.posture === 'light') { mood(s, 'city', it, 3); mood(s, 'workers', it, 2); } if (s.posture === 'crackdown') { mood(s, 'city', it, -4); mood(s, 'army', it, 2); mood(s, 'church', it, 1); } }
+  s.regions.forEach(r => { const k = (s.budget.police - 2) * 0.8; if (s.posture === 'light') r.resent -= 2; if (s.posture === 'crackdown') { r.buried += 6; r.resent -= 7; } r.resent = clamp(r.resent - k, 0, 100); });
+  s.players.filter(p => p.job === 'opposition' && canAct(s, p)).forEach(p => { p.target = orders[p.id].duty?.target ? orders[p.id].duty : null; });
+  for (const p of s.players) if (p.target) { // scrutiny is a job: steady pay, more when the target really is failing
+    p.track.n = (p.track.job === 'opposition' ? p.track.n || 0 : 0) + 1; p.track.job = 'opposition'; legacy(p, TUNE.servePay * 1.4 * skill(p), 'served');
+    const t = p.target, who = t.target === 'job' ? holder(s, t.id) : null;
+    const bad = t.target === 'job' ? (who && (who.trust < 42 || s.problems.some(x => x.owner === t.id) || s.evidence.some(e => e.about === who.id))) : t.target === 'region' ? s.regions[t.id].living < 45 || s.regions[t.id].resent > 25 : s.laws[t.id] === 2;
+    if (bad) { legacy(p, TUNE.scrutinyPay, 'scrutiny'); trust(s, p, 1); if (who) trust(s, who, -1); if (t.target === 'region') gain(s.regions[t.id], p, 2); }
+  }
+  for (const j of JOBS) { const p = holder(s, j); if (p && canAct(s, p)) { p.track.n = (p.track.n || 0) + 1; legacy(p, TUNE.servePay * skill(p), 'served'); } }
+  s.players.forEach(p => { (p.jobYears ||= {})[p.job] = (p.jobYears[p.job] || 0) + 1; });
+  // free moves
+  for (const p of s.players) {
+    const m = orders[p.id].move, q = m.who != null ? P(s, m.who) : null, hit = p.target && ((p.target.target === 'job' && q?.job === p.target.id) || (p.target.target === 'region' && m.region === p.target.id)) ? 1.5 : 1;
+    if (m.do === 'build') { gain(s.regions[m.region], p, TUNE.buildInfluence * hit); trust(s, p, 0.5); }
+    if (m.do === 'court') { mood(s, m.bloc, p, TUNE.courtMood); trust(s, p, 1); nudge(p, (BLOCS[m.bloc].e - p.e) * 0.06, (BLOCS[m.bloc].p - p.p) * 0.06); }
+    if (m.do === 'investigate' || m.do === 'spy') { const a = s.evidence.filter(e => e.about === q.id && e.real && !e.public && !e.known.includes(p.id)).sort((x, y) => y.strength - x.strength)[0]; const odds = m.do === 'spy' ? 0.45 + s.laws.policing * 0.15 : TUNE.investigateBase * hit; if (a && rand(s) < odds + a.strength / 200) { a.known.push(p.id); p.found = (p.found || 0) + 1; } if (m.do === 'spy' && rand(s) < 0.25 - s.laws.policing * 0.07) { trust(s, p, -4); mood(s, 'city', p, -3); note(s, 'spy', `${q.name} finds a wiretap.`); } hostile(s, p, q); }
+    if (m.do === 'audit') { for (const e of s.evidence) if (e.act === 'steal' && !e.public && rand(s) < 0.55 && e.about !== p.id) { if (!e.known.includes(p.id)) e.known.push(p.id); } legacy(p, 0.5, 'audit'); }
+    if (m.do === 'steal') { p.fund++; p.stole = (p.stole || 0) + 1; s.eco.debt += 0.8; leaveTrail(s, p, 'steal', p.job === 'treasury' ? 32 : 44); }
+    if (m.do === 'joint' && orders[q.id].move.do === 'joint' && orders[q.id].move.who === p.id && p.id < q.id) { const r = pick(s, s.regions); r.living += 5; for (const a of [p, q]) { gain(r, a, 4); trust(s, a, 2); legacy(a, 2.6, 'joint project'); } s.eco.growth += 0.15; note(s, 'joint', `${p.name} and ${q.name} build together in ${r.name}.`); }
+    if (m.do === 'negotiate') { const c = s.countries[m.country]; if (c.view > 45) { s.loans += 1; s.eco.debt += 1.2; c.view -= 4; legacy(p, 0.8, 'loan'); note(s, 'foreign', `${c.name} lends money.`); } }
+    if (m.do === 'generals') { p.army = clamp(p.army + 11, 0, 100); mood(s, 'army', p, 4); }
+    if (m.do === 'plot') { p.plot++; p.army = clamp(p.army + 8, 0, 100); leaveTrail(s, p, 'plot', 55); }
+    if (m.do === 'split') split(s, p);
+  }
+  // bills: the two with the most seats behind them reach the floor
+  const list = [];
+  for (const p of s.players) { const b = orders[p.id].bill; if (!b || !canAct(s, p) || !legalBills(s).some(x => sameBill(x, b))) continue; const e = list.find(x => sameBill(x, b)); if (e) { e.back.push(p.id); } else list.push({ ...b, author: p.id, back: [p.id] }); }
+  s.bills = list.sort((a, b) => sum(b.back.map(i => P(s, i).seats)) - sum(a.back.map(i => P(s, i).seats))).slice(0, 2);
+  // press may break a story by itself
+  for (const e of s.evidence) if (e.real && !e.public && rand(s) < TUNE.freePressBreaks * [1, 0.45, 0][s.laws.press] * e.strength / 50) expose(s, e, null);
+  brewTrouble(s);
+  s.phase = 'session';
+}
+
+// ---------------------------------------------------------------- parties
+export function partyLine(s, q) { const m = q.members.map(i => P(s, i)), w = m.map(p => p.seats + 1), t = sum(w); return { e: sum(m.map((p, i) => p.e * w[i])) / t, p: sum(m.map((p, i) => p.p * w[i])) / t }; }
+export function merge(s, a, b) { // both sides have already agreed
+  if (a === b) return; const A = s.parties.find(q => q.id === a), B = s.parties.find(q => q.id === b);
+  A.members.push(...B.members); B.members.forEach(i => { P(s, i).party = a; }); s.parties = s.parties.filter(q => q.id !== b);
+  note(s, 'party', `${A.members.map(i => P(s, i).name).join(' and ')} form one party.`);
+}
+function split(s, p) { const q = partyOf(s, p); if (q.members.length < 2) return; q.members = q.members.filter(i => i !== p.id); if (q.id === p.id) { q.id = q.members[0]; q.members.forEach(i => { P(s, i).party = q.id; }); } p.party = p.id; s.parties.push({ id: p.id, name: `Party of ${p.name}`, members: [p.id] }); trust(s, p, -4); note(s, 'party', `${p.name} walks out.`); }
+
+// ---------------------------------------------------------------- trouble
+function brewTrouble(s) {
+  const add = (type, owner, region = null) => { if (s.problems.some(x => x.type === type)) return; s.problems.push({ type, owner, region, size: 1, since: s.year }); s.stats.crises++; note(s, 'problem', `Trouble: ${type}${region != null ? ' in ' + s.regions[region].name : ''}.`); };
+  const living = mean(s.regions.map(r => r.living));
+  if (rand(s) < 0.05 + Math.max(0, s.eco.boom - 1) * 0.06) { add('bank run', 'treasury', 6); s.eco.boom = 0; }
+  if (rand(s) < TUNE.strikeOdds + s.laws.labor * 0.05 + Math.max(0, 48 - living) * 0.004 + Math.max(0, s.eco.prices - 6) * 0.01) add('strike', 'interior', pick(s, [0, 1, 5, 6]));
+  const cold = s.countries.findIndex(c => c.view < 40); if (cold >= 0 && rand(s) < 0.22 || rand(s) < 0.07) add('foreign demand', 'foreign');
+  if (rand(s) < TUNE.borderScare + Math.max(0, 2 - s.budget.army) * 0.08) add('border scare', 'war', 2);
+  s.regions.forEach((r, i) => { if (r.buried + r.resent > TUNE.resentErupts && rand(s) < 0.35) { add('uprising', 'interior', i); r.buried *= 0.4; } });
+}
+
+// ---------------------------------------------------------------- turn two
+export function movesTwo(s, p) {
+  if (!canAct(s, p)) return [{ do: 'rest' }];
+  const m = [{ do: 'speech', bill: null }], others = s.players.filter(q => q.id !== p.id);
+  s.bills.forEach((_, i) => [1, -1].forEach(d => { m.push({ do: 'speech', bill: i, dir: d }); m.push({ do: 'sway', bill: i, dir: d }); if (p.fund > 0) m.push({ do: 'bribe', bill: i, dir: d }); }));
+  s.regions.forEach((_, i) => m.push({ do: 'rally', region: i }));
+  s.evidence.filter(e => e.known.includes(p.id) && !e.public).forEach(e => m.push({ do: 'leak', evidence: e.id }));
+  others.forEach(q => m.push({ do: 'smear', who: q.id }));
+  s.problems.forEach((x, i) => { m.push({ do: 'help', problem: i }); m.push({ do: 'sabotage', problem: i }); });
+  if (p.job === 'interior') others.filter(q => canAct(s, q) && s.year - q.arrestedIn > 1).forEach(q => m.push({ do: 'arrest', who: q.id }));
+  if (p.job === 'leader') { m.push({ do: 'emergency' }); others.filter(q => JOBS.includes(q.job)).forEach(q => m.push({ do: 'fire', who: q.id })); }
+  if (p.job === 'opposition') { if (p.powerUsed < s.year) { others.filter(q => q.job !== 'opposition').forEach(q => m.push({ do: 'force answer', who: q.id })); s.regions.forEach((_, i) => m.push({ do: 'protest', region: i })); m.push({ do: 'counterplan' }); JOBS.filter(j => p.shadow !== j).forEach(j => m.push({ do: 'shadow', job: j })); } if (s.evidence.some(e => e.public && e.real && e.about === leader(s)?.id && e.strength > 25)) m.push({ do: 'impeach' }); }
+  if (p.plot >= 1 && p.army >= TUNE.coupArmy) m.push({ do: 'coup' });
+  return m;
+}
+export function ballot(s) { // what congress votes on this year
+  const b = [{ kind: 'budget' }, ...s.bills.map((x, i) => ({ kind: 'bill', bill: i, need: x.repealBan ? 67 : null }))];
+  return b;
+}
+export const billText = b => b.repealBan ? 'repeal the ban on back-to-back terms' : `${b.law}: ${b.dir > 0 ? 'tighten' : 'loosen'}`;
+
+// acts[id] = { move, votes: [bool per ballot item], impeach: bool, tie: bool, backs: id of a coup this player supports }
+export function resolveTwo(s, acts) {
+  if (s.phase !== 'session') throw new Error(`Not the Session: ${s.phase}`);
+  const boss0 = leader(s), items = ballot(s), swing = s.bills.map(() => 0); let impeach = null, coup = null, decree = null;
+  for (const p of s.players) { const a = acts[p.id] ||= {}; a.move ||= { do: 'rest' }; a.votes ||= []; const m = a.move; if (m.do !== 'rest' && !movesTwo(s, p).some(x => Object.keys({ ...x, ...m }).every(k => x[k] === m[k]))) throw new Error(`Illegal session move ${JSON.stringify(m)} by ${p.name}`); s.stats.moves2[m.do] = (s.stats.moves2[m.do] || 0) + 1; }
+  // arrests come first: a sealed move still happens unless it is a coup
+  const jailed = new Set();
+  for (const p of s.players) if (acts[p.id].move.do === 'arrest') {
+    const q = P(s, acts[p.id].move.who), ev = Math.max(0, ...s.evidence.filter(e => e.real && e.about === q.id && (e.public || e.known.includes(p.id))).map(e => e.strength)), need = [30, 14, 0][s.laws.courts];
+    hostile(s, p, q);
+    if (ev >= need && (ev > 0 || s.laws.courts === 2)) { q.jailedUntil = s.year + 2; q.arrestedIn = s.year; jailed.add(q.id); s.stats.arrests++; trust(s, q, -8); if (ev > 14) { trust(s, p, 5); legacy(p, 3, 'justice'); q.plot = 0; q.army *= 0.5; } else { s.regions.forEach(r => { r.buried += 14; }); nudge(p, 0, 0.1); trust(s, p, -5); } note(s, 'arrest', `${p.name} has ${q.name} arrested.`); if (JOBS.includes(q.job) || q.job === 'leader') q.lostJob = true; }
+    else { trust(s, p, -12); legacy(p, -2, 'false arrest'); mood(s, 'city', p, -6); note(s, 'arrest', `The courts free ${q.name}. ${p.name} is humiliated.`); }
+  }
+  const effort = s.problems.map(() => 0), helpers = s.problems.map(() => []);
+  s.problems.forEach((x, i) => { if (!holder(s, x.owner)) effort[i] += 0.62; });
+  const swayed = [];
+  for (const p of s.players) {
+    const m = acts[p.id].move, q = m.who != null ? P(s, m.who) : null; if (jailed.has(p.id) && m.do === 'coup') continue;
+    if (m.do === 'speech') { if (m.bill != null) swing[m.bill] += m.dir * 3; else { trust(s, p, 2.5); mood(s, pick(s, Object.keys(BLOCS)), p, 6); } trust(s, p, 1); legacy(p, TUNE.speechPay, 'speech'); }
+    if (m.do === 'sway') { swing[m.bill] += m.dir * 7; swayed.push([p, m]); }
+    if (m.do === 'bribe' && p.fund > 0) { p.fund--; swing[m.bill] += m.dir * 13; leaveTrail(s, p, 'bribe', 42); }
+    if (m.do === 'rally') { gain(s.regions[m.region], p, TUNE.rally); trust(s, p, 1.5); }
+    if (m.do === 'leak') { const e = s.evidence.find(x => x.id === m.evidence); hostile(s, p, P(s, e.about)); if (s.laws.press === 2 && P(s, e.about).party === boss0?.party) note(s, 'press', 'A story is buried.'); else expose(s, e, p); }
+    if (m.do === 'smear') { hostile(s, p, q); if (rand(s) < 0.6 + s.laws.press * 0.12) { trust(s, q, -8); const r = s.regions[p.home], take = Math.min(5, r.inf[q.id] * 0.4); gain(r, q, -take); gain(r, p, take + 3); legacy(p, 0.8, 'smear'); } else { trust(s, p, -5); legacy(p, -0.5, 'smear'); note(s, 'smear', `${p.name}'s story about ${q.name} is shown to be false.`); } leaveTrail(s, p, 'smear', 20); }
+    if (m.do === 'help') { const own = holder(s, s.problems[m.problem].owner)?.id === p.id; effort[m.problem] += own ? 0.85 + 0.05 * (p.track.n || 0) : 0.45; helpers[m.problem].push(p.id); }
+    if (m.do === 'sabotage') { effort[m.problem] -= 0.5; leaveTrail(s, p, 'sabotage', 40); }
+    if (m.do === 'force answer') { p.powerUsed = s.year; const e = s.evidence.filter(x => x.about === q.id && x.real && !x.public).sort((a, b) => b.strength - a.strength)[0]; hostile(s, p, q); if (e && rand(s) < 0.3 + e.strength / 150) expose(s, e, p); else { trust(s, q, 2); trust(s, p, -1.5); } }
+    if (m.do === 'protest') { p.powerUsed = s.year; const r = s.regions[m.region]; if (r.resent > 18) { gain(r, p, 6); mood(s, 'workers', p, 4); legacy(p, 1.6, 'protest'); if (boss0) trust(s, boss0, -3); } else gain(r, p, 2); }
+    if (m.do === 'counterplan') { p.powerUsed = s.year; const weak = s.eco.growth < 2 || s.budget.program < 2 || (boss0 && boss0.trust < 45); trust(s, p, weak ? 3.5 : 1); legacy(p, weak ? 1.6 : 0.5, 'counterplan'); if (weak && boss0) trust(s, boss0, -1.5); }
+    if (m.do === 'shadow') { p.powerUsed = s.year; p.shadow = m.job; trust(s, p, 1.5); legacy(p, 0.8, 'shadow'); const h = holder(s, m.job); if (h && h.trust < p.trust) trust(s, h, -2.5); }
+    if (m.do === 'emergency') { s.emergency++; decree = p; nudge(p, 0, 0.08); s.regions.forEach(r => { r.buried += 3 + s.emergency * 2; }); mood(s, 'city', p, -5); mood(s, 'army', p, 3); note(s, 'emergency', `${p.name} declares an emergency.`); }
+    if (m.do === 'fire') { q.job = 'opposition'; q.track = {}; trust(s, p, -2); q.grudge = p.id; note(s, 'fired', `${p.name} fires ${q.name}.`); }
+    if (m.do === 'impeach') impeach = p;
+    if (m.do === 'coup' && (!coup || p.army > coup.army)) coup = p;
+  }
+  if (!decree) s.emergency = Math.max(0, s.emergency - 1);
+  if (coup) {
+    const ally = s.players.filter(q => q.id !== coup.id && acts[q.id].backs === coup.id && canAct(s, q)), general = coup.army >= 65, unrest = mean(s.regions.map(r => r.resent + r.buried));
+    const odds = clamp((coup.army + sum(ally.map(a => a.army * 0.5)) - 30) / 110 + unrest / 300 - (boss0 ? (boss0.trust + boss0.army - 60) / 300 : 0), 0.05, 0.85);
+    s.stats.coups++;
+    if ((ally.length || general) && rand(s) < odds) { s.over = 'coup'; s.usurper = coup.id; legacy(coup, 10 + clamp((55 - (boss0?.trust ?? 50)) * 0.2, -4, 6), 'coup'); note(s, 'coup', `${coup.name} seizes power. ${s.country} is formerly a republic.`); return finish(s); }
+    note(s, 'coup', `${coup.name}'s coup fails.`); legacy(coup, -4, 'failed coup'); trust(s, coup, -25); coup.jailedUntil = s.year + 2; coup.plot = 0; coup.army = 5; if (coup.job !== 'opposition') coup.lostJob = true;
+  }
+  if (s.problems.length) settleTrouble(s, effort, helpers);
+  // votes: a player votes all of their members; the president breaks ties
+  const sits = p => !(jailed.has(p.id) || p.jailedUntil > s.year) || s.laws.courts < 2, filled = sum(s.players.filter(sits).map(p => p.seats)) + s.independents;
+  const tally = (get, ind, need) => { let y = 0, n = 0; for (const p of s.players) if (sits(p)) (get(p) ? (y += p.seats) : (n += p.seats)); y += ind; n += s.independents - ind; if (need) return { y, n, pass: y >= need }; return { y, n, pass: y > n || (y === n && !!acts[boss0?.id]?.tie) }; };
+  s.last = [];
+  if (filled < 67) note(s, 'vote', 'Too many empty seats. No vote counts this year.');
+  else items.forEach((it, i) => {
+    const b = it.kind === 'bill' ? s.bills[it.bill] : null, half = s.independents / 2, ind = Math.round(clamp(half + (b ? swing[it.bill] + publicLean(s, b) : 1), 0, s.independents));
+    const forced = decree && b && acts[decree.id].decree === it.bill && !b.repealBan, res = tally(p => acts[p.id].votes[i], ind, it.need); if (forced) res.pass = true;
+    if (b && !b.repealBan && res.pass && !forced && boss0 && !jailed.has(boss0.id) && acts[boss0.id].veto === it.bill) { trust(s, boss0, -2); if (res.y < 67) { res.pass = false; res.vetoed = true; s.stats.vetoes = (s.stats.vetoes || 0) + 1; note(s, 'veto', `${boss0.name} vetoes a bill: ${billText(b)}.`); } }
+    s.last.push({ ...it, ...res, forced: !!forced });
+    for (const p of s.players) if (b && !b.repealBan) { const d = b.dir * (acts[p.id].votes[i] ? 1 : -0.4); nudge(p, LAWS[b.law].push.e * d * 0.5, LAWS[b.law].push.p * d * 0.5); for (const [k, v] of Object.entries(LAWS[b.law].likes)) mood(s, k, p, v * d * 0.5); }
+    if (b) for (const q of s.promises) if (q.open && q.kind === 'vote' && sameBill(q.detail, b)) settle(s, q, !!acts[q.from].votes[i] === (q.detail.want !== false));
+    if (b) for (const [p, m] of swayed) if (m.bill === it.bill && (m.dir > 0) === res.pass) { legacy(p, 1.2, 'whip'); trust(s, p, 1); }
+    if (it.kind === 'budget' && res.pass) s.budget = s.pending.budget; else if (it.kind === 'budget') s.budget = fitBudget(s, null);
+    if (b && res.pass) { if (b.repealBan) { s.banRepeal = false; s.regions.forEach(r => { r.resent += 4; }); } else { s.laws[b.law] += b.dir; if (b.law === 'press' || b.law === 'courts') s.regions.forEach(r => { r.resent += b.dir * 1.5; }); } s.stats.lawsPassed++; legacy(P(s, b.author), 1.8, 'law'); note(s, 'law', `Passed ${res.y} to ${res.n}: ${billText(b)}.`); }
+  });
+  if (impeach && boss0 && filled >= 67) {
+    const hurt = Math.max(0, ...s.evidence.filter(e => e.public && e.real && e.about === boss0.id).map(e => e.strength)), ind = Math.round(clamp(s.independents * hurt / 50, 0, s.independents)), r = tally(p => p.id !== boss0.id && acts[p.id].impeach, ind, 67);
+    if (r.pass) { s.stats.impeached++; legacy(boss0, -6, 'impeached'); legacy(impeach, 4, 'impeachment'); trust(s, boss0, -15); boss0.lostJob = true; note(s, 'impeach', `${boss0.name} is removed.`); } else { trust(s, impeach, -4); note(s, 'impeach', 'Impeachment fails.'); }
+  }
+  s.promises.filter(q => q.open && q.due <= s.year).forEach(q => { if (q.kind === 'truce') settle(s, q, true); else { q.open = false; q.lapsed = true; } });
+  yearEnd(s);
+}
+// What the people think of a bill, as extra independent votes. Laws pushed to an extreme meet resistance.
+export function publicLean(s, b) {
+  if (b.repealBan) return -2;
+  let w = 0, tot = 0;
+  for (const r of REGIONS) for (const [k, n] of Object.entries(r.blocs)) { w += (LAWS[b.law].likes[k] || 0) * n * r.pop; tot += n * r.pop; }
+  const now = s.laws[b.law], away = b.dir > 0 ? (now === 1 ? -TUNE.extremeDrag : 0) : (now === 2 ? TUNE.extremeDrag : 0);
+  return b.dir * w / tot * 1.5 + away;
+}
+function settleTrouble(s, effort, helpers) {
+  s.problems = s.problems.filter((x, i) => {
+    const owner = holder(s, x.owner), done = effort[i] >= TUNE.crisisBase + x.size * 0.12 + rand(s) * TUNE.crisisLuck, r = x.region != null ? s.regions[x.region] : null;
+    if (done) { s.stats.handled++; for (const id of helpers[i]) { const p = P(s, id), own = owner?.id === id; legacy(p, own ? TUNE.crisisOwn : TUNE.crisisHelp, 'crisis'); trust(s, p, own ? 3 : 1.5); if (r) gain(r, p, own ? 3 : 2); } if (x.type === 'bank run') s.eco.debt += 2.5; note(s, 'solved', `The ${x.type} is over.`); return false; }
+    if (x.type === 'bank run') { s.eco.growth -= 2.2 * x.size; s.eco.jobless += 0.8; }
+    if (x.type === 'strike') { s.eco.growth -= 0.7 * x.size; if (r) r.resent += 6; }
+    if (x.type === 'foreign demand') { s.eco.debt += 2; s.countries.forEach(c => { if (c.view < 30) c.view += 9; }); }
+    if (x.type === 'border scare') { r.living -= 3; s.eco.debt += 1.5; }
+    if (x.type === 'uprising') { r.living -= 6; r.resent += 8; s.eco.growth -= 0.5; }
+    for (const p of [owner, leader(s)]) if (p) { trust(s, p, -3.5); legacy(p, -1.2, 'crisis'); }
+    s.players.filter(p => p.job === 'opposition').forEach(p => { trust(s, p, 1.5); legacy(p, 1.4, 'scrutiny'); if (r) gain(r, p, r.inf[p.id] === Math.max(...r.inf) ? 2.5 : 1); });
+    x.size++; return x.size <= 3;
+  });
+}
+
+// ---------------------------------------------------------------- the year ends
+function economyYear(s, quiet) {
+  const e = s.eco, b = s.budget, shock = (rand(s) + rand(s) - 1) * 1.8;
+  e.growth = clamp(e.growth * 0.35 + 1.75 + (1 - e.tax) * 0.35 + (b.program + b.regions - 5) * 0.12 - Math.max(0, e.debt - 70) * 0.025 - s.laws.courts * 0.12 + shock, -8, 8);
+  e.jobless = clamp(e.jobless - (e.growth - 2.4) * 0.42 + (6 - e.jobless) * 0.12, 2, 25);
+  e.prices = clamp(e.prices * 0.6 + 0.9 + Math.max(0, 5 - e.jobless) * 0.5 + s.loans * 0.35, -2, 30);
+  e.debt = clamp(e.debt + 1.15 - (e.tax - 1) * 1.6 - e.growth * 0.42 + (quiet ? 0.1 : 0), 0, 160);
+  e.boom = e.growth > 3 ? e.boom + e.growth - 2.6 : Math.max(0, e.boom - 0.7);
+  s.regions.forEach((r, i) => { const base = 46 + (e.growth - 2.4) * 1.6 - (e.jobless - 6) * 1.1 - Math.max(0, e.prices - 4) * 0.7 + (b.regions - 2) * 1.8 + (s.articles.power === 'self-rule' ? 1 : 0); r.living = clamp(r.living + (base - r.living) * 0.1 + (rand(s) - 0.5) * 1.6, 5, 95); r.resent = clamp(r.resent * 0.88 + Math.max(0, 50 - r.living) * 0.22 + s.laws.voting * 0.9 + s.laws.policing * 0.5 + (REGIONS[i].blocs.workers ? s.laws.labor * 0.8 : 0), 0, 100); r.buried = Math.max(0, r.buried * 0.94 - 0.6); });
+}
+function yearEnd(s) {
+  const boss = leader(s);
+  // the National Program moves if it has two coins and a minister to carry it
+  const pr = s.program;
+  if (pr && !pr.done && s.budget.program >= 2 && rand(s) < 0.42 + s.budget.program * 0.1) {
+    const d = PROGRAMS[pr.name], r = s.regions[d.regions[pr.step]], hand = holder(s, ['railways', 'industry'].includes(pr.name) ? 'treasury' : pr.name === 'defense' ? 'war' : 'interior');
+    pr.step++; r.living = clamp(r.living + 6, 0, 95); r.resent = Math.max(0, r.resent - 6); s.eco.growth += 0.3;
+    for (const [p, w] of [[boss, 1], [hand, 0.8]]) if (p) { gain(r, p, 5 * w); mood(s, d.bloc, p, 6 * w); legacy(p, 2.4 * w, 'program'); trust(s, p, 2 * w); }
+    if (boss) nudge(boss, d.e, d.p); note(s, 'program', `${pr.name}: step ${pr.step} opens in ${r.name}.`);
+    if (pr.step === 3) { pr.done = true; s.stats.programs++; if (boss) legacy(boss, 3, 'program'); s.regions.forEach(x => { x.living = clamp(x.living + 2, 0, 95); }); }
+  }
+  economyYear(s);
+  // voters judge the government on results
+  const ok = (s.eco.growth - 1.8) * 0.8 - Math.max(0, s.eco.prices - 5) * 0.4 - Math.max(0, s.eco.jobless - 8) * 0.4;
+  if (boss) trust(s, boss, clamp(ok, -4, 3)); const t = holder(s, 'treasury'); if (t) trust(s, t, clamp(ok * 0.7, -3, 2.5));
+  s.players.filter(p => p.job === 'opposition').forEach(p => trust(s, p, clamp(-ok * 0.5, -1, 2.5)));
+  if (s.budget.army < 2) s.players.forEach(p => { if (p.job === 'opposition') p.army = clamp(p.army + 2, 0, 100); });
+  for (const p of s.players) {
+    trust(s, p, (50 - p.trust) * TUNE.trustFade); p.army = clamp(p.army * 0.94, 0, 100);
+    const line = partyLine(s, partyOf(s, p)); if (partyOf(s, p).members.length > 1 && dist(p, line) > TUNE.strayLimit) { trust(s, p, -3); p.stray = (p.stray || 0) + 1; } else p.stray = 0;
+    for (const b in BLOCS) { const B = s.blocs[b]; B.support[p.id] = clamp(B.support[p.id] + 0.35 * (62 - 27 * dist(p, BLOCS[b]) + (p.trust - 50) * 0.2 + B.mood[p.id] - B.support[p.id]), 0, 100); B.mood[p.id] *= 0.6; }
+  }
+  s.regions.forEach(r => { r.inf = r.inf.map(v => v * 0.965); });
+  s.evidence.forEach(e => { e.strength *= TUNE.evidenceFade; }); s.evidence = s.evidence.filter(e => e.strength > 9);
+  s.year++;
+  let shuffle = false;
+  if ((s.year - s.start) % 2 === 0) elections(s);
+  const b = leader(s);
+  if (!b || b.lostJob || s.year >= s.termEnds) { if (b) { s.lastLeader = b.id; b.job = null; } s.emergency = 0; electPresident(s); shuffle = true; }
+  s.players.forEach(p => { if (p.lostJob && p.job !== 'leader') p.job = 'opposition'; delete p.lostJob; });
+  if (s.year >= s.start + s.years) { s.over ||= 'finished'; return finish(s); }
+  s.phase = shuffle || s.players.some(p => p.job === 'opposition' && JOBS.some(j => !holder(s, j))) ? 'cabinet' : 'orders';
+}
+
+// How the country is doing, 0 to 100. It never looks at the type of government.
+export function health(s) {
+  const e = s.eco, liv = mean(s.regions.map(r => r.living)), res = mean(s.regions.map(r => r.resent + r.buried * 0.5));
+  return clamp(50 + (liv - 47) * 1.6 - (e.jobless - 6) * 1.8 - Math.max(0, e.debt - 40) * 0.35 + Math.max(0, 40 - e.debt) * 0.15 - (res - 15) * 0.6 + s.stats.programs * 3, 0, 100);
+}
+// Ten more years pass without the players, then history judges.
+export function finish(s) {
+  s.phase = 'over'; s.healthAtEnd = health(s); const f = copy(s);
+  f.problems = []; for (let i = 0; i < 10; i++) { f.loans = 0; economyYear(f, true); if (s.over === 'coup') f.eco.growth -= 0.2; }
+  s.seed = f.seed; s.healthLater = health(f);
+  s.result = s.players.map(p => { const met = !!AGENDAS[p.agenda].met(s, p), parts = { deeds: p.legacy, agenda: met ? TUNE.agendaLegacy : 0, country: (s.healthLater - 50) * 0.35, fund: p.fund * TUNE.coinLegacy }; return { id: p.id, name: p.name, agenda: p.agenda, met, parts, total: sum(Object.values(parts)) }; });
+  return s;
+}
+
+// ---------------------------------------------------------------- what one player may see
+export function view(s, id, log = true) { // log = false skips the history, which bots do not need
+  const v = copy(log ? s : { ...s, log: s.log.slice(-25) }), me = P(v, id); delete v.seed; delete v.pending; delete v.last;
+  const blur = x => Math.round(x * 4) / 4;
+  for (const p of v.players) if (p.id !== id) { for (const k of ['agenda', 'fund', 'plot', 'army', 'target', 'deeds', 'legacy', 'stole', 'found', 'grudge', 'byJob', 'jobYears']) delete p[k]; p.e = blur(p.e); p.p = blur(p.p); }
+  v.evidence = v.evidence.filter(e => e.public || e.known.includes(id)).map(e => ({ ...e, known: e.known.includes(id) ? [id] : [] }));
+  if (me.job !== 'interior') v.regions.forEach(r => { delete r.buried; });
+  if (me.job !== 'foreign') v.countries.forEach(c => { delete c.view; });
+  v.promises = v.promises.filter(q => q.from === id || q.to === id || q.kept === false);
+  delete v.stats.moves1; delete v.stats.moves2; v.me = id;
+  return v;
+}

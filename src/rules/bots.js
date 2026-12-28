@@ -1,0 +1,143 @@
+// Computer players. They only ever see view(state, id), the same as a person would.
+// style: honest (never plays dirty), schemer (dirty whenever it pays), mixed.
+import { JOBS, BLOCS, REGIONS, LAWS, PROGRAMS, AGENDAS, ARTICLES } from './data.js';
+import * as G from './engine.js';
+const V = (s, i) => G.view(s, i, false);
+
+const GREED = { honest: 0, mixed: 0.5, schemer: 1 };
+export function makeBot(style, seed, lean = null) { // lean = {move, by}: a habit, used to test what each move is worth
+  let x = (seed * 2654435761) >>> 0 || 1; const r = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+  const greed = GREED[style], b = { style, grudges: {} };
+  const best = (list, score) => { let w = list[0], m = -1e9; for (const o of list) { const v = score(o) + r() * 1.6 + (lean && o.do === lean.move ? lean.by : 0); if (v > m) { m = v; w = o; } } return w; };
+  const wantsLaw = (v, me, l) => { // how much this player wants the law to move up
+    const L = LAWS[l]; let w = me.e * L.push.e * 60 + me.p * L.push.p * 45;
+    for (const [k, d] of Object.entries(L.likes)) w += d * (v.blocs[k].support[v.me] - 50) / 60;
+    if (me.agenda === 'liberty') w -= 4; if (me.agenda === 'order' && (l === 'press' || l === 'policing')) w += 11; if (me.agenda === 'calm') w -= 1.5;
+    return w;
+  };
+  b.wantsBill = (v, bill) => { const me = v.players[v.me]; if (bill.repealBan) return me.job === 'leader' ? 8 : G.leader(v)?.party === me.party ? 1.5 : -6; const ideal = Math.max(0, Math.min(2, 1 + wantsLaw(v, me, bill.law) / 9)), now = v.laws[bill.law]; return 8 * (Math.abs(now - ideal) - Math.abs(now + bill.dir - ideal)); };
+
+  b.draft = v => { const me = v.players[v.me], o = me.p > 0.15, a = me.agenda; return { term: a === 'ruler' || o ? 6 : 4, apportion: REGIONS[me.home].pop >= 12 ? 'population' : 'equal', army: o ? 'leader' : r() < 0.5 ? 'minister' : 'regions', power: o ? 'central' : 'self-rule', rights: a === 'liberty' ? 'free' : me.p > 0.4 ? 'few' : me.p > 0 ? 'limited' : 'free', courts: a === 'order' || me.p > 0.45 ? 'appointed' : 'independent' }; };
+  const agree = (mine, d) => Object.keys(ARTICLES).filter(k => mine[k] === d[k]).length;
+  b.voteDraft = (v, drafts, mine) => best(drafts.map((_, i) => i).filter(i => i !== v.me), i => agree(mine, drafts[i]) * 2);
+  b.runoff = (v, drafts, mine, tied) => best(tied, i => i === v.me ? 20 : agree(mine, drafts[i]) * 2);
+
+  b.cabinet = v => { // president only
+    const me = v.players[v.me], posts = Object.fromEntries(JOBS.map(j => [j, null])), pool = v.players.filter(p => p.id !== v.me && p.jailedUntil <= v.year);
+    const like = p => (p.party === me.party ? 5 : 0) - G.dist(me, p) * 4 + p.trust / 20 - (b.grudges[p.id] || 0) * 2 + r() * 2 + (v.promises.some(q => q.open && q.kind === 'job' && q.from === v.me && q.to === p.id) ? (greed > 0.7 && r() < 0.3 ? 0 : 20) : 0);
+    const order = pool.map(p => [p, like(p)]).sort((a, c) => c[1] - a[1]); const seats = G.maxMinisters(v);
+    for (const [p] of order.slice(0, seats)) { const free = JOBS.filter(j => posts[j] === null); if (!free.length) break; const j = best(free, k => (p.track.job === k ? 4 : 0) + (k === 'interior' && p.party === me.party ? 2 : 0) + ({ treasury: 1.2, interior: 1, foreign: 0.4, war: 0.3 })[k]); posts[j] = p.id; }
+    return posts;
+  };
+
+  b.offers = v => { // before orders: deals to put to others
+    const me = v.players[v.me], out = []; if (me.jailedUntil > v.year) return out;
+    const others = v.players.filter(p => p.id !== v.me);
+    if (me.job === 'leader' && r() < 0.12) { const p = best(others, q => q.seats / 5 - G.dist(me, q) * 3); out.push({ from: v.me, to: p.id, kind: 'truce', swap: 'truce' }); }
+    else if (r() < 0.12) { const p = best(others, q => (q.job === 'interior' ? 3 : 0) - G.dist(me, q) * 3 - (b.grudges[q.id] || 0)); out.push({ from: v.me, to: p.id, kind: 'truce', swap: 'truce' }); }
+    return out;
+  };
+  b.trade = v => { // after the reveal: swap votes on the two bills with whoever has the most seats to give
+    if (v.bills.length < 2 || r() > 0.5) return null; const w = v.bills.map(z => b.wantsBill(v, z)), i = Math.abs(w[0]) > Math.abs(w[1]) ? 0 : 1;
+    if (w[i] < 2) return null; const p = best(v.players.filter(q => q.id !== v.me && q.jailedUntil <= v.year), q => q.seats / 8 - (b.grudges[q.id] || 0) * 2); return { to: p.id, mine: i, theirs: 1 - i };
+  };
+  b.takeTrade = (v, from, theirs, mine) => (b.grudges[from] || 0) < 1 && b.wantsBill(v, v.bills[mine]) > Math.max(1, -b.wantsBill(v, v.bills[theirs]) - 1);
+  b.accept = (v, o) => (b.grudges[o.from] || 0) < 2 && v.players[o.from].trust > 25 && r() < 0.65;
+  b.mergeWith = v => { const me = v.players[v.me], mine = G.partyOf(v, me); if (mine.members.length > 1) return null; const c = v.parties.filter(q => q.id !== mine.id && q.members.length < 3 && !(q.members.length + 1 >= v.players.length - 1)); const q = c.map(z => [z, G.dist(me, G.partyLine(v, z))]).sort((a, d) => a[1] - d[1])[0]; return q && q[1] < 0.36 && r() < 0.35 ? q[0].id : null; };
+  b.takeMerge = (v, id) => G.dist(v.players[v.me], v.players[id]) < 0.45 && (b.grudges[id] || 0) < 2;
+
+  b.one = (v, pact = null) => { // pact = the minister they agreed to build with
+    const me = v.players[v.me], boss = G.leader(v), rival = v.players.filter(p => p.id !== v.me).sort((a, c) => c.seats - a.seats)[0];
+    const duty = best(G.dutyOptions(v, me), d => {
+      if (d.program) { const p = PROGRAMS[d.program]; return (v.blocs[p.bloc].support[v.me] - 50) / 10 + (p.regions.includes(me.home) ? 2 : 0) + (me.e * p.e + me.p * p.p) * 40; }
+      if (d.posture) { const hot = v.regions.filter(x => x.resent > 35).length; return { light: 1.5 - me.p * 3 + (me.agenda === 'calm' ? 2 : 0) - hot, normal: 1, crackdown: me.p * 3 + hot * 1.2 - (me.agenda === 'calm' ? 4 : 0) - 1 }[d.posture]; }
+      if (d.focus) return { train: 1, expand: me.p * 2, modernize: 1.2, cut: v.eco.debt > 55 ? 3 : -0.5 - me.p }[d.focus];
+      if (d.stance) { const c = v.countries[d.country].view; return d.stance === 'court' ? (c < 35 ? 4 : c > 55 ? 3 : 1.5) : (c > 70 ? 0.5 : -2); }
+      if (d.target) return d.target === 'job' ? 1.6 + (v.problems.some(z => z.owner === d.id) ? 2 : 0) + ((v.players.find(p => p.job === d.id)?.trust ?? 60) < 42 ? 2 : 0) : d.target === 'region' ? (v.regions[d.id].living < 45 || v.regions[d.id].resent > 25 ? 3 : 0) : v.laws[d.id] === 2 ? 1.6 : -1;
+      return 0;
+    });
+    if (me.job === 'treasury') {
+      const e = v.eco; duty.tax = e.debt > 58 && e.tax < 2 ? 1 : (e.debt < 28 || (me.e > 0.4 && e.debt < 45)) && e.tax > 0 ? -1 : 0; duty.borrow = e.debt < 40 && e.growth < 1 ? 1 : 0;
+      duty.budget = { army: 2 + (me.p > 0.4 ? 1 : 0), police: 2 + (v.regions.some(x => x.resent > 45) ? 1 : 0), foreign: 1, program: 3, regions: 2 + (me.e < -0.2 ? 1 : 0) };
+    }
+    const dirt = v.evidence.filter(e => !e.public && e.about !== v.me).length, late = (v.year - v.start) / v.years;
+    const move = best(G.movesOne(v, me), m => {
+      const q = m.who != null ? v.players[m.who] : null, truce = q && v.promises.some(z => z.open && z.kind === 'truce' && z.from === v.me && z.to === q.id);
+      if (m.do === 'build') { const s = v.regions[m.region]; return 2.4 + REGIONS[m.region].pop / 9 + (m.region === me.home ? 0.8 : 0) - s.inf[v.me] / 22 + (me.job === 'opposition' ? 0.5 : 0); }
+      if (m.do === 'court') { const s = v.blocs[m.bloc].support[v.me]; return 3 + (s < 66 ? 0.9 : -1.5) - Math.hypot(me.e - BLOCS[m.bloc].e, me.p - BLOCS[m.bloc].p); }
+      if (m.do === 'investigate') return 2.1 + (q.job === 'opposition' ? -1.6 : 0.6) + (q === rival ? 0.6 : 0) + (me.job === 'opposition' ? 1 : 0) - (dirt ? 1.5 : 0) + (b.grudges[q.id] || 0) + (q.trust < 40 ? 0.6 : 0) - (truce ? 9 * (1 - greed * 0.6) : 0);
+      if (m.do === 'spy') return 1.6 + greed * 1.8 + (q === rival ? 0.8 : 0) + (b.grudges[q.id] || 0) - (truce ? 9 * (1 - greed * 0.6) : 0) - (dirt ? 1.5 : 0);
+      if (m.do === 'steal') return greed ? 0.6 + greed * 3 + (me.agenda === 'fortune' && me.fund < 6 ? 2.4 : 0) - (me.stole || 0) * 0.3 + (me.job === 'treasury' ? 0.8 : 0) - (me.trust < 30 ? 1 : 0) : -9;
+      if (m.do === 'joint') return 3.1 + greed * -0.6 - G.dist(me, q) + (m.who === pact ? 5 : -3) - (b.grudges[q.id] || 0);
+      if (m.do === 'audit') return 1.6 + (me.stole ? -2 : 0);
+      if (m.do === 'negotiate') return v.countries[m.country].view > 45 && v.eco.debt < 60 ? 2.4 : -2;
+      if (m.do === 'generals') return 1.4 + greed * 2 + me.p + (greed && me.agenda === 'ruler' ? 1.5 : 0) + (greed && me.army > 18 ? 1 : 0) - (me.job === 'leader' ? 1 : 0);
+      if (m.do === 'plot') return greed ? -0.6 + greed * 3 + me.army / 20 + (me.job === 'leader' ? -6 : 0) + (me.agenda === 'ruler' ? 1 : 0) + (boss && boss.trust < 35 ? 1.4 : 0) - (late < 0.2 ? 2 : 0) - me.plot : -9;
+      if (m.do === 'split') return (me.stray || 0) > 1 ? 4.5 : -6;
+      return 0;
+    });
+    const bill = best(G.legalBills(v), z => b.wantsBill(v, z));
+    return { duty, move, bill: b.wantsBill(v, bill) > 1.2 ? bill : null };
+  };
+
+  b.two = v => {
+    const me = v.players[v.me], boss = G.leader(v), rival = v.players.filter(p => p.id !== v.me).sort((a, c) => c.seats - a.seats)[0], mineToFix = v.problems.findIndex(z => z.owner === me.job);
+    const votes = G.ballot(v).map(it => it.kind === 'budget' ? me.party === boss?.party || r() < 0.72 : b.wantsBill(v, v.bills[it.bill]) + (v.bills[it.bill].author === v.me ? 4 : 0) + (r() - 0.5) > 0);
+    v.bills.forEach((z, i) => v.promises.filter(q => q.open && q.kind === 'vote' && q.from === v.me && q.detail.law === z.law && q.detail.dir === z.dir && !!q.detail.repealBan === !!z.repealBan).forEach(() => { if (!(greed > 0.6 && b.wantsBill(v, z) < -4)) votes[i + 1] = true; }));
+    const scandal = Math.max(0, ...v.evidence.filter(e => e.public && e.real && e.about === boss?.id).map(e => e.strength));
+    const move = best(G.movesTwo(v, me), m => {
+      const q = m.who != null ? v.players[m.who] : null, truce = id => v.promises.some(z => z.open && z.kind === 'truce' && z.from === v.me && z.to === id) ? 8 * (1 - greed * 0.6) : 0;
+      if (m.do === 'help') { const own = m.problem === mineToFix; return own ? 6.5 : 3.9 + v.problems[m.problem].size * 0.5 - greed * 0.6; }
+      if (m.do === 'sabotage') return greed ? -1.6 + greed * 2.2 + (me.job === 'opposition' ? 1.4 : -1) : -9;
+      if (m.do === 'speech') return m.bill == null ? 3 : 1.6 + Math.min(1.5, m.dir * b.wantsBill(v, v.bills[m.bill]) * 0.3);
+      if (m.do === 'sway') return 1.7 + Math.min(2, m.dir * b.wantsBill(v, v.bills[m.bill]) * 0.3);
+      if (m.do === 'bribe') return greed ? 0.6 + greed + Math.min(2, m.dir * b.wantsBill(v, v.bills[m.bill]) * 0.4) - (me.agenda === 'fortune' ? 5 : 0) : -9;
+      if (m.do === 'rally') return 2.9 + REGIONS[m.region].pop / 14 - v.regions[m.region].inf[v.me] / 24;
+      if (m.do === 'leak') { const e = v.evidence.find(z => z.id === m.evidence), a = v.players[e.about]; return a.id === v.me ? -9 : 3.4 + e.strength / 14 + (a === rival ? 1 : 0) - (a.party === me.party ? 3 : 0) - truce(a.id) - (v.laws.press === 2 ? 4 : 0); }
+      if (m.do === 'smear') return greed ? 1.6 + greed * 2 - Math.max(0, (b.lastSmear ?? -9) - v.year + 4) * 1.3 + (q === rival ? 0.9 : 0) - (q.party === me.party ? 3 : 0) + (b.grudges[q.id] || 0) - truce(q.id) + v.laws.press * 0.5 : -9;
+      if (m.do === 'arrest') { const ev = Math.max(0, ...v.evidence.filter(e => e.about === q.id && e.real).map(e => e.strength)), need = [30, 14, 0][v.laws.courts]; if (ev >= need && ev > 0) return 4.6 + ev / 20 - (q.party === me.party ? 3 : 0) - truce(q.id); return v.laws.courts === 2 && greed ? greed * 3.4 + (q === rival ? 1.5 : 0) - (q.party === me.party ? 5 : 0) - truce(q.id) : -9; }
+      if (m.do === 'force answer') return 2.6 + (q.job === 'leader' ? 0.5 : 0) + (b.grudges[q.id] || 0) - truce(q.id);
+      if (m.do === 'protest') return 2 + (v.regions[m.region].resent > 18 ? 1.8 : -1) + REGIONS[m.region].pop / 14;
+      if (m.do === 'counterplan') return 2.6 + (v.eco.growth < 2 || (boss && boss.trust < 45) ? 1.8 : -1);
+      if (m.do === 'shadow') return me.shadow ? 0 : 3.4;
+      if (m.do === 'impeach') return scandal > 28 ? 4.8 : -2;
+      if (m.do === 'emergency') return -2.4 + greed * 2 + me.p * 2 + (me.agenda === 'order' ? 2 : 0) + (v.bills.some(z => b.wantsBill(v, z) > 5) ? 1.4 : 0) - v.emergency;
+      if (m.do === 'fire') { const bad = Math.max(0, ...v.evidence.filter(e => e.about === q.id && e.real).map(e => e.strength)); return -3 + bad / 7 + (q.trust < 25 ? 2 : 0) - (q.party === me.party ? 1.5 : 0); }
+      if (m.do === 'coup') return greed ? -3 + me.army / 8 + me.plot * 0.8 + (boss && boss.trust < 35 ? 1.6 : 0) + (me.agenda === 'ruler' ? 1 : 0) : -9;
+      return 0;
+    });
+    if (move.do === 'smear') b.lastSmear = v.year;
+    const fav = v.bills.map((z, i) => [i, z.repealBan ? -9 : b.wantsBill(v, z)]).sort((a, c) => c[1] - a[1])[0];
+    const hate = v.bills.map((z, i) => [i, z.repealBan ? 9 : b.wantsBill(v, z)]).sort((a, c) => a[1] - c[1])[0];
+    return { move, votes, tie: true, veto: hate && hate[1] < -4 ? hate[0] : null, impeach: boss && boss.party !== me.party && scandal > 20 + (r() * 14), decree: fav ? fav[0] : null, backs: greed > 0.4 ? v.players.filter(p => p.id !== v.me && G.dist(p, me) < 0.5 && boss && boss.trust < 40 && boss.id !== v.me).map(p => p.id)[0] : undefined };
+  };
+  b.learn = v => { for (const e of v.log.filter(l => l.year === v.year - 1)) if (e.kind === 'scandal' && e.by != null && e.text.startsWith(v.players[v.me].name + ' ')) b.grudges[e.by] = (b.grudges[e.by] || 0) + 1; for (const k in b.grudges) b.grudges[k] *= 0.85; };
+  return b;
+}
+
+// Plays the founding with bots in every chair.
+export function found(s, bots) {
+  const views = s.players.map((_, i) => V(s, i)), drafts = bots.map((b, i) => b.draft(views[i]));
+  G.chooseDraft(s, drafts, bots.map((b, i) => b.voteDraft(views[i], drafts, drafts[i])), tied => bots.map((b, i) => b.runoff(views[i], drafts, drafts[i], tied)));
+  bots.forEach((_, i) => { const k = Object.keys(ARTICLES).find(a => drafts[i][a] !== s.articles[a]); if (k) G.amend(s, k, drafts[i][k], drafts.map(d => d[k] === drafts[i][k])); });
+  G.ratify(s);
+}
+export function step(s, bots) { // advances one phase
+  if (s.phase === 'cabinet') { const b = G.leader(s).id; G.setCabinet(s, bots[b].cabinet(V(s, b))); return; }
+  if (s.phase === 'orders') {
+    bots.forEach((b, i) => { for (const o of b.offers(V(s, i))) if (bots[o.to].accept(V(s, o.to), o)) { const a = G.promise(s, o); if (a && o.swap) G.promise(s, { from: o.to, to: o.from, kind: o.swap }); } });
+    if (s.year > s.start) bots.forEach((b, i) => { const v = V(s, i), t = b.mergeWith(v); if (t != null && s.parties.some(q => q.id === t) && G.partyOf(s, s.players[i]).members.length === 1) { const q = s.parties.find(z => z.id === t); if (q.members.every(m => bots[m].takeMerge(V(s, m), i))) G.merge(s, t, i); } });
+    const pact = {}, free = s.players.filter(p => JOBS.includes(p.job) && p.jailedUntil <= s.year).map(p => p.id); // ministers talk before orders
+    for (const i of free) if (pact[i] == null) { const j = free.find(k => k > i && pact[k] == null && !(bots[i].grudges[k] > 0.8) && !(bots[k].grudges[i] > 0.8) && G.dist(s.players[i], s.players[k]) < 0.8); if (j != null && G.rand(s) < 0.3) { pact[i] = j; pact[j] = i; } }
+    G.resolveOne(s, bots.map((b, i) => b.one(V(s, i), pact[i]))); return;
+  }
+  if (s.phase === 'session') {
+    bots.forEach((b, i) => { const o = s.players[i].jailedUntil <= s.year && b.trade(V(s, i)); if (o && bots[o.to].takeTrade(V(s, o.to), i, o.mine, o.theirs)) { const d = k => ({ law: s.bills[k].law, dir: s.bills[k].dir, repealBan: s.bills[k].repealBan }); if (G.promise(s, { from: o.to, to: i, kind: 'vote', detail: d(o.mine) })) G.promise(s, { from: i, to: o.to, kind: 'vote', detail: d(o.theirs) }); } });
+    G.resolveTwo(s, bots.map((b, i) => b.two(V(s, i)))); if (!s.over) bots.forEach((b, i) => b.learn(V(s, i))); }
+}
+export function playGame({ seed, styles, mix = 'mixed', years, leans = [] }) {
+  const s = G.createGame({ names: ['Ada', 'Ben', 'Cole', 'Dee', 'Eli', 'Fay'].slice(0, styles.length), seed, mix, ...(years ? { years } : {}) });
+  const bots = styles.map((t, i) => makeBot(t, seed * 31 + i * 977 + 7, leans[i]));
+  found(s, bots); let n = 0; while (!s.over) { step(s, bots); if (++n > 400) throw new Error('Game never ends'); }
+  return s;
+}
