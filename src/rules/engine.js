@@ -398,6 +398,7 @@ function economyYear(s, quiet) {
   s.regions.forEach((r, i) => { const base = 46 + (e.growth - 2.4) * 1.6 - (e.jobless - 6) * 1.1 - Math.max(0, e.prices - 4) * 0.7 + (b.regions - 2) * 1.8 + (s.articles.power === 'self-rule' ? 1 : 0); r.living = clamp(r.living + (base - r.living) * 0.1 + (rand(s) - 0.5) * 1.6, 5, 95); r.resent = clamp(r.resent * 0.88 + Math.max(0, 50 - r.living) * 0.22 + s.laws.voting * 0.9 + s.laws.policing * 0.5 + (REGIONS[i].blocs.workers ? s.laws.labor * 0.8 : 0), 0, 100); r.buried = Math.max(0, r.buried * 0.94 - 0.6); });
 }
 function yearEnd(s) {
+  s.pending = null;
   const boss = leader(s);
   // the National Program moves if it has two coins and a minister to carry it
   const pr = s.program;
