@@ -25,8 +25,10 @@ export function makeBot(style, seed, lean = null) { // lean = {move, by}: a habi
   b.cabinet = v => { // president only
     const me = v.players[v.me], posts = Object.fromEntries(JOBS.map(j => [j, null])), pool = v.players.filter(p => p.id !== v.me && p.jailedUntil <= v.year);
     const like = p => (p.party === me.party ? 5 : 0) - G.dist(me, p) * 4 + p.trust / 20 - (b.grudges[p.id] || 0) * 2 + r() * 2 + (v.promises.some(q => q.open && q.kind === 'job' && q.from === v.me && q.to === p.id) ? (greed > 0.7 && r() < 0.3 ? 0 : 20) : 0);
-    const order = pool.map(p => [p, like(p)]).sort((a, c) => c[1] - a[1]); const seats = G.maxMinisters(v);
-    for (const [p] of order.slice(0, seats)) { const free = JOBS.filter(j => posts[j] === null); if (!free.length) break; const j = best(free, k => (p.track.job === k ? 4 : 0) + (k === 'interior' && p.party === me.party ? 2 : 0) + ({ treasury: 1.2, interior: 1, foreign: 0.4, war: 0.3 })[k]); posts[j] = p.id; }
+    if (v.vacancy) for (const p of pool) if (JOBS.includes(p.job)) posts[p.job] = p.id; // sitting ministers keep their chairs
+    const inside = Object.values(posts).filter(x => x != null);
+    const order = pool.filter(p => !inside.includes(p.id) && !(b.sacked?.id === p.id && v.year < b.sacked.until)).map(p => [p, like(p)]).sort((a, c) => c[1] - a[1]); const seats = G.maxMinisters(v);
+    for (const [p] of order.slice(0, seats - inside.length)) { const free = JOBS.filter(j => posts[j] === null); if (!free.length) break; const j = best(free, k => (p.track.job === k ? 4 : 0) + (k === 'interior' && p.party === me.party ? 2 : 0) + ({ treasury: 1.2, interior: 1, foreign: 0.4, war: 0.3 })[k]); posts[j] = p.id; }
     return posts;
   };
 
@@ -106,6 +108,7 @@ export function makeBot(style, seed, lean = null) { // lean = {move, by}: a habi
       if (m.do === 'coup') return greed ? -3 + me.army / 8 + me.plot * 0.8 + (boss && boss.trust < 35 ? 1.6 : 0) + (me.agenda === 'ruler' ? 1 : 0) : -9;
       return 0;
     });
+    if (move.do === 'fire') b.sacked = { id: move.who, until: v.year + 4 };
     if (move.do === 'smear') b.lastSmear = v.year;
     const fav = v.bills.map((z, i) => [i, z.repealBan ? -9 : b.wantsBill(v, z)]).sort((a, c) => c[1] - a[1])[0];
     const hate = v.bills.map((z, i) => [i, z.repealBan ? 9 : b.wantsBill(v, z)]).sort((a, c) => a[1] - c[1])[0];

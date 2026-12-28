@@ -139,6 +139,7 @@ export function setCabinet(s, posts) { // posts = {job: playerId or null (a civi
   for (const j of JOBS) { const id = posts[j]; if (id == null) continue; if (used.has(id) || P(s, id).jailedUntil > s.year) throw new Error('Bad cabinet'); used.add(id); P(s, id).job = j; if (P(s, id).track.job !== j) P(s, id).track = { job: j, n: P(s, id).shadow === j ? 2 : 0 }; }
   for (const p of s.players) if (!p.job) p.job = 'opposition';
   s.promises.filter(q => q.open && q.kind === 'job' && q.from === b.id).forEach(q => settle(s, q, JOBS.includes(P(s, q.to).job)));
+  s.seatedMax = s.players.filter(p => JOBS.includes(p.job)).length; delete s.vacancy; // a president who chose fewer ministers is not asked again
   s.phase = 'orders';
 }
 
@@ -429,7 +430,10 @@ function yearEnd(s) {
   if (!b || b.lostJob || s.year >= s.termEnds) { if (b) { s.lastLeader = b.id; b.job = null; } s.emergency = 0; electPresident(s); shuffle = true; }
   s.players.forEach(p => { if (p.lostJob && p.job !== 'leader') p.job = 'opposition'; delete p.lostJob; });
   if (s.year >= s.start + s.years) { s.over ||= 'finished'; return finish(s); }
-  s.phase = shuffle || s.players.some(p => p.job === 'opposition' && JOBS.some(j => !holder(s, j))) ? 'cabinet' : 'orders';
+  // The cabinet stays as it is until a new president arrives or a minister's chair opens up.
+  const seated = s.players.filter(p => JOBS.includes(p.job)).length, free = s.players.some(p => p.job === 'opposition' && canAct(s, p));
+  s.phase = shuffle || (seated < maxMinisters(s) && seated < s.seatedMax && free) ? 'cabinet' : 'orders';
+  if (s.phase === 'cabinet' && !shuffle) s.vacancy = true;
 }
 
 // How the country is doing, 0 to 100. It never looks at the type of government.

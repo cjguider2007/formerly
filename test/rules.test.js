@@ -38,3 +38,7 @@ test('promises: two open at most, breaking costs trust, dead ones lapse', () => 
   G.resolveTwo(s, quiet(s)); assert.equal(s.stats.broken, 1); assert.ok(s.log.some(l => l.kind === 'promise')); assert.ok(gone.lapsed && gone.kept === undefined);
 });
 test('every player is still in the game at the end', () => { const s = playGame({ seed: 77, styles: Array(5).fill('schemer') }); assert.equal(s.result.length, 5); assert.ok(['finished', 'coup'].includes(s.over)); });
+test('the cabinet only changes for a new president or an open chair', () => {
+  for (let g = 0; g < 60; g++) { const k = 3 + g % 4, st = Array(k).fill('honest'), s = G.createGame({ names: st, seed: g }), b = st.map((t, i) => makeBot(t, i + g)); found(s, b); let last = null;
+    while (!s.over) { step(s, b); if (s.phase !== 'orders') continue; const now = { boss: G.leader(s).id, jobs: s.players.map(p => p.job).join() }; if (last && last.boss === now.boss && !s.log.some(l => l.year >= s.year - 1 && ['fired', 'arrest', 'president'].includes(l.kind))) assert.equal(now.jobs, last.jobs); last = now; } }
+});
