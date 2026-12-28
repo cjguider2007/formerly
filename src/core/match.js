@@ -14,6 +14,7 @@ const same = (a, b) => ['do', 'who', 'region', 'bloc', 'country', 'bill', 'dir',
 export class Match {
   // seats: [{ name, bot: null | 'honest' | 'mixed' | 'schemer' }]
   constructor({ seats, seed, mix = 'mixed', all = false, years, rule = null }) {
+    years = [17, 25].includes(years) ? years : 17;
     Object.assign(this, { seats, seed: seed | 0, mix, all, years, rule: ARTICLES.rule.includes(rule) ? rule : null, n: 0, stage: 'join', s: null, report: null, reports: [], offers: [], pact: {}, lines: [] });
     this.bots = seats.map((p, i) => p.bot ? B.makeBot(p.bot, (seed % 1e6) + i * 97 + 5) : null);
     this.standin = seats.map((p, i) => p.bot ? null : B.makeBot('honest', (seed % 1e6) + i * 131 + 11)); // plays a turn for someone who is missing
@@ -75,7 +76,7 @@ export class Match {
   // ---------------------------------------------------------- founding
   do_join(inputs) {
     const used = [], quiz = this.seats.map((_, i) => inputs[i]?.quiz ? { e: clampQ(inputs[i].quiz.e), p: clampQ(inputs[i].quiz.p) } : undefined);
-    this.s = G.createGame({ names: this.seats.map(p => clean(p.name, 14) || 'Someone'), seed: this.seed, mix: this.mix, quiz, all: this.all, ...(this.years ? { years: this.years } : {}) });
+    this.s = G.createGame({ names: this.seats.map(p => clean(p.name, 14) || 'Someone'), seed: this.seed, mix: this.mix, quiz, all: this.all, years: this.years });
     const s = this.s; s.log = [];
     s.parties.forEach((p, i) => { const w = clean(inputs[i]?.party, 60); if (w && !used.includes(w)) { p.name = w; used.push(w); } else p.name = null; });
     s.parties.forEach((p, i) => { if (!p.name) { p.name = namesFor(s.players[i], used, 1, () => G.rand(s))[0]; used.push(p.name); } });

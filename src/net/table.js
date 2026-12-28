@@ -33,7 +33,7 @@ export class SoloTable extends Table {
 export class OnlineTable extends Table {
   constructor(on, B, me, gid) { super(on); this.B = B; this.me = me; this.gid = gid; this.off = {}; this.skew = 0; this.live = false; this.error = null; this.off.game = B.watch(`games/${gid}`, g => this.gotGame(g), e => this.fail(e)); }
   static async host(B, me, o) { // returns the new game's id
-    const g = id(16), code = id(5); await B.set(`games/${g}`, { code, host: me.uid, status: 'lobby', who: { [me.uid]: 0 }, names: { [me.uid]: o.name }, faces: { [me.uid]: o.face }, rev: REV, total: o.total, foes: o.foes, mix: o.mix, speed: o.speed, all: !!o.all, rule: o.rule || null, seed: 0, seats: [], away: {}, at: Date.now() }); return g; }
+    const g = id(16), code = id(5); await B.set(`games/${g}`, { code, host: me.uid, status: 'lobby', who: { [me.uid]: 0 }, names: { [me.uid]: o.name }, faces: { [me.uid]: o.face }, rev: REV, total: o.total, foes: o.foes, mix: o.mix, speed: o.speed, all: !!o.all, rule: o.rule || null, years: o.years || 17, seed: 0, seats: [], away: {}, at: Date.now() }); return g; }
   static async join(B, me, code, name, face) {
     const g = await B.findLobby(code.trim().toUpperCase()); if (!g) throw new Error('No game with that code.'); if ((g.rev || 1) !== REV) throw new Error('That table was opened in an older version. Ask the host to refresh the page and open a new one.'); if (me.uid in g.who) return g.id;
     if (g.status !== 'lobby') throw new Error('That game has already started.'); if (Object.keys(g.who).length >= g.total) throw new Error('That table is full.');
@@ -61,7 +61,7 @@ export class OnlineTable extends Table {
     else if (this.live) this.tick();
     this.on();
   }
-  build() { const g = this.game; this.match = new Match({ seats: g.seats, seed: g.seed, mix: g.mix, all: g.all, rule: g.rule }); }
+  build() { const g = this.game; this.match = new Match({ seats: g.seats, seed: g.seed, mix: g.mix, all: g.all, rule: g.rule, years: g.years }); }
   async catchUp() { // replay every turn that is already open
     for (;;) { if (this.match.stage === 'over') return this.over(); const n = this.match.n; let t; try { t = await this.B.get(`games/${this.gid}/turns/${n}`); } catch (e) { return this.fail(e); } if (!t?.open) break; await this.take(n, t); }
     this.live = true; this.listen();

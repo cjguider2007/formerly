@@ -580,7 +580,7 @@ export function finish(s) {
   s.phase = 'over'; s.healthAtEnd = health(s); const f = copy(s);
   f.problems = []; for (let i = 0; i < 10; i++) { f.loans = 0; economyYear(f, true); }
   s.seed = f.seed; s.healthLater = health(f);
-  s.result = s.players.map(p => { const met = !!AGENDAS[p.agenda].met(s, p), parts = { deeds: p.legacy, agenda: met ? TUNE.agendaLegacy : 0, country: (s.healthLater - 50) * 0.35, fund: p.fund * TUNE.coinLegacy }; return { id: p.id, name: p.name, agenda: p.agenda, met, parts, total: sum(Object.values(parts)) }; });
+  s.result = s.players.map(p => { const met = !!AGENDAS[p.agenda].met(s, p), parts = { deeds: p.legacy, agenda: met ? Math.round(TUNE.agendaLegacy * s.years / TUNE.years) : 0, country: (s.healthLater - 50) * 0.35, fund: p.fund * TUNE.coinLegacy }; return { id: p.id, name: p.name, agenda: p.agenda, met, parts, total: sum(Object.values(parts)) }; });
   return s;
 }
 

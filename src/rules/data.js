@@ -85,15 +85,18 @@ export const PROGRAMS = {
 };
 
 // needs = 'health' agendas want a working country; 'self' agendas do not.
+// Goals that count things grow with the length of the game. n = the number needed.
+export const goal = (n, years) => years === 25 ? { 4: 6, 5: 5, 6: 8 }[n] ?? n : n;
+export const agendaText = (a, years = 17) => AGENDAS[a].text.replace('#', { 4: 'four', 5: 'five', 6: 'six', 8: 'eight' }[goal(AGENDAS[a].n, years)]);
 export const AGENDAS = {
   solvent:  { needs: 'health', text: 'Leave the country with little debt.',               met: s => s.eco.debt < 44 },
   uplift:   { needs: 'health', text: 'Raise living standards in every region.',           met: s => s.regions.every(r => r.living >= 50) },
   jobs:     { needs: 'health', text: 'Leave the country with nearly everyone in work.',    met: s => s.eco.jobless < 5.2 },
   calm:     { needs: 'health', text: 'Leave no region resentful.',                         met: s => s.regions.every(r => r.resent < 9) },
   liberty:  { needs: 'health', text: 'Leave voting, press, labor, policing and courts no harsher than the middle.', met: s => ['voting', 'press', 'labor', 'policing', 'courts'].every(k => s.laws[k] <= 2) },
-  builder:  { needs: 'health', text: 'See four National Programs finished.',                met: s => s.stats.programs >= 4 },
-  fortune:  { needs: 'self',   text: 'Retire with four coins in your secret fund.',        met: (s, p) => p.fund >= 4 },
-  ruler:    { needs: 'self',   text: 'Be president for six years or more.',              met: (s, p) => p.yearsLed >= 6 },
+  builder:  { needs: 'health', n: 4, text: 'See # National Programs finished.',                met: s => s.stats.programs >= goal(4, s.years) },
+  fortune:  { needs: 'self',   n: 4, text: 'Retire with # coins in your secret fund.',        met: (s, p) => p.fund >= goal(4, s.years) },
+  ruler:    { needs: 'self',   n: 6, text: 'Hold the top job for # years or more.',              met: (s, p) => p.yearsLed >= goal(6, s.years) },
   order:    { needs: 'self',   text: 'Leave behind national wiretaps and a censored press, or worse.', met: s => s.laws.policing >= 3 && s.laws.press >= 3 },
   machine:  { needs: 'self',   text: 'End with the most seats in congress.',               met: (s, p) => s.players.every(q => q.id === p.id || q.seats < p.seats) },
 };
