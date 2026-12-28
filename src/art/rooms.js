@@ -41,7 +41,7 @@ function chamber(d) {
 }
 function hallBack() { // first draft of the one-party hall: one banner, one color, open hands
   const A = '#4a2a4e', B = '#5c3660'; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.hypot((x - 240) / 1.35, (y - 52) / .8); let c; if (y < 48) { const f = Math.sin(x * .3) * .5 + .5; c = mixHex('#2c1830', A, Math.round(f * 4) / 4); } else { const row = Math.floor((d - 54) / 15); c = d < 50 ? '#3a3036' : d < 54 ? '#c9a24a' : row < 5 ? ((d - 54) % 15 < 3 ? '#6a5660' : row % 2 ? '#352830' : '#3e2f38') : '#241a22'; } put(x, y, C(c)); }
-  for (const x of [128, 322]) { rectf(x, 0, 30, 46, '#d9ae44'); rectf(x + 2, 0, 26, 44, B); rectf(x + 12, 6, 6, 30, '#e8c868'); rectf(x + 6, 12, 18, 4, '#e8c868'); }
+  for (const x of [128, 322]) { rectf(x, 0, 30, 46, '#d9ae44'); rectf(x + 2, 0, 26, 44, B); for (let b = -6; b < 7; b++) for (let c = -6; c < 7; c++) if (b * b + c * c < 34) put(x + 15 + b, 16 + c, C('#e8c868')); for (const y of [28, 33, 38]) rectf(x + 6, y, 18, 2, '#b8913e'); }
   rectf(204, 2, 72, 44, '#d9ae44'); rectf(206, 4, 68, 40, B); for (let a = 0; a < 16; a++) { const t = a * Math.PI / 8; fillPoly([[240 + Math.cos(t - .09) * 13, 24 + Math.sin(t - .09) * 13], [240 + Math.cos(t + .09) * 13, 24 + Math.sin(t + .09) * 13], [240 + Math.cos(t) * 19, 24 + Math.sin(t) * 19]], C('#e8c868')); } for (let a = -11; a < 12; a++) for (let b = -11; b < 12; b++) if (a * a + b * b < 118) put(240 + a, 24 + b, C(a * a + b * b > 86 ? '#b8913e' : '#e8c868'));
   shadowRect(200, 50, 86, 22, .4); rectf(196, 46, 88, 20, '#4a3240'); rectf(194, 44, 92, 3, '#c9a24a'); rectf(200, 50, 80, 12, '#38242f');
 }
