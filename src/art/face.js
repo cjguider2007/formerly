@@ -1,5 +1,6 @@
 // Portraits: 64 by 80 pixels, built in layers, in the same style as Basis Points. No canvas needed to work one out,
 // so tests can check them. png() turns one into an image for the page and remembers it.
+import { BASE, ADD, OVER, HATS } from './wardrobe.js';
 const HX={}; const C=h=>HX[h]||(HX[h]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
@@ -44,7 +45,7 @@ export function portrait(s){ const q=new Pic(s.bg||'#4a5a52'), skin=SK[s.skin], 
   const clothLit=(x,y)=>.6-.24*Math.max(0,(x-cx)/30)-.05*((y-60)/20)+(x<18?-.08:0)+(Math.abs(x-20)<3?.06:0);
   const bw=o.t==='robe'||o.t==='greatcoat'?33:29; 
   q.m((x,y)=>y>47&&y<67&&Math.abs(x+.5-cx)<6.4+(y>60?(y-60)*.8:0),skin,(x,y)=>.42-.2*(x-cx)/8-(y<58?.12:0));
-  clothes(q,o,body,bw,clothLit,cx);
+  const extra=clothes(q,o,body,bw,clothLit,cx,skin,fw);
   // ears, head
   q.ell(cx-fw-.4,38,2.6,4.2,skin,()=>.6); q.ell(cx+fw+.4,38,2.6,4.2,skin,()=>.34); q.p(cx-fw-1,38,shade(skin,.35));
   q.m((x,y)=>inHead(x,y),skin,faceLit);
@@ -111,13 +112,13 @@ export function portrait(s){ const q=new Pic(s.bg||'#4a5a52'), skin=SK[s.skin], 
   if(B==='forked') fh((x,y)=>(fullB(x,y)&&y<chin+1)||(y>=chin-3&&y<chin+13-Math.abs(D2(x)-5.4)*2.7&&D2(x)>.9));
   if(B==='friendly') fh((x,y)=>(inHead(x,y,1.6)&&D2(x)>chopIn(y)&&y>34&&y<52)||(y>=45&&y<=48.4&&D2(x)<fw-1));
   if(s.glasses){ const g=s.glasses==='dark'?'#1a1a20':'#b8913e'; for(const a of [-1,1]){ const X=cx+a*5.8; for(let y=33;y<43;y++) for(let x=20;x<46;x++){ const d=Math.hypot(x+.5-X,(y+.5-38)); if(s.glasses==='dark'?d<4.7:(d<4.8&&d>3.7)) q.p(x,y,s.glasses==='dark'&&x-X<-.5&&y<37?'#5a5a6a':g); } } q.r(31,37,3,1,g); q.r(19,37,3,1,g); q.r(43,37,3,1,g); }
-  hat(q,o,cx,fw); return q; }
-function clothes(q,o,body,bw,lit,cx){ if(o.t==='prison'){ q.m(body(59,bw),'#d8d0b8',lit); q.m((x,y)=>body(59,bw)(x,y)&&Math.floor((y-59+Math.abs(x-32)*.25)/4)%2===0,'#4a4a50',lit); q.r(22,70,9,5,'#efe9da'); q.r(23,72,7,1,'#2a2024'); return; } const V2=(col,w=7,d=80)=>q.m((x,y)=>y>=60&&y<d&&Math.abs(x+.5-cx)<w-(y-60)*w/22,col,(x,y)=>.72-.1*(x-cx)/7); const tie=(col)=>{ q.r(30,62,5,3,shade(col,.5)); q.m((x,y)=>y>=65&&y<80&&Math.abs(x+.5-32.5)<1.6+(y-65)*.12,col,(x)=>x<32?.66:.46); };
+  if(HATS[o.hat]) HATS[o.hat](q,o,extra); else hat(q,o,cx,fw); for(const k of o.over||[]) OVER[k](q,o,extra); return q; }
+function clothes(q,o,body,bw,lit,cx,skin,fw){ if(o.t==='prison'){ q.m(body(59,bw),'#d8d0b8',lit); q.m((x,y)=>body(59,bw)(x,y)&&Math.floor((y-59+Math.abs(x-32)*.25)/4)%2===0,'#4a4a50',lit); q.r(22,70,9,5,'#efe9da'); q.r(23,72,7,1,'#2a2024'); return {S:shade,mixHex,hash,skin,fw}; } const V2=(col,w=7,d=80)=>q.m((x,y)=>y>=60&&y<d&&Math.abs(x+.5-cx)<w-(y-60)*w/22,col,(x,y)=>.72-.1*(x-cx)/7); const tie=(col)=>{ q.r(30,62,5,3,shade(col,.5)); q.m((x,y)=>y>=65&&y<80&&Math.abs(x+.5-32.5)<1.6+(y-65)*.12,col,(x)=>x<32?.66:.46); };
   const lap=(col)=>{ for(const a of [-1,1]) q.poly([[cx+a*7,58],[cx+a*14,63],[cx+a*11,68],[cx+a*13,70],[cx+a*1,80],[cx+a*3,74]],col,()=>a<0?.72:.42); }; const collar=()=>{ for(const a of [-1,1]) q.poly([[cx+a*6.5,57],[cx+a*9,61],[cx+a*4,66],[cx+a*1,62]],'#ece5d2',()=>a<0?.76:.56); };
   const btn=(c,ys,xs)=>{ for(const y of ys) for(const x of xs){ q.r(x,y,2,2,shade(c,.75)); q.p(x+1,y+1,shade(c,.35)); } };
   const medals=(x,y,n)=>{ const c=['#a8323a','#3f6a94','#d0a03a','#4e7a4a']; for(let i=0;i<n;i++){ const X=x+(i%4)*4, Y=y+Math.floor(i/4)*7; q.r(X,Y,3,2,c[i%4]); q.r(X,Y+2,3,3,'#d9ae44'); q.p(X+1,Y+3,'#fff0c0'); } };
   const ep=(c)=>{ for(const a of [-1,1]) q.poly([[cx+a*13,61.5],[cx+a*27,65.5],[cx+a*29,69],[cx+a*14,65]],c,()=>a<0?.72:.46); };
-  const t=o.t, c=o.c;
+  const t=o.t, c=o.c, h={body,bw,lit,V2,tie,lap,collar,btn,medals,ep,S:shade,mixHex,hash,skin,fw,hl:(x,y)=>.66-.32*(x-cx)/18}; if(BASE[t]) BASE[t](q,o,h);
   if(t==='suit'||t==='civil'){ q.m(body(59,bw),c||'#3a3f4a',lit); V2('#ece5d2'); tie(o.tie||'#8f2b27'); lap(c||'#3a3f4a'); collar(); if(o.pin) q.r(18,69,3,3,'#d9ae44'); }
   if(t==='tails'){ q.m(body(59,bw),'#24232a',lit); V2('#f2ede0',9); lap('#2e2d36'); collar(); q.poly([[27,62],[31,64],[27,67]],'#f4efe2',()=>.78); q.poly([[38,62],[34,64],[38,67]],'#f4efe2',()=>.56); q.r(31,63,3,3,shade('#f4efe2',.6)); q.r(16,68,4,2,'#ece5d2'); btn('#d9ae44',[71,76],[32]); }
   if(t==='field'||t==='tunic'||t==='dress'){ const k=c||'#6a6a48'; q.m(body(58,bw),k,lit); q.m((x,y)=>y>56&&y<62&&Math.abs(x+.5-cx)<8.6,k,(x)=>x<cx?.66:.4); q.r(32,60,1,20,shade(k,.3)); for(const a of [-1,1]) q.r(cx+a*5-1,58,3,2,shade(o.tab||'#8f2b27',.6)); btn(t==='dress'?'#e0b94e':'#8a7a4a',[65,70,75],[33]); if(t!=='tunic') ep(t==='dress'?'#e0b94e':mixHex(k,'#1a1a14',.25)); if(t==='dress') medals(39,67,o.medals||8); else if(o.medals) medals(40,67,o.medals); if(o.strap) for(let i=0;i<26;i++) q.r(12+i,62+Math.round(i*.75),1,3,shade('#5a3a22',.55)); }
@@ -126,6 +127,7 @@ function clothes(q,o,body,bw,lit,cx){ if(o.t==='prison'){ q.m(body(59,bw),'#d8d0
   if(t==='bath'){ const k='#8a5a7a'; q.m(body(59,bw),k,lit); V2('#d9cdb4',6); for(const a of [-1,1]) q.poly([[cx+a*5,57],[cx+a*12,60],[cx+a*14,70],[cx+a*3,80],[cx+a*1,78],[cx+a*7,66]],'#c79ab4',()=>a<0?.74:.5); medals(43,66,4); medals(11,66,4); }
   if(t==='cape'){ q.m(body(56,33),'#1c1c22',lit); q.m((x,y)=>y>57&&Math.abs(x+.5-cx)<9+(y-57)*.5,'#6a6a4a',(x)=>x<cx?.62:.4); for(const a of [-1,1]) q.poly([[cx+a*7,55],[cx+a*13,55],[cx+a*22,80],[cx+a*18,80]],'#7a1f2a',()=>a<0?.66:.42); btn('#d9ae44',[64,69,74],[32]); q.r(23,61,18,1,'#d9ae44'); }
   if(t==='cardi'){ q.m(body(59,bw),c||'#6f7a4a',lit); V2('#ece5d2',7); q.r(32,64,1,16,shade('#ece5d2',.45)); collar(); for(let y=62;y<80;y++) for(let x=4;x<60;x++) if((x+y)%4===0&&Math.abs(x-32)>10&&body(60,bw)(x,y)) q.p(x,y,shade(c||'#6f7a4a',.4)); if(o.scarf) q.m((x,y)=>y>54&&y<63&&Math.abs(x+.5-cx)<10,o.scarf,(x,y)=>.65-.2*(x-cx)/10-(y%3===0?.15:0)); }
+  for(const k of o.add||[]) ADD[k](q,o,h); return h;
 }
 function hat(q,o,cx,fw){ const h=o.hat; if(!h) return; const lit=(x,y)=>.66-.32*(x-cx)/18;
   if(h==='peaked'){ const k=o.hc||'#5a5a3e'; q.poly([[12,14],[22,6],[42,6],[53,14],[48,21],[16,21]],k,(x,y)=>.7-.3*(x-cx)/20-(y<9?-.06:0)); q.m((x,y)=>y>=19&&y<24&&Math.abs(x+.5-cx)<fw+3,mixHex(k,'#14120e',.5),lit); q.m((x,y)=>y>=23&&y<28&&((x+.5-cx)/16)**2+((y-22)/6)**2<1,'#1c1a1c',(x,y)=>.5-.3*(x-cx)/16+(y===24?.25:0)); q.r(29,13,6,5,'#d9ae44'); q.r(31,12,2,7,'#e8c868'); q.r(31,15,2,2,'#8f2b27'); }
