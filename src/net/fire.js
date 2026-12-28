@@ -12,7 +12,7 @@ export default {
   async signIn() { const p = new F.GoogleAuthProvider(); try { await F.signInWithPopup(auth, p); } catch (e) { if (e.code === 'auth/popup-blocked') await F.signInWithRedirect(auth, p); else if (!/closed|cancelled/.test(e.code || '')) throw e; } },
   signOut: () => F.signOut(auth),
   async get(p) { const d = await F.getDocFromServer(ref(p)); return d.exists() ? plain(d) : null; },
-  async list(p, w) { const s = await F.getDocsFromServer(w ? F.query(col(p), F.where(w[0], '==', w[1])) : col(p)); return s.docs.map(d => ({ id: d.id, ...plain(d) })); },
+  async list(p, w) { const s = await F.getDocsFromServer(w ? F.query(col(p), F.where(w[0], '==', w[1])) : col(p)); if (/sealed$/.test(p) && s.docs.some(d => d.metadata.hasPendingWrites)) throw new Error('Some orders are still on their way.'); return s.docs.map(d => ({ id: d.id, ...plain(d) })); },
   async findLobby(code) { const s = await F.getDocs(F.query(col('games'), F.where('code', '==', code), F.limit(1))); return s.empty ? null : { id: s.docs[0].id, ...plain(s.docs[0]) }; },
   // an "open" that the server hasn't confirmed yet doesn't count
   watch: (p, cb, bad) => F.onSnapshot(ref(p), { includeMetadataChanges: true }, d => { const v = d.exists() ? plain(d) : null; if (v?.open && d.metadata.hasPendingWrites) return; cb(v); }, bad),
