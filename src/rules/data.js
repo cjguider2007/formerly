@@ -112,10 +112,10 @@ export const TUNE = {
   freePressBreaks: 0.16,
   evidenceFade: 0.75,
   agendaLegacy: 14,
-  coinLegacy: 6,          // legacy per stolen coin still held at the end
+  coinLegacy: 8,          // legacy per stolen coin still held at the end
   strayLimit: 0.45,
   resentErupts: 62,
-  promiseTrustLoss: 10,
+  promiseTrustLoss: 9,
   promiseTrustGain: 3,
   servePay: 1.2,
   scrutinyPay: 1.0,

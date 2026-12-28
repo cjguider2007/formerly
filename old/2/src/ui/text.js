@@ -1,0 +1,113 @@
+// Every word the plain version shows for moves, laws, agendas and party names.
+import { COUNTRIES, REGIONS, PROGRAMS, LAWS } from '../rules/data.js';
+export const JOB = { leader: 'President', treasury: 'Treasury', foreign: 'Foreign Affairs', war: 'War', interior: 'Interior', opposition: 'Opposition' };
+export const BLOC = { workers: 'Workers', landowners: 'Landowners', business: 'Business', army: 'The army', church: 'The church', city: 'City middle class' };
+export const jobName = (j, g) => j === 'leader' ? { republic: 'President', monarchy: 'Monarch', oneparty: 'Party chairman', dictatorship: 'Dictator' }[g] || 'Leader' : j === 'opposition' ? { republic: 'Opposition', monarchy: 'Out of office', oneparty: 'Sidelined wing', dictatorship: 'Banned opposition' }[g] || 'Opposition' : JOB[j];
+export const GOV = { republic: 'Republic', monarchy: 'Monarchy', oneparty: 'One-party state', dictatorship: 'Dictatorship' };
+export const HOW = {
+  republic: 'Congress votes on everything. The president breaks ties, can veto, and can\'t serve two terms in a row.',
+  monarchy: 'The crown decides which bills become law. The council can delay a decree by one year. Favor gets you influence, and maybe the throne.',
+  oneparty: 'Everyone is a wing of one party. The party congress votes, and party regulars follow the chairman. The wings can throw the chairman out.',
+  dictatorship: 'The dictator rules by decree. Everyone else answers at the yearly address. The dictator has to keep three backers happy.',
+};
+export const ARTICLE = {
+  rule: ['Who leads', { elected: 'An elected president', crown: 'A crowned monarch', party: 'The chairman of the only party', strongman: 'Whoever holds the army' }],
+  term: ['President\'s term', { 4: '4 years', 6: '6 years' }],
+  apportion: ['Seats in congress', { population: 'By population', equal: 'Equal per region' }],
+  army: ['The army answers to', { leader: 'The president', minister: 'The War minister', regions: 'The regions' }],
+  power: ['Power sits with', { central: 'The capital', 'self-rule': 'The regions' }],
+  rights: ['Rights', { free: 'Free press, free votes', limited: 'Some limits', few: 'Few rights' }],
+  courts: ['Courts', { independent: 'Independent', appointed: 'Picked by the government' }],
+};
+// verb: [label, what it does, year it unlocks]
+export const MOVE = {
+  build: ['Build influence', 'Gain influence in one region. More influence means more seats.', 1],
+  court: ['Win over a group', 'One voting group warms to you.', 1],
+  investigate: ['Investigate someone', 'Look for proof of what a rival really did.', 1],
+  joint: ['Joint project', 'Pays both of you well, but only if you both choose it.', 1],
+  steal: ['Steal public money', 'One coin for your secret fund. Leaves evidence.', 1],
+  negotiate: ['Negotiate a loan', 'Borrow from a friendly country. One more coin to spend, more debt.', 1],
+  audit: ['Audit the books', 'Look for thieves in every ministry at once.', 1],
+  spy: ['Tap a phone', 'Better odds than investigating, but you can be caught.', 2],
+  generals: ['Court the generals', 'Gain support in the army.', 2],
+  split: ['Leave your party', 'Walk out and lead your own party again.', 1],
+  plot: ['Plot a coup', 'Needs army support. Leaves strong evidence.', 3],
+  speech: ['Give a speech', 'Raise trust, or nudge a vote.', 1],
+  rally: ['Hold a rally', 'Gain influence in one region.', 1],
+  sway: ['Work the hallways', 'Bring about 7 independents to your side of a bill.', 1],
+  help: ['Tackle the crisis', 'Best done by the minister in charge. Anyone can help.', 1],
+  'force answer': ['Demand an answer', 'Make someone in government explain themselves in public.', 1],
+  protest: ['Lead a protest', 'Works best where people are angry.', 1],
+  counterplan: ['Present your own plan', 'Pays most when the government is struggling.', 1],
+  shadow: ['Name yourself shadow minister', 'Head start if you ever get that job.', 1],
+  leak: ['Leak evidence', 'Give what you found to the papers.', 1],
+  fire: ['Fire a minister', 'They join the opposition, and remember it.', 1],
+  smear: ['Spread a false story', 'Hurts a rival if believed. Hurts you if not.', 2],
+  arrest: ['Arrest someone', 'Independent courts want strong evidence.', 2],
+  bribe: ['Bribe independents', 'Costs a stolen coin. About 13 votes.', 2],
+  sabotage: ['Make the crisis worse', 'Quietly. Leaves evidence.', 2],
+  emergency: ['Declare an emergency', 'Pass one bill by decree. People resent it.', 2],
+  flatter: ['Flatter the leader', 'Win favor. Costs a little public trust.', 1],
+  challenge: ['Challenge the chairman', 'Win a majority of the party congress and take the job.', 1],
+  accuse: ['Accuse someone of plotting', 'Pays if they are. Costs you favor if they aren\'t.', 1],
+  purge: ['Have someone taken away', 'Prison, no evidence needed. If they were innocent, people notice.', 1],
+  abdicate: ['Give up the throne', 'Keep everything but the crown. Die on the throne and you start over.', 1],
+  convention: ['Call a convention', 'Two-thirds of players can agree on a new kind of government.', 1],
+  impeach: ['Move to impeach', 'Needs 67 votes and a public scandal.', 1],
+  coup: ['Launch the coup', 'Win and you decide what kind of country this is. Fail and you go to prison.', 3],
+  rest: ['Sit in a cell', 'You are in prison this year.', 1],
+};
+const cap = x => x[0].toUpperCase() + x.slice(1);
+
+export const billName = (s, b) => { if (b.repealBan) return 'Let presidents serve back-to-back terms'; const now = b.now ?? s.laws[b.law]; return `${LAWS[b.law].name}: ${LAWS[b.law].settings[now]} → ${LAWS[b.law].settings[now + b.dir] ?? 'done'}`; };
+export function target(s, m) { // the "who or where" of a move, in words
+  const n = i => s.players[i].name;
+  if (m.do === 'sway' || m.do === 'bribe' || (m.do === 'speech' && m.bill != null)) return `${m.dir > 0 ? 'For' : 'Against'} "${s.bills[m.bill] ? billName(s, s.bills[m.bill]) : 'a bill'}"`;
+  if (m.do === 'speech') return 'To the whole country';
+  if (m.gov) return GOV[m.gov];
+  if (m.who != null) return n(m.who); if (m.region != null) return `${REGIONS[m.region].name} (${REGIONS[m.region].kind}, ${REGIONS[m.region].pop}% of people)`;
+  if (m.bloc) return BLOC[m.bloc]; if (m.country != null) return COUNTRIES[m.country].name; if (m.job) return JOB[m.job];
+  if (m.problem != null) return cap(s.problems[m.problem]?.type || 'crisis');
+  if (m.evidence != null) { const e = s.evidence.find(x => x.id === m.evidence); return e ? `${n(e.about)}: ${ACT[e.act]}` : 'A story'; }
+  return '';
+}
+export const ACT = { steal: 'stealing public money', plot: 'plotting a coup', bribe: 'bribing congress', smear: 'planting false stories', sabotage: 'sabotaging a crisis' };
+export const DUTY = {
+  leader: ['National Program', 'Pick the big project the government works on. Three steps to finish.'],
+  treasury: ['The budget', 'Set taxes, borrow if you must, and move up to three coins.'],
+  foreign: ['Foreign policy', 'Pick one country to court or pressure.'],
+  war: ['The army', 'Pick this year\'s focus.'],
+  interior: ['Police posture', 'Crackdowns quiet things now and build anger for later.'],
+  opposition: ['Who to watch', 'You earn more if they really are failing.'],
+};
+export function dutyLabel(s, d) {
+  if (d.program) { const p = PROGRAMS[d.program]; return `${cap(d.program)}: ${p.regions.map(i => REGIONS[i].name).join(', ')}. Pleases ${BLOC[p.bloc].toLowerCase()}`; }
+  if (d.posture) return { light: 'Light touch', normal: 'Normal', crackdown: 'Crackdown' }[d.posture];
+  if (d.focus) return { train: 'Train', expand: 'Expand (costs money)', modernize: 'Modernize (helps growth)', cut: 'Cut back (saves money, angers the army)' }[d.focus];
+  if (d.stance) return `${cap(d.stance)} ${COUNTRIES[d.country].name}`;
+  if (d.target === 'job') return `${jobName(d.id, s.government)}${(h => h ? ` (${h.name})` : '')(s.players.find(p => p.job === d.id))}`;
+  if (d.target === 'region') return REGIONS[d.id].name; if (d.target === 'law') return `The law on ${LAWS[d.id].name.toLowerCase()}`;
+  return '';
+}
+export const QUIZ = [
+  ['A factory owner is getting rich. You:', 'e', [['Congratulate him', 0.6], ['Tax him', -0.2], ['Take the factory', -0.7]]],
+  ['A newspaper prints a rude cartoon of you. You:', 'p', [['Frame it', -0.6], ['Sue, politely', 0.2], ['Visit the editor at night', 0.7]]],
+  ['The harvest fails. Who fixes it?', 'e', [['The market', 0.6], ['The town', -0.2], ['The state granary', -0.7]]],
+  ['Someone wants to vote. You ask:', 'p', [['Nothing', -0.6], ['What they own', 0.2], ['Who they\'ll vote for', 0.7]]],
+];
+// First 80 names. Still to be checked against real parties before a public release.
+export const NAMES = {
+  sl: [['The Committee for More Committees', 'Everyone Gets a Turn', 'The Potluck Party', 'Neighbors Against Fences', 'The Strongly Worded Letter League', 'Friends of the Suggestion Box'], ['The Meeting Will Continue Until Consensus', 'No Bosses (See Our Boss for Details)', 'The Union of Unions of Unions', 'What\'s Yours Is Ours', 'The Front for Fewer Fronts', 'The Spontaneous Uprising (Tuesdays at Six)']],
+  so: [['The Fair Shares Bureau', 'The Party of the Long Queue', 'The Ministry of Nice Things', 'Forms in Triplicate', 'The Five-Year Plan (Year Nine)', 'Everything Is Handled'], ['The Voluntary Obedience League', 'The People\'s Party (People Not Consulted)', 'The Glorious Shortage', 'The Boot Appreciation Society', 'The Unanimous Vote', 'Smile, Comrade, We Can See You']],
+  ml: [['The Leave Me Alone Party', 'The Toll Road Alliance', 'Free Lunch (Terms Apply)', 'Friends of the Loophole', 'The Invisible Hand Society', 'Buyer Beware'], ['The Party of No Party', 'Privatize the Sidewalk', 'Taxes Are Rude', 'The Every Man for Himself Coalition', 'The Moon Is for Sale', 'My Land, My Navy']],
+  mo: [['Law, Order and Dividends', 'The Firm Handshake Party', 'Respectable People Only', 'The Quarterly Report', 'The Sensible Hat Society', 'Business as Usual'], ['The Shareholders\' Militia', 'Curfew and Commerce', 'The Company Town Party', 'Peace Through Invoices', 'Trespassers Will Be Governed', 'The Golden Fence']],
+  c: ['The Party of Further Study', 'Both Sides United', 'The Firm Maybe', 'Moderates, Within Reason', 'The Party of Reasonable Concern', 'Let\'s Not Get Carried Away', 'The Middle of the Road (Under Construction)', 'We\'ll Circle Back'],
+  merge: ['The Coalition of Temporary Friends', 'The Marriage of Convenience', 'Enemies of Our Enemies', 'The Awkward Alliance', 'The Two-Headed Party', 'Agree to Disagree', 'Strange Bedfellows United', 'The Party We Swore We\'d Never Join'],
+  split: ['The Injured Party', 'We Quit First', 'The Principled Exit', 'The Party of One (or More)'],
+};
+export function namesFor(p, used, n = 3, rnd = Math.random) {
+  const far = Math.hypot(p.e, p.p), pool = far < 0.25 ? NAMES.c : NAMES[(p.e < 0 ? 's' : 'm') + (p.p < 0 ? 'l' : 'o')][far > 0.65 ? 1 : 0];
+  const near = pool.filter(x => !used.includes(x)), rest = NAMES.c.filter(x => !used.includes(x) && !near.includes(x)), out = [];
+  while (out.length < n && near.length + rest.length) { const l = near.length ? near : rest; out.push(l.splice(Math.floor(rnd() * l.length), 1)[0]); }
+  return out;
+}

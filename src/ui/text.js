@@ -28,7 +28,7 @@ export const MOVE = {
   steal: ['Steal public money', 'One coin for your secret fund. Leaves evidence.', 1],
   negotiate: ['Negotiate a loan', 'Borrow from a friendly country. One more coin to spend, more debt.', 1],
   audit: ['Audit the books', 'Look for thieves in every ministry at once.', 1],
-  spy: ['Tap a phone', 'Better odds than investigating, but you can be caught.', 2],
+  spy: ['Tap a phone', 'Hear what they really want, read their private messages this year, and maybe find proof. You can be caught.', 2],
   generals: ['Court the generals', 'Gain support in the army.', 2],
   split: ['Leave your party', 'Walk out and lead your own party again.', 1],
   plot: ['Plot a coup', 'Needs army support. Leaves strong evidence.', 3],
@@ -71,7 +71,7 @@ export function target(s, m) { // the "who or where" of a move, in words
   if (m.evidence != null) { const e = s.evidence.find(x => x.id === m.evidence); return e ? `${n(e.about)}: ${ACT[e.act]}` : 'A story'; }
   return '';
 }
-export const ACT = { steal: 'stealing public money', plot: 'plotting a coup', bribe: 'bribing congress', smear: 'planting false stories', sabotage: 'sabotaging a crisis' };
+export const ACT = { steal: 'stealing public money', plot: 'plotting a coup', bribe: 'bribing congress', smear: 'planting false stories', sabotage: 'sabotaging a crisis', blackmail: 'blackmail' };
 export const DUTY = {
   leader: ['National Program', 'Pick the big project the government works on. Three steps to finish.'],
   treasury: ['The budget', 'Set taxes, borrow if you must, and move up to three coins.'],

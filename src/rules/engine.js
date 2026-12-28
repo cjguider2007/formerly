@@ -201,17 +201,28 @@ export function setCabinet(s, posts) { // posts = {job: playerId or null (a civi
 
 // ---------------------------------------------------------------- promises
 export function promise(s, { from, to, kind, detail = {} }) {
-  if (from === to || !['vote', 'job', 'truce'].includes(kind)) return null;
-  if ([from, to].some(id => s.promises.filter(q => q.open && q.from === id).length >= 2)) return null;
-  const q = { id: s.nextId++, from, to, kind, detail, due: s.year + (kind === 'job' ? 4 : kind === 'truce' ? 2 : 0), open: true };
+  if (from === to || !['vote', 'job', 'truce', 'silence'].includes(kind)) return null;
+  const free = kind === 'silence' || detail.forced; // blackmail doesn't care that your diary is full
+  if (!free && [from, to].some(id => s.promises.filter(q => q.open && q.from === id && q.kind !== 'silence').length >= 2)) return null;
+  const q = { id: s.nextId++, from, to, kind, detail, due: s.year + (kind === 'job' ? 4 : kind === 'truce' ? 2 : kind === 'silence' ? 3 : 0), open: true };
   s.promises.push(q); return q;
 }
 function settle(s, q, kept) {
   q.open = false; q.kept = kept; const a = P(s, q.from), b = P(s, q.to);
-  if (kept) { const easy = q.kind === 'truce'; trust(s, a, easy ? 0.5 : TUNE.promiseTrustGain); if (!easy) legacy(a, 0.3, 'kept word'); s.stats.kept++; }
+  if (kept) { const easy = q.kind !== 'vote' && q.kind !== 'job'; trust(s, a, easy ? 0.5 : TUNE.promiseTrustGain); if (!easy) legacy(a, 0.3, 'kept word'); s.stats.kept++; }
   else { trust(s, a, -TUNE.promiseTrustLoss); legacy(a, -1, 'broke word'); s.stats.broken++; note(s, 'promise', `${a.name} breaks a promise to ${b.name}: ${q.kind}.`); }
 }
 const hostile = (s, a, b) => s.promises.filter(q => q.open && q.kind === 'truce' && q.from === a.id && q.to === b.id).forEach(q => settle(s, q, false));
+
+// Blackmail. a has proof about b that isn't public. Whatever b answers, b now has proof of blackmail.
+export function canThreaten(s, a, b, id) { const e = s.evidence.find(x => x.id === id); return !!e && e.about === b && !e.public && e.known.includes(a) && !s.promises.some(q => q.open && q.kind === 'silence' && q.from === a && q.detail.evidence === id); }
+export function threaten(s, a, b, id, want, k, yes) {
+  const A = P(s, a), B = P(s, b); if (!canThreaten(s, a, b, id) || !canAct(s, A)) return false;
+  s.stats.threats = (s.stats.threats || 0) + 1; leaveTrail(s, A, 'blackmail', 34); s.evidence[s.evidence.length - 1].known.push(b); if (!yes) return false;
+  if (want === 'coin') { if (B.fund < 1) return false; B.fund--; A.fund++; } else if (want === 'truce') promise(s, { from: b, to: a, kind: 'truce', detail: { forced: true } });
+  else { const x = s.bills[k]; if (!x) return false; promise(s, { from: b, to: a, kind: 'vote', detail: { law: x.law, dir: x.dir, repealBan: x.repealBan, want: want !== 'no', forced: true } }); }
+  promise(s, { from: a, to: b, kind: 'silence', detail: { evidence: id } }); s.stats.paid = (s.stats.paid || 0) + 1; legacy(A, 2.5, 'leverage'); return true;
+}
 
 // ---------------------------------------------------------------- evidence
 function leaveTrail(s, p, act, strength) { s.evidence.push({ id: s.nextId++, about: p.id, act, strength, year: s.year, known: [], public: false }); }
@@ -219,7 +230,7 @@ function expose(s, ev, by) {
   if (ev.public) return; ev.public = true; const p = P(s, ev.about);
   trust(s, p, -ev.strength * 0.24); for (const b in BLOCS) mood(s, b, p, -ev.strength * 0.08); legacy(p, -ev.strength * 0.04, 'scandal'); if (['steal'].includes(ev.act) && p.fund > 0) p.fund = Math.max(0, p.fund - 1);
   if (by) { trust(s, by, 4); legacy(by, 3.5, 'exposed'); }
-  note(s, 'scandal', `${p.name} is caught: ${{ steal: 'stealing public money', plot: 'plotting a coup', bribe: 'bribing congress', smear: 'planting a false story', sabotage: 'making a crisis worse' }[ev.act]}.`, { by: by?.id ?? null, about: p.id });
+  note(s, 'scandal', `${p.name} is caught: ${{ steal: 'stealing public money', plot: 'plotting a coup', bribe: 'bribing congress', smear: 'planting a false story', sabotage: 'making a crisis worse', blackmail: 'blackmailing a colleague' }[ev.act]}.`, { by: by?.id ?? null, about: p.id });
   if (p.job === 'leader' && by) favor(s, by, -10);
 }
 
@@ -266,7 +277,7 @@ const sameBill = (a, b) => a.law === b.law && a.dir === b.dir && !!a.repealBan =
 export function resolveOne(s, orders) {
   if (s.phase !== 'orders') throw new Error(`Not the time for orders: ${s.phase}`);
   s.players.forEach(p => { orders[p.id] ||= {}; const mv = orders[p.id].move ||= { do: 'rest' }; if (mv.do !== 'rest' && !movesOne(s, p).some(x => x.do === mv.do && x.who === mv.who && x.region === mv.region && x.bloc === mv.bloc && x.country === mv.country)) throw new Error(`Illegal move ${JSON.stringify(mv)} by ${p.name} (${p.job})`); s.stats.moves1[mv.do] = (s.stats.moves1[mv.do] || 0) + 1; });
-  s.loans = 0; s.pending = { budget: null };
+  s.loans = 0; s.pending = { budget: null }; s.taps = [];
   // duties; a missing minister means a civil servant does a plain job
   const skill = p => 1 + Math.min(0.3, (p.track.n || 0) * 0.06), duty = j => { const p = holder(s, j); return p && canAct(s, p) ? [p, orders[p.id].duty || {}] : [null, {}]; };
   const [boss, bd] = duty('leader');
@@ -300,7 +311,8 @@ export function resolveOne(s, orders) {
     const m = orders[p.id].move, q = m.who != null ? P(s, m.who) : null, hit = p.target && ((p.target.target === 'job' && q?.job === p.target.id) || (p.target.target === 'region' && m.region === p.target.id)) ? 1.5 : 1;
     if (m.do === 'build') { gain(s.regions[m.region], p, TUNE.buildInfluence * hit); trust(s, p, 0.5); }
     if (m.do === 'court') { mood(s, m.bloc, p, TUNE.courtMood); trust(s, p, 1); nudge(p, (BLOCS[m.bloc].e - p.e) * 0.06, (BLOCS[m.bloc].p - p.p) * 0.06); }
-    if (m.do === 'investigate' || m.do === 'spy') { const a = s.evidence.filter(e => e.about === q.id && !e.public && !e.known.includes(p.id)).sort((x, y) => y.strength - x.strength)[0]; const odds = m.do === 'spy' ? 0.45 + lv(s, 'policing') * 0.15 : TUNE.investigateBase * hit; if (a && rand(s) < odds + a.strength / 200) { a.known.push(p.id); p.found = (p.found || 0) + 1; } if (m.do === 'spy' && rand(s) < 0.25 - lv(s, 'policing') * 0.07) { trust(s, p, -4); mood(s, 'city', p, -3); note(s, 'spy', `${q.name} finds a wiretap.`); } hostile(s, p, q); }
+    if (m.do === 'investigate' || m.do === 'spy') { const a = s.evidence.filter(e => e.about === q.id && !e.public && !e.known.includes(p.id)).sort((x, y) => y.strength - x.strength)[0]; const odds = m.do === 'spy' ? 0.45 + lv(s, 'policing') * 0.15 : TUNE.investigateBase * hit; if (a && rand(s) < odds + a.strength / 200) { a.known.push(p.id); p.found = (p.found || 0) + 1; } if (m.do === 'spy' && rand(s) < 0.5 + lv(s, 'policing') * 0.2) { s.taps.push({ by: p.id, of: q.id, year: s.year }); (p.heard ||= {})[q.id] = true; }
+    if (m.do === 'spy' && rand(s) < 0.25 - lv(s, 'policing') * 0.07) { trust(s, p, -4); mood(s, 'city', p, -3); note(s, 'spy', `${q.name} finds a wiretap.`); s.taps = s.taps.filter(x => x.by !== p.id); } hostile(s, p, q); }
     if (m.do === 'audit') { for (const e of s.evidence) if (e.act === 'steal' && !e.public && rand(s) < 0.55 && e.about !== p.id) { if (!e.known.includes(p.id)) e.known.push(p.id); } legacy(p, 0.5, 'audit'); }
     if (m.do === 'steal') { p.fund++; p.stole = (p.stole || 0) + 1; s.eco.debt += 0.8; leaveTrail(s, p, 'steal', p.job === 'treasury' ? 32 : 44); }
     if (m.do === 'joint' && orders[q.id].move.do === 'joint' && orders[q.id].move.who === p.id && p.id < q.id) { const r = pick(s, s.regions); r.living += 5; for (const a of [p, q]) { gain(r, a, 4); trust(s, a, 2); legacy(a, 2.6, 'joint project'); } s.eco.growth += 0.15; note(s, 'joint', `${p.name} and ${q.name} build together in ${r.name}.`); }
@@ -395,7 +407,7 @@ export function resolveTwo(s, acts) {
     if (m.do === 'sway') { swing[m.bill] += m.dir * 7; swayed.push([p, m]); }
     if (m.do === 'bribe' && p.fund > 0) { p.fund--; swing[m.bill] += m.dir * 13; leaveTrail(s, p, 'bribe', 42); }
     if (m.do === 'rally') { gain(s.regions[m.region], p, TUNE.rally); trust(s, p, 1.5); }
-    if (m.do === 'leak') { const e = s.evidence.find(x => x.id === m.evidence); hostile(s, p, P(s, e.about)); if (s.laws.press === 4 && P(s, e.about).party === boss0?.party) note(s, 'press', 'A story is buried.'); else expose(s, e, p); }
+    if (m.do === 'leak') { const e = s.evidence.find(x => x.id === m.evidence); s.promises.filter(q => q.open && q.kind === 'silence' && q.from === p.id && q.detail.evidence === e.id).forEach(q => settle(s, q, false)); hostile(s, p, P(s, e.about)); if (s.laws.press === 4 && P(s, e.about).party === boss0?.party) note(s, 'press', 'A story is buried.'); else expose(s, e, p); }
     if (m.do === 'smear') { hostile(s, p, q); if (rand(s) < 0.6 + lv(s, 'press') * 0.12) { trust(s, q, -8); const r = s.regions[p.home], take = Math.min(5, r.inf[q.id] * 0.4); gain(r, q, -take); gain(r, p, take + 3); legacy(p, 0.8, 'smear'); } else { trust(s, p, -5); legacy(p, -0.5, 'smear'); note(s, 'smear', `${p.name}'s story about ${q.name} is shown to be false.`); } leaveTrail(s, p, 'smear', 20); }
     if (m.do === 'help') { const own = holder(s, s.problems[m.problem].owner)?.id === p.id; effort[m.problem] += own ? 0.85 + 0.05 * (p.track.n || 0) : 0.45; helpers[m.problem].push(p.id); }
     if (m.do === 'sabotage') { effort[m.problem] -= 0.5; leaveTrail(s, p, 'sabotage', 40); }
@@ -467,7 +479,7 @@ export function resolveTwo(s, acts) {
     const hurt = Math.max(0, ...s.evidence.filter(e => e.public && e.about === boss0.id).map(e => e.strength)), ind = Math.round(clamp(s.independents * hurt / 50, 0, s.independents)), r = tally(p => p.id !== boss0.id && acts[p.id].impeach, ind, 67);
     if (r.pass) { s.stats.impeached++; legacy(boss0, -6, 'impeached'); legacy(impeach, 4, 'impeachment'); trust(s, boss0, -15); boss0.lostJob = true; note(s, 'impeach', `${boss0.name} is removed.`); } else { trust(s, impeach, -4); note(s, 'impeach', 'Impeachment fails.'); }
   }
-  s.promises.filter(q => q.open && q.due <= s.year).forEach(q => { if (q.kind === 'truce') settle(s, q, true); else { q.open = false; q.lapsed = true; } });
+  s.promises.filter(q => q.open && q.due <= s.year).forEach(q => { if (q.kind === 'truce' || q.kind === 'silence') settle(s, q, true); else { q.open = false; q.lapsed = true; } });
   s.asks = s.players.filter(p => acts[p.id].ask && SLOT_OF[p.job] && canAct(s, p)).map(p => ({ by: p.id, slot: SLOT_OF[p.job] }));
   yearEnd(s);
 }
@@ -589,7 +601,7 @@ export function view(s, id, log = true) { // log = false skips the history, whic
   const v = copy(log ? s : { ...s, log: s.log.slice(-25) }), me = P(v, id); delete v.seed;
   v.poll = poll(s);
   const blur = x => Math.round(x * 4) / 4;
-  for (const p of v.players) if (p.id !== id) { for (const k of ['agenda', 'fund', 'plot', 'army', 'target', 'deeds', 'legacy', 'stole', 'found', 'grudge', 'byJob', 'jobYears', 'lastSmear']) delete p[k]; p.e = blur(p.e); p.p = blur(p.p); }
+  for (const p of v.players) if (p.id !== id) { for (const k of ['agenda', 'fund', 'plot', 'army', 'target', 'deeds', 'legacy', 'stole', 'found', 'grudge', 'byJob', 'jobYears', 'lastSmear', 'heard']) if (!(k === 'agenda' && me.heard?.[p.id])) delete p[k]; p.e = blur(p.e); p.p = blur(p.p); }
   v.evidence = v.evidence.filter(e => e.public || e.known.includes(id)).map(e => ({ ...e, known: e.known.includes(id) ? [id] : [] }));
 
   if (s.government === 'dictatorship' && me.job === 'leader') { // the longer the rule, the worse the reports
@@ -601,7 +613,8 @@ export function view(s, id, log = true) { // log = false skips the history, whic
   delete v.seed0; delete v.paranoia; if (me.job !== 'leader') delete v.backers;
   if (me.job !== 'interior') v.regions.forEach(r => { delete r.buried; });
   if (me.job !== 'foreign') v.countries.forEach(c => { delete c.view; });
-  v.promises = v.promises.filter(q => q.from === id || q.to === id || q.kept === false);
+  const tapped = (s.taps || []).filter(x => x.by === id).map(x => x.of); v.taps = (s.taps || []).filter(x => x.by === id);
+  v.promises = v.promises.filter(q => q.from === id || q.to === id || q.kept === false || (q.open && (tapped.includes(q.from) || tapped.includes(q.to))));
   delete v.stats.moves1; delete v.stats.moves2; v.me = id;
   return v;
 }

@@ -10,7 +10,7 @@ const run = (name, stylesFor, rule = 'elected') => {
     const styles = stylesFor(g), s = playGame({ seed: g + 1, styles, rule: rule === 'any' ? null : rule }); const top = Math.max(...s.result.map(r => r.total));
     ends[s.over] = (ends[s.over] || 0) + 1; H.push(s.healthAtEnd); L.push(s.healthLater); years.push(s.year - s.start); debt.push(s.eco.debt); pres.push(new Set(s.log.filter(l => l.kind === 'president').map(l => l.text)).size);
     s.result.forEach(r => { const t = styles[r.id]; (by[t] ||= []).push(r.total); (won[t] ||= []).push(r.total === top ? 1 : 0); for (const k in r.parts) ((parts[t] ||= {})[k] ||= []).push(r.parts[k]); (ag[r.agenda] ||= []).push(r.met ? 1 : 0); });
-    for (const k of ['crises', 'handled', 'programs', 'arrests', 'impeached', 'coups', 'broken', 'kept', 'lawsPassed', 'vetoes']) (st[k] ||= []).push(s.stats[k] || 0);
+    for (const k of ['crises', 'handled', 'programs', 'arrests', 'impeached', 'coups', 'broken', 'kept', 'lawsPassed', 'vetoes', 'threats', 'paid']) (st[k] ||= []).push(s.stats[k] || 0);
     for (const [o, m] of [[m1, s.stats.moves1], [m2, s.stats.moves2]]) for (const k in m) o[k] = (o[k] || 0) + m[k];
     s.players.forEach(p => { (homes[s.regions[p.home].name] ||= []).push(s.result[p.id].total); for (const j in p.jobYears) { const o = seat[j] ||= [0, 0]; o[0] += p.byJob?.[j] || 0; o[1] += p.jobYears[j]; } });
     for (const l of s.govLog) govs[l.gov] = (govs[l.gov] || 0) + 1; endGov[s.government] = (endGov[s.government] || 0) + 1;

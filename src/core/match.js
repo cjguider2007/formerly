@@ -38,11 +38,13 @@ export class Match {
     if (o.kind === 'truce') return b.accept(v, { from: o.a });
     if (o.kind === 'joint') return this.pact[i] == null && G.dist(s.players[o.a], s.players[i]) < 0.8 && !(b.grudges[o.a] > 0.8);
     if (o.kind === 'merge') return G.partyOf(s, s.players[i]).members.every(m => this.bots[m] && b.takeMerge(v, o.a));
+    if (o.kind.startsWith('demand:')) return b.giveIn(v, { want: o.kind.slice(7), bill: o.mine, evidence: o.theirs, strength: s.evidence.find(e => e.id === o.theirs)?.strength });
     if (o.kind === 'trade') return b.takeTrade(v, o.a, o.mine, o.theirs);
     return false;
   }
   deal(o) { // two sides said yes
     const s = this.s, a = s.players[o.a], b = s.players[o.b]; if (!a || !b || a === b) return;
+    if (o.kind.startsWith('demand:')) { G.threaten(s, a.id, b.id, o.theirs, o.kind.slice(7), o.mine, !o.no); return; } if (o.no) return;
     if (o.kind === 'truce') { if (!s.promises.some(q => q.open && q.kind === 'truce' && q.from === a.id && q.to === b.id)) B.pair(s, a.id, b.id, 'truce'); }
     if (o.kind === 'joint') { this.pact[a.id] = b.id; this.pact[b.id] = a.id; }
     if (o.kind === 'merge' && s.government !== 'oneparty' && a.party !== b.party) { const A = G.partyOf(s, a), C = G.partyOf(s, b); if (A.members.length + C.members.length < s.players.length && Math.min(A.members.length, C.members.length) === 1) { G.merge(s, A.members.length >= C.members.length ? A.id : C.id, A.members.length >= C.members.length ? C.id : A.id); this.names(); } }
@@ -68,7 +70,7 @@ export class Match {
       if (s.over) { this.stage = 'over'; return; }
       if (s.phase === 'cabinet') { this.stage = 'cabinet'; const b = G.leader(s).id; if (!this.bots[b]) return; G.setCabinet(s, this.bots[b].cabinet(G.view(s, b, false))); this.stage = 'next'; continue; }
       if (s.phase === 'orders') { const t = B.springTalks(s, this.bots); this.offers = t.waiting; this.pact = t.pact; this.names(); this.stage = 'spring'; return; }
-      if (s.phase === 'session') { this.offers = B.voteTrades(s, this.bots); this.stage = 'session'; return; }
+      if (s.phase === 'session') { this.offers = B.voteTrades(s, this.bots).concat(B.squeezes(s, this.bots)); this.stage = 'session'; return; }
       return;
     }
   }
