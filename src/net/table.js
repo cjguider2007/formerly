@@ -59,26 +59,26 @@ export class OnlineTable extends Table {
     this.on();
   }
   async catchUp() { // replay every turn that is already open
-    for (;;) { if (this.match.stage === 'over') return this.over(); const n = this.match.n; let t; try { t = await this.B.get(`games/${this.gid}/turns/${n}`); } catch (e) { return this.fail(e); } if (!t?.open) break; await this.take(n); }
+    for (;;) { if (this.match.stage === 'over') return this.over(); const n = this.match.n; let t; try { t = await this.B.get(`games/${this.gid}/turns/${n}`); } catch (e) { return this.fail(e); } if (!t?.open) break; await this.take(n, t); }
     this.live = true; this.listen();
   }
   over() { this.live = false; if (this.game.status !== 'over') this.set({ status: 'over' }); this.on(); }
-  async take(n) { // read everyone's sealed orders and play the turn
-    const l = await this.B.list(`games/${this.gid}/turns/${n}/sealed`), inputs = {}, deals = [];
+  async take(n, t) { // read everyone's sealed orders and play the turn
+    const l = await this.B.list(`games/${this.gid}/turns/${n}/sealed`), inputs = {}, deals = []; if (!Object.keys(t.done).every(u => l.some(x => x.id === u))) throw new Error('Some orders are still on their way.'); // never play a turn with half the orders
     for (const x of l.sort((a, b) => a.seat - b.seat)) { if (this.uids[x.seat] !== x.id) continue; try { const j = JSON.parse(x.json); inputs[x.seat] = j.input; for (const d of j.deals || []) if (d.b === x.seat || (d.a === x.seat && this.game.seats[d.b]?.bot)) deals.push(tidy(d)); } catch { /* unreadable orders count as missing */ } }
     if (this.match.n === n) { this.match.apply({ inputs, deals }); this.reset(); }
   }
   secs() { const f = SPEEDS[this.game.speed] ?? 1, m = this.match; if (!f) return 86400; return Math.max(45, Math.round(BASE[m.stage] * f + (m.s?.problems?.length ? 40 : 0))); }
   listen() {
-    const n = this.match.n; this.off.turn?.(); this.turn = null; this.botOffers(); this.gotDeals();
+    const n = this.match.n; this.off.turn?.(); this.turn = null; if (this.offered !== n) { this.offered = n; this.botOffers(); } this.gotDeals();
     const need = this.match.needs().map(i => this.uids[i]);
     this.off.turn = this.B.watch(`games/${this.gid}/turns/${n}`, async t => {
       if (this.match.n !== n) return; if (!t) { if (!this.made) { this.made = true; await this.try(this.B.startTurn(this.gid, n, { need, secs: this.secs(), open: false, done: {}, extra: {} })); this.made = false; } return; }
       if (!this.turn && !t.done[this.me.uid] && Math.abs(t.start - Date.now()) > 1500 && Object.keys(t.done).length === 0) this.skew = t.start - Date.now();
       this.turn = t; if (t.done[this.me.uid]) this.sealed = true;
-      if (t.open && !this.taking) { this.taking = true; try { await this.take(n); this.off.turn?.(); if (this.match.stage === 'over') this.over(); else this.listen(); } catch (e) { this.fail(e); setTimeout(() => this.listen(), 1500); } this.taking = false; this.on(); return; }
+      if (t.open && !this.taking) { this.taking = true; try { await this.take(n, t); this.off.turn?.(); if (this.match.stage === 'over') this.over(); else this.listen(); } catch (e) { if (!/on their way|permission/.test(e.message + e.code)) this.fail(e); setTimeout(() => { if (this.match.n === n) this.listen(); }, 900); } this.taking = false; this.on(); return; }
       this.tick(); this.on();
-    }, e => this.fail(e));
+    }, e => { this.fail(e); setTimeout(() => { if (this.live && this.match.n === n) this.listen(); }, 3000); });
   }
   get mustAct() { return !!this.turn?.need.includes(this.me.uid) && !this.sealed; }
   get waiting() { const t = this.turn; return t ? t.need.filter(u => !t.done[u] && !this.game.away[u]).map(u => this.uids.indexOf(u)) : []; }
