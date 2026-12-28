@@ -170,8 +170,10 @@ export function outfit(job, gov, prison) {
 }
 export const BACK = ['#4f5f58', '#5a5040', '#42505e', '#50583e', '#5a4450', '#4a4a5e'];
 const kept = new Map();
-export function png(f, look = {}) { // look: { job, gov, prison, age, seat }
-  const s = { ...f, age: look.age || 0, outfit: outfit(look.job, look.gov, look.prison), bg: BACK[(look.seat || 0) % 6] }, k = JSON.stringify(s) + !!look.head; if (kept.has(k)) return kept.get(k);
+// look: { job, gov, prison, age, seat }
+export const dressed = (f, look = {}) => ({ ...f, age: look.age || 0, outfit: outfit(look.job, look.gov, look.prison), bg: BACK[(look.seat || 0) % 6] });
+export function png(f, look = {}) {
+  const s = dressed(f, look), k = JSON.stringify(s) + !!look.head; if (kept.has(k)) return kept.get(k);
   const [X, Y, w, h] = look.head ? [8, 6, 48, 52] : [0, 0, PW, PH]; // small pictures show just the head
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h), d = portrait(s).d; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const p = d[(j + Y) * PW + i + X]; im.data.set([p[0], p[1], p[2], 255], (j * w + i) * 4); } x.putImageData(im, 0, 0); const u = c.toDataURL(); kept.set(k, u); return u;
 }

@@ -142,9 +142,9 @@ export class Match {
       const b = this.brain(i, inputs); if (b) return b.two(G.view(s, i, false)); const w = inputs[i];
       return { move: this.legal(i, w.move, 2), votes: G.ballot(s).map((_, k) => !!w.votes?.[k]), tie: !!w.tie, veto: Number.isInteger(w.veto) ? w.veto : null, impeach: !!w.impeach, backs: Number.isInteger(w.backs) ? w.backs : null, decree: Number.isInteger(w.decree) ? w.decree : 0, decrees: Array.isArray(w.decrees) ? w.decrees.filter(Number.isInteger) : [], ask: !!w.ask && !!SLOT_OF[s.players[i].job], address: ['pledge', 'dodge', 'object'].includes(w.address) ? w.address : 'dodge', answer: ['deny', 'confess', 'accuse'].includes(w.answer) ? w.answer : 'deny', charter: w.charter || null, after: w.after || null };
     });
-    const bills = s.bills.map(b => ({ ...b, now: s.laws[b.law] })), seats = s.players.map(p => p.seats), problems = s.problems.map(x => ({ ...x })), about = Object.fromEntries(s.evidence.map(e => [e.id, { about: e.about, act: e.act }])), was = s.players.map(p => p.name); s.last = [];
+    const jobs = s.players.map(p => p.job), held = s.players.map(p => p.jailedUntil > s.year), heir = s.heir, favor = [...s.favor], bills = s.bills.map(b => ({ ...b, now: s.laws[b.law] })), seats = s.players.map(p => p.seats), problems = s.problems.map(x => ({ ...x })), about = Object.fromEntries(s.evidence.map(e => [e.id, { about: e.about, act: e.act }])), was = s.players.map(p => p.name); s.last = [];
     G.resolveTwo(s, a); if (!s.over) { B.botsLearn(s, this.bots); } this.names();
-    this.report = { type: 'december', year, gov, boss, from, to: s.log.length, before, after: this.snap(), moves: a.map(x => x.move), votes: a.map(x => x.votes), bills, seats, problems, about, names: was, last: s.last, missing: this.humans().filter(i => !inputs[i]) }; this.stage = 'next';
+    this.report = { type: 'december', year, gov, boss, from, to: s.log.length, before, after: this.snap(), moves: a.map(x => x.move), votes: a.map(x => x.votes), address: a.map(x => x.address), jobs, held, heir, favor, bills, seats, problems, about, names: was, last: s.last, missing: this.humans().filter(i => !inputs[i]) }; this.stage = 'next';
   }
   do_next() {}
 }

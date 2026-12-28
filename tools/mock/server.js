@@ -14,7 +14,7 @@ export function makeStore() {
       for (const p in next) { const old = D.get(p) || null, c = ctx(uid, next); c.time = t; if (!allow(old ? 'update' : 'create', p, c, old, next[p])) no(p); } for (const p in next) D.set(p, next[p]); } };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const S = makeStore(), T = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.json': 'application/json' };
+  const S = makeStore(), T = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2' };
   http.createServer((q, r) => { if (q.method === 'POST') { let b = ''; q.on('data', c => b += c).on('end', () => { try { const j = JSON.parse(b), op = q.url.split('/').pop(); let v = null; if (op === 'get') v = S.get(j.uid, j.p); if (op === 'list') v = S.list(j.uid, j.p, j.w); if (op === 'write') S.write(j.uid, j.l); if (op === 'skip') S.skip(j.ms); if (op === 'dump') v = [...S.D]; r.end(JSON.stringify({ v })); } catch (e) { r.statusCode = e.denied ? 403 : 500; r.end(JSON.stringify({ error: e.message })); if (!e.denied) console.error(e); } }); return; }
     const p = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!p.startsWith(root) || !fs.existsSync(p)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', T[path.extname(p)] || 'text/plain'); r.setHeader('cache-control', 'no-store'); r.end(fs.readFileSync(p)); }).listen(+process.argv[2] || 8200, '127.0.0.1');
 }
