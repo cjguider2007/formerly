@@ -1,23 +1,22 @@
-// Every job's five outfits: one free, four earned. `o` is what the portrait code draws, `how` is the unlock, `later` marks
+// Every job's outfits, agreed with Chris role by role: the first is free, the rest are earned. `o` is what the portrait code draws, `how` is the unlock, `later` marks
 // ones that need a part of the game that isn't built yet. Cosmetic only.
 const F = (id, name, how, o, later) => ({ id, name, how, o, later });
 export const JOB_NAMES = { president: 'President', monarch: 'Monarch', chairman: 'Party chairman', dictator: 'Dictator', junta: 'Junta leader', cleric: 'Religious ruler', chair: 'Council chair', treasury: 'Treasury', foreign: 'Foreign', war: 'War', interior: 'Interior', opposition: 'Opposition', underground: 'Underground' };
 export const WARDROBE = {
   president: [
     F('suit', 'Dark suit', '', { t: 'suit', c: '#33343e', tie: '#8f2b27', pin: 1 }),
-    F('sleeves', 'Rolled sleeves', 'Pass five laws in one term', { t: 'shirt', tie: '#3f6a94', add: ['braces', 'bareArms'] }),
     F('bandage', 'Sash and bandaged ear', 'Survive a coup against you', { t: 'suit', c: '#33343e', tie: '#3a3a40', add: ['sash'], sash: '#3f6a94', over: ['bandage'] }),
     F('tails', 'White tie', 'Finish a National Program', { t: 'tails' }),
-    F('suitcase', 'Coat and suitcase', 'Get impeached', { t: 'overcoat', c: '#6a5a48', tie: '#8f2b27', hat: 'fedora', hc: '#5a4a3a', over: ['suitcase'] })],
+    F('signs', 'Two peace signs', 'Get impeached', { t: 'suit', c: '#33343e', tie: '#3f6a94', over: ['signs'] })],
   monarch: [
     F('crown', 'Simple crown', '', { t: 'suit', c: '#4a2434', tie: '#d9ae44', hat: 'crown' }),
     F('robe', 'Full robes', 'Reign for ten years', { t: 'robe', hat: 'crown' }),
     F('armor', 'Breastplate', 'Win a civil war', { t: 'armor', hat: 'crown' }, 1),
     F('garden', 'Garden suit', 'Go five years without a strike or uprising', { t: 'suit', c: '#cbbb92', tie: '#7a9a6a', hat: 'straw', add: ['flower'], over: ['watering'] }),
-    F('bigcrown', 'Crown a bit too big', 'Lose the throne within two years', { t: 'suit', c: '#4a2434', tie: '#d9ae44', hat: 'crownbig' })],
+    F('bigcrown', 'Crown a bit too big', 'Lose the throne within two years', { t: 'suit', c: '#4a2434', tie: '#d9ae44', hat: 'crownbig' }),
+    F('wig', 'Powdered wig', 'Inherit the crown as the named heir', { t: 'suit', c: '#5a2f4a', tie: '#ece5d2', hat: 'wig', add: ['jabot'] })],
   chairman: [
     F('jacket', 'Plain buttoned jacket', '', { t: 'tunic', c: '#7a7a6e', tab: '#7a7a6e' }),
-    F('greatcoat', 'Long gray coat', 'Win three party congresses', { t: 'greatcoat', c: '#6c7076', shut: 1, b: '#b9a062', add: ['furCollar'], hat: 'fur' }),
     F('overalls', 'Factory overalls', 'Beat a challenge from your own wing', { t: 'overalls', hat: 'flat', over: ['wrench'] }),
     F('medals', 'Jacket full of medals', 'Finish a National Program', { t: 'tunic', c: '#7a7a6e', tab: '#7a7a6e', add: ['tooManyMedals'] }),
     F('moth', 'Moth-eaten jacket', 'Get thrown out by your own party', { t: 'tunic', c: '#6e6c5c', tab: '#6e6c5c', add: ['holes'], over: ['moths'] })],
@@ -26,24 +25,19 @@ export const WARDROBE = {
     F('white', 'White dress uniform', 'Rule by decree for five years', { t: 'dress', c: '#d8d0b8', medals: 8, hat: 'peaked', hc: '#cfc7ae' }),
     F('cape', 'Dark glasses and cape', 'Crush a coup', { t: 'cape', hat: 'peaked', hc: '#2a2a30', over: ['shades'] }),
     F('plain', 'Plain civilian suit', 'Hand power back willingly', { t: 'civil', c: '#5a5a62', tie: '#3f6a94' }),
-    F('bath', 'Bathrobe and medals', 'Be overthrown', { t: 'bath', over: ['mug'] })],
+    F('bath', 'Bathrobe and medals', 'Be overthrown', { t: 'bath', over: ['mug'] }),
+    F('tassel', 'Tasseled cap and sash', 'Finish a National Program', { t: 'dress', c: '#5a6a66', tab: '#d9ae44', sash: '#8f2b27', medals: 3, add: ['sash', 'furCollar'], hat: 'tassel' })],
   junta: [
     F('officer', 'Officer\'s uniform', '', { t: 'dress', c: '#4a5668', tab: '#d9ae44', medals: 1, hat: 'peaked', hc: '#4a5668' }, 1),
-    F('coat', 'Greatcoat', 'Lead for three years', { t: 'greatcoat', c: '#3e4756', shut: 1, b: '#d9ae44', add: ['boards'], hat: 'peaked', hc: '#3e4756' }, 1),
-    F('dusty', 'Dusty field gear', 'Take over from another officer', { t: 'field', c: '#9a8660', strap: 1, add: ['binoculars', 'dust'], hat: 'goggles' }, 1),
     F('parade', 'Parade uniform', 'Keep every officer loyal for three years', { t: 'dress', c: '#33507a', medals: 8, add: ['frogging'], hat: 'plume' }, 1),
     F('buttons', 'Uniform missing its buttons', 'Be ousted by your own officers', { t: 'open', c: '#4a5668' }, 1)],
   cleric: [
     F('robe', 'Simple robe', '', { t: 'cassock', c: '#4c4238', add: ['sun'] }, 1),
     F('vestments', 'Gold-trimmed vestments', 'Keep the church\'s approval for five years', { t: 'cassock', c: '#2f5a58', add: ['stole', 'sun'], hat: 'sunhat' }, 1),
-    F('pilgrim', 'Pilgrim\'s cloak', 'Win the church back after losing it', { t: 'cloak', c: '#7a6242', over: ['staff'] }, 1),
-    F('white', 'White robe', 'Raise living standards in every region', { t: 'cassock', c: '#ddd6c2', add: ['sun'], hat: 'circlet' }, 1),
     F('torn', 'Torn robe', 'Be denounced by the church', { t: 'cassock', c: '#5a5044', add: ['patches', 'tears'] }, 1)],
   chair: [
     F('cardigan', 'Cardigan and gavel', '', { t: 'cardi', c: '#6f7a4a', over: ['gavel'] }, 1),
-    F('patchwork', 'Patchwork coat', 'Pass a law with every player\'s vote', { t: 'patchwork' }, 1),
     F('pajamas', 'Coat over pajamas', 'Settle a crisis with your tie-break', { t: 'pajamas', c: '#5a5246', hat: 'nightcap' }, 1),
-    F('tweed', 'Teacher\'s tweed', 'Get a school into every region', { t: 'suit', c: '#80683f', tie: '#6a2f2a', add: ['tweed', 'bow'], over: ['apple'] }, 1),
     F('ink', 'Ink-stained shirt', 'Have every vote fail in your year', { t: 'shirt', tie: '#5a5a62', add: ['ink'], over: ['pen'] }, 1)],
   treasury: [
     F('gray', 'Gray suit', '', { t: 'suit', c: '#6e7076', tie: '#3f5a44' }),
@@ -54,8 +48,8 @@ export const WARDROBE = {
   foreign: [
     F('travel', 'Traveling coat', '', { t: 'overcoat', c: '#6a5a44', tie: '#3f6a94' }),
     F('sash', 'Diplomat\'s sash', 'Be on good terms with three countries at once', { t: 'tails', add: ['sash', 'star'], sash: '#8f2b27' }),
-    F('trench', 'Trench coat and hat', 'Find proof on a rival while in the job', { t: 'overcoat', c: '#a08a62', tie: '#2a2a30', hat: 'fedora', hc: '#6a5a44', add: ['upCollar'] }),
-    F('morning', 'Morning coat', 'Talk a foreign power out of its demands', { t: 'morning', over: ['cane'] }),
+    F('shoe', 'Shoe in hand', 'Find proof on a rival while in the job', { t: 'suit', c: '#6a6860', tie: '#2f3a4a', over: ['shoe'] }),
+    F('paper', 'Waving a signed paper', 'Talk a foreign power out of its demands', { t: 'overcoat', c: '#2c2d34', tie: '#6a6e78', hat: 'fedora', hc: '#24252c', over: ['treaty'] }),
     F('kick', 'Suit with a "kick me" note', 'Ignore a foreign demand and pay for it', { t: 'suit', c: '#4a5a6a', tie: '#d0a03a', over: ['note'] })],
   war: [
     F('field', 'Field uniform', '', { t: 'field', c: '#6a6a48' }),
@@ -72,8 +66,6 @@ export const WARDROBE = {
   opposition: [
     F('tweed', 'Tweed jacket', '', { t: 'cardi', c: '#7a6a48' }),
     F('megaphone', 'Megaphone and leaflets', 'Lead five protests', { t: 'cardi', c: '#7a4a34', scarf: '#d0a03a', over: ['megaphone', 'leaflets'] }),
-    F('torn', 'Torn coat', 'Go from prison back into the cabinet', { t: 'overcoat', c: '#5a5a50', tie: '#6a5a44', add: ['tears', 'patches'] }),
-    F('rosette', 'Victory rosette', 'Take the top job', { t: 'suit', c: '#3a4a6a', tie: '#d9ae44', add: ['rosette'], over: ['confetti'] }),
     F('egg', 'Egg-stained suit', 'Lose three elections in a row', { t: 'suit', c: '#5a4a3a', tie: '#3f6a94', over: ['egg'] })],
   underground: [
     F('cap', 'Flat cap and scarf', '', { t: 'cardi', c: '#4a4a3e', scarf: '#5a6a7a', hat: 'flat' }),
@@ -82,6 +74,9 @@ export const WARDROBE = {
     F('rebel', 'Rebel jacket', 'Bring down a dictator', { t: 'rebel', hat: 'goggles' }),
     F('trash', 'Trash-can disguise', 'Be taken away while hiding', { t: 'can', hat: 'lid' })],
 };
+// How hard each one is to earn. A guess until achievements are measured in test games.
+const HARD = { easy: 'bigcrown moth bath buttons torn ink barrel kick flag plant egg trash', medium: 'bandage tails robe wig overalls white cape plain vestments pajamas visor cash shoe paper engineer dress gloves detective megaphone printer disguise', rare: 'signs armor garden medals tassel parade tophat sash mud constable rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
+for (const j in WARDROBE) { for (const w of WARDROBE[j]) w.level = !w.how ? 'free' : Object.keys(HARD).find(k => HARD[k].split(' ').includes(w.id)); WARDROBE[j].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level)); }
 export const EXTRA = [F('prison', 'Prisoner', 'Automatic in prison', { t: 'prison' }), F('exile', 'Exile', 'Automatic in exile', { t: 'overcoat', c: '#5a5048', tie: '#4a4a50', over: ['tag', 'suitcase'] }, 1)];
 
 // ------------------------------------------------------------------ drawing
@@ -106,6 +101,7 @@ export const BASE = {
   can(q, o, h) { const k = '#8a9298', W = (x, y) => y >= 60 && Math.abs(x + .5 - 32) < 26 - (y - 60) * .12; q.m(W, k, (x, y) => .7 - .4 * (x - 32) / 26 + (x % 5 < 2 ? .12 : -.06)); q.m((x, y) => y >= 59 && y < 62 && Math.abs(x + .5 - 32) < 27, k, (x, y) => (y === 59 ? .95 : .5) - .3 * (x - 32) / 26); for (const [x, y] of [[14, 72], [44, 67]]) q.ell(x, y, 3, 2, '#7a4a2e'); for (const a of [-1, 1]) { q.r(32 + a * 27 - 2, 66, 4, 1, h.S(k, .8)); q.r(32 + a * 27 - 2, 71, 4, 1, h.S(k, .4)); } q.poly([[38, 56], [46, 52], [48, 60], [40, 61]], '#d9b944', () => .66); q.r(43, 53, 1, 7, h.S('#7a5a24', .5)); q.poly([[16, 57], [22, 55], [24, 61], [15, 61]], LINEN, () => .7); q.r(17, 58, 5, 1, h.S(INK, .5)); },
 };
 export const ADD = {
+  jabot(q, o, h) { q.m((x, y) => y > 59 && y < 77 && Math.abs(x + .5 - 32) < 4 + Math.sin(y * 1.1) * 1.2 + (y - 60) * .14, '#f4efe2', (x, y) => .78 - .16 * (x - 32) / 6 - (y % 4 === 0 ? .2 : 0)); q.ell(32.5, 61, 2.2, 1.8, G); },
   braces(q, o, h) { for (const a of [-1, 1]) { q.poly([[32 + a * 11, 60], [32 + a * 14, 61], [32 + a * 12, 80], [32 + a * 9, 80]], '#7a3a2a', () => a < 0 ? .7 : .46); q.r(32 + a * 11 - 1, 72, 3, 2, h.S(G, .8)); } },
   bareArms(q, o, h) { for (const a of [-1, 1]) { q.m((x, y) => y > 73 && Math.abs(x + .5 - 32 - a * 25) < 5, h.skin, () => a < 0 ? .7 : .46); q.r(a < 0 ? 2 : 52, 71, 10, 3, h.S('#f0e9d6', a < 0 ? .84 : .56)); q.r(a < 0 ? 2 : 52, 74, 10, 1, h.S('#e4dcc6', .3)); } },
   sash(q, o, h) { const k = o.sash; q.m((x, y) => h.body(59, h.bw)(x, y) && Math.abs(x - 14 - (y - 60) * 1.35) < 5, k, (x, y) => .68 - .2 * (x - 20) / 30); q.m((x, y) => h.body(59, h.bw)(x, y) && Math.abs(Math.abs(x - 14 - (y - 60) * 1.35) - 4.6) < .7, G, () => .7); },
@@ -138,6 +134,9 @@ export const ADD = {
 };
 // in front of everything, hands included
 export const OVER = {
+  signs(q, o, h) { for (const a of [-1, 1]) { const X = 32 + a * 25, L = a < 0 ? .7 : .48; q.poly([[X - 5, 81], [X - 4, 58], [X + 4, 58], [X + 5, 81]], o.c, () => L); q.r(X - 4, 56, 8, 3, h.S(LINEN, L + .1)); q.m((x, y) => y > 46 && y < 57 && Math.abs(x + .5 - X) < 4.4 - (y < 49 ? (49 - y) * .5 : 0), h.skin, x => L + .06 - .12 * (x - X) / 4); line(q, X - 2, 48, X - 5, 37, 2, h.S(h.skin, L + .1)); line(q, X + 1, 48, X + 4, 37, 2, h.S(h.skin, L - .04)); q.r(X - 2, 51, 4, 1, h.S(h.skin, .34)); q.r(X - 2, 53, 4, 1, h.S(h.skin, .34)); } },
+  treaty(q, o, h) { q.poly([[45, 81], [49, 60], [58, 60], [61, 81]], o.c, () => .52); q.r(50, 58, 8, 3, h.S(LINEN, .66)); q.poly([[46, 33], [61, 30], [63, 51], [48, 54]], '#f2e8cc', (x, y) => .8 - (x - 46) * .008); for (const [y, n] of [[36, 9], [39, 10], [42, 7]]) line(q, 49, y + 1, 49 + n, y - 1, 1, h.S(INK, .6)); line(q, 50, 48, 53, 45, 1, h.S('#2f4a7a', .6)); line(q, 53, 45, 55, 48, 1, h.S('#2f4a7a', .6)); line(q, 55, 48, 59, 45, 1, h.S('#2f4a7a', .6)); hand(q, 54, 55, h.skin, h.S); },
+  shoe(q, o, h) { q.poly([[46, 81], [49, 62], [58, 62], [62, 81]], o.c, () => .54); q.r(49, 60, 9, 3, h.S(LINEN, .68)); q.poly([[45, 36], [50, 35], [52, 43], [61, 46], [63, 50], [62, 52], [46, 51]], '#6a3c22', (x, y) => .82 - (y - 35) * .024); q.r(45, 51, 18, 2, h.S('#1c1412', .6)); q.r(45, 53, 5, 2, h.S('#1c1412', .6)); q.r(46, 37, 4, 1, h.S('#1c1412', .4)); for (const [x, y] of [[52, 43], [54, 44], [56, 45]]) q.r(x, y, 2, 1, h.S(LINEN, .7)); hand(q, 53, 57, h.skin, h.S); },
   bandage(q, o, h) { const X = 32 - h.fw - 1.2, U = (x, y) => x + .5 - X - (y - 38) * .1, V = y => y + .5 - 38; q.m((x, y) => Math.abs(U(x, y)) < 3.6 && Math.abs(V(y)) < 7.5, '#f2ede0', (x, y) => .8 - .035 * U(x, y) - .015 * V(y)); q.m((x, y) => Math.abs(U(x, y)) < 3.6 && V(y) > 6 && V(y) < 7.5, '#f2ede0', () => .46); q.m((x, y) => U(x, y) > 2.6 && U(x, y) < 3.6 && Math.abs(V(y)) < 7.5, '#f2ede0', () => .4); },
   suitcase(q, o, h) { q.r(38, 66, 24, 14, h.S('#8a5a34', .62)); q.r(38, 66, 24, 1, h.S('#8a5a34', .9)); q.r(61, 66, 1, 14, h.S('#8a5a34', .3)); for (const x of [42, 56]) q.r(x, 66, 2, 14, h.S('#4a2f1c', .5)); q.r(46, 62, 8, 1, h.S('#4a2f1c', .6)); q.r(46, 62, 1, 4, h.S('#4a2f1c', .6)); q.r(53, 62, 1, 4, h.S('#4a2f1c', .6)); for (const x of [42, 56]) q.r(x, 69, 2, 2, h.S(G, .8)); q.r(47, 71, 6, 4, h.S(LINEN, .7)); q.r(48, 72, 4, 1, h.S('#3f6a94', .5)); },
   tag(q, o, h) { line(q, 20, 66, 18, 70, 1, h.S(LINEN, .7)); q.r(13, 70, 9, 6, h.S('#e0d2a4', .72)); q.r(15, 72, 5, 1, h.S(INK, .5)); q.r(15, 74, 4, 1, h.S(INK, .5)); },
@@ -163,6 +162,8 @@ export const OVER = {
   fakeface(q, o, h) { for (const a of [-1, 1]) q.m((x, y) => { const d = Math.hypot(x + .5 - 32 - a * 6, y + .5 - 38); return d < 5.4 && d > 4; }, '#1c1a1c', () => .5); q.r(30, 37, 5, 1, h.S('#1c1a1c', .5)); q.ell(32.5, 43, 3.4, 4, '#e09a80'); q.r(31, 41, 1, 2, h.S('#ffe0d0', .9)); q.m((x, y) => { const d = Math.abs(x + .5 - 32); return d < 9 && y >= 46 + d * .15 && y <= 50 - (d - 4) * .1 + (d > 6 ? 1 : 0) && !(d < .6 && y > 48); }, '#241c1a', (x, y) => .5 + (x % 2 ? .12 : 0)); for (const a of [-1, 1]) q.r(32 + a * 6 - 3, 31, 6, 2, h.S('#241c1a', .5)); },
 };
 export const HATS = {
+  wig(q, o, h) { const k = '#e9e6dc', curl = (cx, cy, R) => q.m((x, y) => Math.hypot((x + .5 - cx) / 1.25, y + .5 - cy) < R, k, (x, y) => .74 - .22 * (x - 32) / 18 - (Math.hypot((x + .5 - cx) / 1.25, y + .5 - cy) < R * .4 ? .3 : 0) - (y > cy + R * .5 ? .14 : 0)); q.m((x, y) => { const d = Math.abs(x + .5 - 32); return y > 9 && y < 48 && (d / 17) ** 2 + ((Math.min(y, 27) - 27) / 17.5) ** 2 < 1 && (y < 22 + d * .22 || d > h.fw - .6); }, k, (x, y) => .74 - .2 * (x - 32) / 17 + Math.sin(x * .9 + y * .4) * .07); for (const a of [-1, 1]) for (const y of [36, 44, 52]) curl(32 + a * (h.fw + 4), y, 4.4); },
+  tassel(q, o, h) { const k = '#4a5a56'; q.poly([[17, 23], [19, 13], [26, 9], [43, 8], [47, 13], [47, 23]], k, (x, y) => h.hl(x, y) + (y > 17 ? -.06 : .04)); line(q, 18, 18, 46, 15, 1, h.S('#d0a03a', .74)); q.r(17, 22, 31, 1, h.S('#d0a03a', .7)); line(q, 26, 9, 43, 8, 1, h.S('#d0a03a', .8)); line(q, 25, 10, 21, 17, 1, h.S('#a8323a', .7)); q.m((x, y) => y > 16 && y < 25 && Math.abs(x + .5 - 20.5) < 2.4 + (y - 17) * .12, '#a8323a', (x, y) => (x % 2 ? .74 : .5)); q.r(19, 16, 4, 2, h.S('#d0a03a', .8)); },
   straw(q, o, h) { q.m((x, y) => y > 7 && y < 20 && Math.abs(x + .5 - 32) < 11.5 - Math.max(0, 10 - y), '#d9bf7a', (x, y) => h.hl(x, y) + ((x + y) % 3 === 0 ? -.12 : .06)); q.m((x, y) => y > 15 && y < 19 && Math.abs(x + .5 - 32) < 12, '#5a7a4e', h.hl); q.m((x, y) => ((x + .5 - 32) / 23) ** 2 + ((y - 21) / 3.8) ** 2 < 1 && y > 18, '#d9bf7a', (x, y) => .74 - .3 * (x - 32) / 23 - (y > 22 ? .24 : 0) + (x % 3 === 0 ? -.08 : 0)); },
   fur(q, o, h) { const f = (x, y) => (h.hash(x, y) - .5) * .4; q.m((x, y) => y > 6 && y < 20 && Math.abs(x + .5 - 32) < 14, '#6c7076', h.hl); q.m((x, y) => y > 12 && y < 25 && Math.abs(x + .5 - 32) < 16.4 + h.hash(x, y) - Math.max(0, 15 - y), '#5a4a3c', (x, y) => h.hl(x, y) + f(x, y)); q.r(30, 16, 5, 5, h.S(G, .78)); q.r(31, 17, 3, 3, h.S('#7a7a6e', .5)); },
   goggles(q, o, h) { q.m((x, y) => y > 8 && y < 24 && ((x + .5 - 32) / (h.fw + 2.4)) ** 2 + ((y - 24) / 13.5) ** 2 < 1, '#7a5a3a', h.hl); for (const a of [-1, 1]) { q.ell(32 + a * 6, 20.5, 5.4, 4.6, '#3a2a1c'); q.ell(32 + a * 6, 20.5, 4, 3.3, '#a8c4c0'); q.r(32 + a * 6 - 2, 18, 2, 1, h.S('#ffffff', .9)); } q.r(31, 20, 2, 2, h.S(G, .6)); },
