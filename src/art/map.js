@@ -4,7 +4,7 @@ import { W, H, C, mix, BAY, D, vn, begin, end, put, getp, fillPoly, silk, spr, h
 const REG=[['HIGHMOOR',178,86,'mine','#a9a288',[8,20,10,12,40,10]],['IRONVALE',246,82,'mill','#b09a86',[30,18,14,8,22,8]],['EASTMARCH',318,96,'fort','#a3ab86',[14,10,8,16,44,8]],['GOLDFIELD',170,134,'farm','#c9b874',[16,40,20,6,8,10]],['CROWNHAVEN',243,132,'crown','#cf9f78',[38,14,18,16,6,8]],['MILLBROOK',314,146,'rail','#9db08a',[24,12,28,10,18,8]],['PORT MERRIN',196,178,'port','#8fae9e',[10,42,12,20,6,10]],['SANDREACH',276,182,'oil','#d3bf94',[18,12,38,18,6,8]]];
 const NB=[['SELMARK',62,60],['SELMARK',58,150],['VARKOVY',170,22],['VARKOVY',250,14],['VARKOVY',330,26],['OSTREL',412,84],['OSTREL',420,160]];
 const NBC={SELMARK:'#b7b093',VARKOVY:'#a79a8c',OSTREL:'#b3a78f',BRANNICA:'#aaa995'};
-function world(x,y){ // returns {k:'sea'|'home'|'for', i}
+export function world(x,y){ // returns {k:'sea'|'home'|'for', i}
   const wx=x+(vn(x*.045,y*.045)-.5)*22+(vn(x*.16+9,y*.16)-.5)*7, wy=y+(vn(x*.045+50,y*.045+7)-.5)*22+(vn(x*.16+31,y*.16)-.5)*7;
   const coast=203+10*Math.sin(wx*.026+1)-26*Math.exp(-(((wx-140)/26)**2))-20*Math.exp(-(((wx-238)/13)**2))+(wx>350?(wx-350)*.1:0);
   const south=250-24*Math.exp(-(((wx-262)/78)**4));
@@ -16,7 +16,7 @@ function world(x,y){ // returns {k:'sea'|'home'|'for', i}
   return r;
 }
 const wid=w=>w.k==='sea'?'s':w.k==='home'?'h'+w.i:'f'+w.n;
-const ICON={
+export const ICON={
  mine:['......b......','.....bbs.....','....bwbss....','...bwbbsss...','..bbbbkksss..','.bbbbkkkksss.','bbbbbkkkkssss','bbbbbkkkkssss'],
  mill:['.g...........','gg..k..k.....','....k..k..k..','....k..k..k..','.r..rr.rr.rr.','rrrrrrrrrrrrr','rwrwrwrrwwrrr','rrrrrrrrkkrrr'],
  fort:['s.s.s...s.s.s','sssss...sssss','sbbbs.r.sbbbs','sbbbsrrrsbbbs','sssssssssssss','sbbbbbkbbbbbs','sbbbbkkkbbbbs','sbbbbkkkbbbbs'],
@@ -25,7 +25,7 @@ const ICON={
  rail:['....g........','...gg........','..k......kkk.','..k..kk..kwk.','.rrrrrrrrkwk.','.rrrrrrrrrrr.','kkkrkkkrrkkk.','.k...k....k..'],
  port:['......s......','.....s.s.....','......s......','...sssssss...','......s......','s.....s.....s','ss....s....ss','.sss.sss.sss.','...sssssss...'],
  oil:['......k......','.....kkk.....','.....k.k.....','....k.k.k....','....kk.kk....','...k..k..k...','...kkkkkkk...','..k...k...k..']};
-const IP={k:'#2e2824',b:'#6e6a62',s:'#4a4a4c',w:'#efe6cc',r:'#9c3a30',g:'#7a7a6a',y:'#d9ae44',o:'#a87828'};
+export const IP={k:'#2e2824',b:'#6e6a62',s:'#4a4a4c',w:'#efe6cc',r:'#9c3a30',g:'#7a7a6a',y:'#d9ae44',o:'#a87828'};
 const OTHER='#8d8674', BAN={republic:['#6b1d1c','#8f2b27'],monarchy:['#4a1a38','#6a2450'],oneparty:['#4a4a1e','#6a6a2c'],dictatorship:['#143a42','#24505a']};
 let id=null, wm=null; const ground={}; // the shape of the land never changes, so it is worked out once
 function land(){ id=new Array(480*270); wm=new Array(480*270); for(let y=0;y<270;y++) for(let x=0;x<480;x++){ const w=world(x,y); wm[y*480+x]=w; id[y*480+x]=wid(w); } }

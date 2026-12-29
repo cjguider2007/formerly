@@ -21,10 +21,11 @@ const threat = o => o.kind.startsWith('demand:'), tidy = (o, no) => ({ a: o.a, b
 
 const KEY = 'formerly-solo-5', READ = 60000; // a minute at most to read the results
 export class SoloTable extends Table {
-  constructor(on, cfg, turns = []) { super(on); this.solo = true; this.seat = 0; this.cfg = cfg; this.turns = turns; this.match = new Match(cfg); for (const t of turns) this.match.apply(t); this.fresh(); }
+  constructor(on, cfg, turns = [], scratch = false) { super(on); this.scratch = scratch; // a scratch table is never saved
+    this.solo = true; this.seat = 0; this.cfg = cfg; this.turns = turns; this.match = new Match(cfg); for (const t of turns) this.match.apply(t); this.fresh(); }
   static load(on) { try { const d = JSON.parse(localStorage.getItem(KEY)); return d ? new SoloTable(on, d.cfg, d.turns) : null; } catch { return null; } }
   static clear() { try { localStorage.removeItem(KEY); } catch { /* nothing saved */ } }
-  save() { try { localStorage.setItem(KEY, JSON.stringify({ cfg: this.cfg, turns: this.turns })); } catch { /* playing without a save is fine */ } }
+  save() { if (this.scratch) return; try { localStorage.setItem(KEY, JSON.stringify({ cfg: this.cfg, turns: this.turns })); } catch { /* playing without a save is fine */ } }
   fresh() { this.reset(); this.botOffers(); this.save(); }
   ask(o) { o = { ...o, a: 0 }; o.state = this.match.botSays(o.b, o) ? 'yes' : 'no'; this.asks.push(o); if (o.state === 'yes' || threat(o)) this.agreed.push(tidy(o, o.state !== 'yes')); this.on(); }
   submit(input) { const t = JSON.parse(JSON.stringify({ inputs: { 0: input }, deals: this.agreed })); this.turns.push(t); this.match.apply(t); while (!this.match.needs().length && this.match.stage !== 'over') { const e = { inputs: {}, deals: [] }; this.turns.push(e); this.match.apply(e); } this.fresh(); this.on(); }

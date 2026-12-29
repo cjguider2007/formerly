@@ -7,6 +7,7 @@ import * as Art from '../art/face.js';
 import * as Stage from './stage.js';
 import { COLORS } from '../art/rooms.js';
 import { showMap, showTitle } from './scenes.js';
+import { showDesk, has as hasDesk } from './desk.js';
 import { Shelf, ITEMS } from '../core/shelf.js';
 import { WARDROBE, JOB_NAMES, EYEWEAR, MARKS, BEARDS } from '../art/wardrobe.js';
 
@@ -48,7 +49,7 @@ function solo() {
 
 // ------------------------------------------------------------ what I'm about to send
 function begin() { // a fresh form for each turn
-  ui.turn = m.n; const s = v, d = { stage: m.stage };
+  ui.turn = m.n; ui.sheet = null; ui.confirm = false; const s = v, d = { stage: m.stage };
   if (m.stage === 'join') { d.quiz = QUIZ.map(() => null); d.party = null; d.country = ''; d.people = ''; }
   if (m.stage === 'draft') { d.place = null; d.draft = Object.fromEntries(Object.entries(ARTICLES).map(([k, l]) => [k, l[0]])); }
   if (m.stage === 'propose') { d.k = null; d.line = ''; }
@@ -119,22 +120,26 @@ function country() { // the map, and what you'd want to know about the region yo
   const i = ui.region ?? me.home ?? 0, r = v.regions[i], l = r.inf.map((x, k) => [x, k]).sort((a, b) => b[0] - a[0]);
   return `<details class="country" id="land" ${ui.landShut ? '' : 'open'}><summary>The country</summary><div id="map"></div><div class="row"><b>Region</b>${drop(v.regions.map((x, k) => x.name + (me.home === k ? ' (home)' : '')), i, k => { ui.region = k; }, 'Region')}<span>Living standard ${r.living.toFixed(0)} of 100</span>${r.resent > 25 ? '<span class="red">Angry</span>' : ''}${r.buried > 12 ? '<span class="red">Simmering: a crackdown is hiding the anger</span>' : ''}</div><p class="inf">${l.map(([x, k]) => `<span><i style="background:${COLORS[k % 6]}"></i>${nm(k)} ${x.toFixed(0)}</span>`).join('')}</p></details>`;
 }
-function side() {
+function parts() { // everything worth looking up, one piece at a time
   const p = me, q = G.partyOf(v, p), pr = v.promises.filter(x => x.open), ev = v.evidence, g = v.government;
-  return `<aside>${wire()}<section class="me">${pic(T.seat, 2)}<div><h3>You: ${job(p.job, T.seat) || 'Founder'}</h3><p>${esc(g === 'oneparty' ? `Your wing of ${q.name}` : q.name)}</p></div></section><section><table><tr><td>Voter trust</td><td>${p.trust.toFixed(0)} of 100</td></tr><tr><td>Seats</td><td>${p.seats} of 100</td></tr>${g !== 'republic' && p.job !== 'leader' ? `<tr><td>Favor with the ${job('leader').toLowerCase()}</td><td>${v.favor[T.seat].toFixed(0)} of 100</td></tr>` : ''}<tr><td>Legacy so far</td><td>${p.legacy.toFixed(1)}</td></tr><tr><td>Army support</td><td>${p.army.toFixed(0)}</td></tr><tr><td>Secret fund</td><td>${p.fund} coins</td></tr></table><p><b>Secret agenda:</b> ${agendaText(p.agenda, m.years)} <span class="soft">${AGENDAS[p.agenda].met(m.s, m.s.players[T.seat]) ? 'True right now.' : 'Not yet.'}</span></p></section>
-  ${polls()}
-  <section><h3>Everyone</h3><table><tr><th></th><th>Who</th><th>Job</th><th>Seats</th><th>Trust</th></tr>${v.players.map((x, i) => `<tr><td class="fc">${pic(i)}</td><td>${nm(i)}${m.seats[i].bot ? ' <small>bot</small>' : ''}<br><small>${esc(g === 'oneparty' ? `${m.first[i]} wing` : G.partyOf(v, x).name)}</small></td><td>${job(x.job, i) || ''}${x.jailedUntil > v.year ? ' <span class="red">(prison)</span>' : ''}${v.heir === i ? ' <small>heir</small>' : ''}</td><td>${x.seats}</td><td>${x.trust.toFixed(0)}</td></tr>`).join('')}<tr><td></td><td>${g === 'oneparty' ? 'Party regulars' : 'Independents'}</td><td></td><td>${v.independents ?? ''}</td><td></td></tr></table></section>
-  <section><h3>${GOV[g]}</h3><p>${HOW[g]}</p>${g === 'republic' ? `${v.banRepeal ? '' : '<p><small>The back-to-back ban has been repealed.</small></p>'}` : ''}${g === 'monarchy' ? `<p>${nm(boss().id)} ${are(boss().id)} ${G.health4(v)}. ${v.heir != null ? `The heir is ${v.heir === T.seat ? 'you' : nm(v.heir)}.` : 'No heir is named.'}</p>` : ''}${v.backers && g === 'dictatorship' ? `<p>Your backers. Below 24, they may turn on you.</p>${bars(BACKERS.map(b => [BLOC[b], v.backers[b]]))}${v.reports?.length ? `<p>Your secret police say ${v.reports.map(nm).join(' and ')} ${v.reports.length > 1 ? 'are' : 'is'} plotting. They get less reliable every year.</p>` : '<p>Your secret police report no plots.</p>'}` : ''}${g !== 'republic' && p.job === 'leader' ? `<p><small>Loyalty: ${v.players.filter(x => x.id !== T.seat).map(x => `${nm(x.id)} ${shared(v.favor[x.id])}`).join(', ')}</small></p>` : ''}</section>
-  <section><h3>Budget</h3><p>Taxes are ${TAX[v.eco.tax]}.${v.pending ? ' This split is in force until the new budget is settled.' : ''}</p>${budgetTable(v.budget)}</section>
-  <section><h3>Laws</h3><table>${Object.entries(LAWS).map(([k, l]) => G.openLaw(v, k) ? `<tr><td>${l.name}</td><td>${l.settings[v.laws[k]]}<br>${dots(v.laws[k])}</td></tr>` : `<tr class="soft"><td>${l.name}</td><td>opens in ${v.start + l.from - 1}</td></tr>`).join('')}</table></section>
-<section><h3>Who likes you</h3>${bars(Object.keys(BLOCS).map(b => [BLOC[b], v.blocs[b].support[T.seat]]))}</section>
-  <section><h3>Where everyone stands</h3>${compass()}</section>
-  ${pr.length ? `<section><h3>Open promises</h3>${pr.map(x => `<p>${nm(x.from)} to ${x.to === T.seat ? 'you' : nm(x.to)}: ${promiseText(x)}</p>`).join('')}</section>` : ''}
-  ${Object.keys(p.heard || {}).length ? `<section><h3>What your wiretaps heard</h3>${Object.keys(p.heard).map(i => `<p><b>${nm(+i)}</b> really wants to: ${agendaText(v.players[i].agenda, m.years).replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}.</p>`).join('')}${v.taps?.length ? `<p><small>You're listening to ${v.taps.map(x => nm(x.of)).join(', ')} this year: their private messages and open promises show up here.</small></p>` : ''}</section>` : ''}
-  ${ev.length ? `<section><h3>Evidence</h3>${ev.map(e => `<p>${nm(e.about)}: ${ACT[e.act]} (${e.year}, ${e.strength > 35 ? 'strong' : e.strength > 18 ? 'fair' : 'fading'})${e.public ? ' <small>public</small>' : ' <small>you know this</small>'}</p>`).join('')}</section>` : ''}
-  ${p.job === 'foreign' ? `<section><h3>Foreign opinion</h3><table>${v.countries.map(c => `<tr><td>${c.name}</td><td>${c.view > 62 ? 'friendly' : c.view < 35 ? 'hostile' : 'wary'} (${c.view.toFixed(0)})</td></tr>`).join('')}</table></section>` : ''}
-  <section>${btn('Leave the table', quit)}<p><small>${T.solo ? 'Your game is saved in this browser.' : 'You can come back from the start page.'}</small></p></section></aside>`;
+  return {
+    wire: () => `${wire()}`,
+    me: () => `<section class="me">${pic(T.seat, 2)}<div><h3>You: ${job(p.job, T.seat) || 'Founder'}</h3><p>${esc(g === 'oneparty' ? `Your wing of ${q.name}` : q.name)}</p></div></section><section><table><tr><td>Voter trust</td><td>${p.trust.toFixed(0)} of 100</td></tr><tr><td>Seats</td><td>${p.seats} of 100</td></tr>${g !== 'republic' && p.job !== 'leader' ? `<tr><td>Favor with the ${job('leader').toLowerCase()}</td><td>${v.favor[T.seat].toFixed(0)} of 100</td></tr>` : ''}<tr><td>Legacy so far</td><td>${p.legacy.toFixed(1)}</td></tr><tr><td>Army support</td><td>${p.army.toFixed(0)}</td></tr><tr><td>Secret fund</td><td>${p.fund} coins</td></tr></table><p><b>Secret agenda:</b> ${agendaText(p.agenda, m.years)} <span class="soft">${AGENDAS[p.agenda].met(m.s, m.s.players[T.seat]) ? 'True right now.' : 'Not yet.'}</span></p></section>`,
+    polls: () => `${polls()}`,
+    all: () => `<section><h3>Everyone</h3><table><tr><th></th><th>Who</th><th>Job</th><th>Seats</th><th>Trust</th></tr>${v.players.map((x, i) => `<tr><td class="fc">${pic(i)}</td><td>${nm(i)}${m.seats[i].bot ? ' <small>bot</small>' : ''}<br><small>${esc(g === 'oneparty' ? `${m.first[i]} wing` : G.partyOf(v, x).name)}</small></td><td>${job(x.job, i) || ''}${x.jailedUntil > v.year ? ' <span class="red">(prison)</span>' : ''}${v.heir === i ? ' <small>heir</small>' : ''}</td><td>${x.seats}</td><td>${x.trust.toFixed(0)}</td></tr>`).join('')}<tr><td></td><td>${g === 'oneparty' ? 'Party regulars' : 'Independents'}</td><td></td><td>${v.independents ?? ''}</td><td></td></tr></table></section>`,
+    gov: () => `<section><h3>${GOV[g]}</h3><p>${HOW[g]}</p>${g === 'republic' ? `${v.banRepeal ? '' : '<p><small>The back-to-back ban has been repealed.</small></p>'}` : ''}${g === 'monarchy' ? `<p>${nm(boss().id)} ${are(boss().id)} ${G.health4(v)}. ${v.heir != null ? `The heir is ${v.heir === T.seat ? 'you' : nm(v.heir)}.` : 'No heir is named.'}</p>` : ''}${v.backers && g === 'dictatorship' ? `<p>Your backers. Below 24, they may turn on you.</p>${bars(BACKERS.map(b => [BLOC[b], v.backers[b]]))}${v.reports?.length ? `<p>Your secret police say ${v.reports.map(nm).join(' and ')} ${v.reports.length > 1 ? 'are' : 'is'} plotting. They get less reliable every year.</p>` : '<p>Your secret police report no plots.</p>'}` : ''}${g !== 'republic' && p.job === 'leader' ? `<p><small>Loyalty: ${v.players.filter(x => x.id !== T.seat).map(x => `${nm(x.id)} ${shared(v.favor[x.id])}`).join(', ')}</small></p>` : ''}</section>`,
+    budget: () => `<section><h3>Budget</h3><p>Taxes are ${TAX[v.eco.tax]}.${v.pending ? ' This split is in force until the new budget is settled.' : ''}</p>${budgetTable(v.budget)}</section>`,
+    laws: () => `<section><h3>Laws</h3><table>${Object.entries(LAWS).map(([k, l]) => G.openLaw(v, k) ? `<tr><td>${l.name}</td><td>${l.settings[v.laws[k]]}<br>${dots(v.laws[k])}</td></tr>` : `<tr class="soft"><td>${l.name}</td><td>opens in ${v.start + l.from - 1}</td></tr>`).join('')}</table></section>`,
+    likes: () => `<section><h3>Who likes you</h3>${bars(Object.keys(BLOCS).map(b => [BLOC[b], v.blocs[b].support[T.seat]]))}</section>`,
+    stand: () => `<section><h3>Where everyone stands</h3>${compass()}</section>`,
+    pledges: () => `${pr.length ? `<section><h3>Open promises</h3>${pr.map(x => `<p>${nm(x.from)} to ${x.to === T.seat ? 'you' : nm(x.to)}: ${promiseText(x)}</p>`).join('')}</section>` : ''}`,
+    heard: () => `${Object.keys(p.heard || {}).length ? `<section><h3>What your wiretaps heard</h3>${Object.keys(p.heard).map(i => `<p><b>${nm(+i)}</b> really wants to: ${agendaText(v.players[i].agenda, m.years).replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}.</p>`).join('')}${v.taps?.length ? `<p><small>You're listening to ${v.taps.map(x => nm(x.of)).join(', ')} this year: their private messages and open promises show up here.</small></p>` : ''}</section>` : ''}`,
+    proof: () => `${ev.length ? `<section><h3>Evidence</h3>${ev.map(e => `<p>${nm(e.about)}: ${ACT[e.act]} (${e.year}, ${e.strength > 35 ? 'strong' : e.strength > 18 ? 'fair' : 'fading'})${e.public ? ' <small>public</small>' : ' <small>you know this</small>'}</p>`).join('')}</section>` : ''}`,
+    views: () => `${p.job === 'foreign' ? `<section><h3>Foreign opinion</h3><table>${v.countries.map(c => `<tr><td>${c.name}</td><td>${c.view > 62 ? 'friendly' : c.view < 35 ? 'hostile' : 'wary'} (${c.view.toFixed(0)})</td></tr>`).join('')}</table></section>` : ''}`,
+    leave: () => `<section>${btn('Leave the table', quit)}<p><small>${T.solo ? 'Your game is saved in this browser.' : 'You can come back from the start page.'}</small></p></section>`,
+  };
 }
+const side = () => `<aside>${Object.values(parts()).map(f => f()).join('')}</aside>`;
 const bars = l => `<table>${l.map(([a, x]) => `<tr><td>${a}</td><td style="width:45%"><div class="bar"><i style="width:${Math.max(0, Math.min(100, x))}%"></i></div></td></tr>`).join('')}</table>`;
 function movePicker(t) {
   const d = ui.in, g = groups(t), ks = Object.keys(g); if (!g[d.move]) { d.move = ks[0]; d.tgt = 0; } const l = g[d.move], later = Object.keys(MOVE).some(k => MOVE[k][2] > m.unlocked());
@@ -246,6 +251,40 @@ const S = {
 };
 function verdict(x) { const p = m.s.players[x.id], z = Object.entries(p.deeds).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).filter(([k]) => k !== 'served').slice(0, 2).map(([k, q]) => ({ program: 'the great public works', crisis: q > 0 ? 'keeping calm in a crisis' : 'crises left to burn', 'joint project': 'building with rivals', law: 'laws that lasted', whip: 'counting votes', elected: 'taking the top job', scrutiny: 'never letting the government rest', power: q > 0 ? 'a big party' : 'a shrinking party', smear: 'stories that weren\'t true', scandal: 'getting caught', 'broke word': 'broken promises', coup: 'one very long night', liberator: 'giving the country back', 'failed coup': 'a coup that lasted an afternoon', 'kept word': 'keeping promises', treaty: 'trade deals', exposed: 'exposing crooks', funding: 'finding the money', leverage: 'knowing where the bodies are buried', favor: 'staying in the right people\'s good graces', flattery: 'saying the right things', objected: 'standing up at the address', overthrown: 'being shown the door', ousted: 'losing the party', purge: 'knocks on doors at night', accused: 'pointing fingers', convention: 'a new constitution', revolution: 'the crowd in the square', abdicated: 'knowing when to leave' }[k] || k)); return `Remembered for ${z.join(' and ') || 'very little'}.`; }
 
+// ------------------------------------------------------------ the desk: the whole screen is the room, and papers open on top of it
+const desked = () => Q.has('desk') && m.stage === 'spring' && !jailed() && hasDesk(me.job);
+const PAPER = { // what each object opens
+  move: ['Your move', () => `<p>One move each spring. Nobody sees it until everyone's orders are opened.</p>${movePicker(1)}`],
+  bill: ['Put a bill forward', () => `${billPicker(G.legalBills(v))}<p><small>${me.job === 'leader' ? 'Your bill always gets a vote.' : `The two bills with the most seats behind them reach the Session, plus one from the ${job('leader').toLowerCase()}.`}</small></p>`],
+  duty: [() => DUTY[me.job][0], () => `<p>${DUTY[me.job][1]}</p>${choose(G.dutyOptions(v, me).map((o, i) => [i, esc(dutyLabel(v, o))]), ui.in.duty, x => { ui.in.duty = x; })}`],
+  phone: ['The phone', () => { ui.dealsOpen = true; return `${deals() || '<p>Nobody to call this half.</p>'}${wire()}`; }],
+  mail: ['Your mail', () => `${offers() || '<p>No offers waiting for you.</p>'}${money(false)}${parts().pledges()}`],
+  news: [() => `The ${m.s.people} Herald`, () => { const p = parts(), l = m.s.log.filter(x => x.year >= v.year - 1 && x.kind !== 'election'); return `${news(l.slice(-8))}<h3>The economy</h3><table><tr><td>Growth</td><td>${v.eco.growth.toFixed(1)}%</td><td>Out of work</td><td>${v.eco.jobless.toFixed(1)}%</td></tr><tr><td>Prices</td><td>${v.eco.prices > 0 ? '+' : ''}${v.eco.prices.toFixed(1)}%</td><td>Debt</td><td>${v.eco.debt.toFixed(0)}%</td></tr></table>${p.polls()}${p.laws()}${p.budget()}`; }],
+  map: ['The country', () => { ui.landShut = false; return country(); }],
+  files: ['Files on everyone', () => { const p = parts(); return `${p.all()}${p.stand()}${p.likes()}`; }],
+  tape: ['Tapes and evidence', () => { const p = parts(); return `${p.heard()}${p.proof()}` || '<p>The reels are empty. Investigate someone or tap a phone, and what you learn ends up here.</p>'; }],
+  you: ['You', () => { const p = parts(); return `${p.me()}${p.gov()}${p.leave()}`; }],
+};
+const closed = () => { const k = ui.sheet; ui.sheet = null; draw(); document.getElementById(`spot-${k}`)?.focus({ preventScroll: true }); };
+const call = x => typeof x === 'function' ? x() : x;
+function pickDesk(id) { if (id === 'seal') return ui.confirm = true, ui.sheet = null, draw(); if (id.startsWith('duty') && id.length > 4) { ui.in.duty = +id[4]; return draw(); } ui.sheet = id; draw(); document.querySelector('.sheet .x')?.focus({ preventScroll: true }); }
+function desk() {
+  const mv = moveNow(1), bill = G.legalBills(v)[ui.in.bill], duty = dutyLabel(v, G.dutyOptions(v, me)[ui.in.duty]), e = v.eco, clocks = T.solo ? '' : `<b id="clock">${clock()}</b> <span id="month">${month()}</span>`, w = T.solo ? [] : T.waiting.filter(i => i !== T.seat), x = ui.sheet && PAPER[ui.sheet], card = (k, a, b) => btn(`<small>${a}</small><b>${b}</b>`, () => pickDesk(k), 'card2');
+  const paper = ui.confirm ? `<div class="sheet slim" role="dialog" aria-modal="true" aria-label="Seal your orders"><h2>Seal your orders?</h2><table><tr><td>${DUTY[me.job][0]}</td><td>${duty}</td></tr><tr><td>Your move</td><td>${esc(say(mv))}</td></tr><tr><td>Your bill</td><td>${bill ? billName(v, bill) : 'None'}</td></tr></table><div class="row">${btn('Seal them', () => { ui.confirm = false; ui.sheet = null; send(); }, 'go')}${btn('Not yet', () => { ui.confirm = false; }, 'x')}</div></div>`
+    : x ? `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(call(x[0]))}"><div class="top"><h2>${esc(call(x[0]))}</h2>${btn('Close', closed, 'x')}</div>${x[1]()}</div>` : '';
+  return `<div class="scene"><div id="desk"></div><div class="plaque"><b>${esc(G.title(v))}</b><span>January to June, ${v.year}. Year ${Math.min(m.years, v.year - v.start + 1)} of ${m.years}</span><span class="nums">Growth ${e.growth.toFixed(1)}%, jobless ${e.jobless.toFixed(1)}%, debt ${e.debt.toFixed(0)}%</span>${clocks || w.length ? `<span>${clocks}${w.length ? ` Waiting for ${w.map(nm).join(', ')}` : ''}</span>` : ''}</div>
+    ${paper ? `<div class="veil" ${on(() => { if (ui.confirm) ui.confirm = false; else ui.sheet = null; })}>${paper}</div>` : ''}
+    <div class="tray">${card('duty', DUTY[me.job][0], esc(duty))}${card('move', 'Your move', esc(say(mv)))}${card('bill', 'Your bill', bill ? billName(v, bill) : 'None yet')}${btn('Seal your orders', () => pickDesk('seal'), 'go')}</div></div>`;
+}
+function deskData() { // the picture's side of it
+  const mv = moveNow(1), bill = G.legalBills(v)[ui.in.bill], look = i => Art.dressed(faceOf(i), { job: v.players[i].job, gov: v.government, seat: i }), l = T.inbox, last = m.s.log.filter(x => x.year < v.year || x.kind !== 'election').filter(x => x.kind !== 'election').at(-1), top = last?.text || 'A quiet start', who = v.players.findIndex(p => top.includes(p.name)), on1 = target(v, mv);
+  const scene = { job: me.job, name: v.players[T.seat].name, posture: ui.in.duty, move: { title: MOVE[mv.do]?.[0] || 'Rest', on: on1.replace(/ \(.*/, ''), look: mv.who != null ? look(mv.who) : null, under: mv.who != null ? v.players[mv.who].name : mv.region != null ? REGIONS[mv.region].name : '', icon: ['mine', 'mill', 'fort', 'farm', 'crown', 'rail', 'port', 'oil'][mv.region] },
+    bill: bill ? { name: bill.repealBan ? 'Terms' : LAWS[bill.law].name, plan: bill.repealBan ? 'Allow two in a row' : LAWS[bill.law].settings[v.laws[bill.law] + bill.dir] } : null, mail: l.length ? [v.players[l[0].a].name, l[0].kind.startsWith('demand:') ? 'BLACKMAILS YOU' : { truce: 'OFFERS A TRUCE', merge: 'WANTS TO MERGE', joint: 'JOINT PROJECT?', trade: 'VOTE SWAP?' }[l[0].kind] || 'HAS AN OFFER', ...(l.length > 1 ? [`AND ${l.length - 1} MORE`] : [])].map(x => x.toUpperCase()) : (v.needs || []).length ? [`${v.needs.length} ${v.needs.length > 1 ? 'MINISTRIES' : 'MINISTRY'}`, 'SHORT OF CASH'] : [],
+    paper: 'The Herald', news: top, newsLook: who >= 0 ? look(who) : null, censored: v.laws.press >= 3, taps: v.taps?.length || 0, ring: !T.solo && T.wire.some(x => x.to === T.seat && x.at > (ui.rang || 0)),
+    people: v.players.filter(p => p.id !== T.seat).map(p => ({ name: p.name, color: COLORS[p.id % 6], look: look(p.id) })), regions: v.regions.map(r => { const t = Math.max(...r.inf), k = r.inf.indexOf(t); return { hot: r.resent > 25 ? 2 : r.buried > 12 ? 1 : 0, color: t > 0 && r.inf.filter(x => t - x < .5).length === 1 ? COLORS[k % 6] : null }; }) };
+  return { scene, labels: { duty0: 'Police posture: light touch', duty1: 'Police posture: normal', duty2: 'Police posture: crackdown', move: 'Dossier: choose your move', bill: 'Put a bill forward', phone: 'Phone: make a deal', mail: l.length ? 'Mail: an offer is waiting' : 'Mail', news: 'Newspaper: news, polls and laws', map: 'Map of the country', files: 'Files on everyone', tape: 'Tapes and evidence', you: `You: trust ${me.trust.toFixed(0)}, ${me.seats} seats, secret agenda`, seal: 'Seal your orders' } };
+}
+
 const page = {
   home: () => `<h1 class="vh">Formerly a Republic</h1><div id="title"></div>` + one(`<p>Found a country with your friends. Run it for 17 years, or 25. Argue about who ruined it.</p>
     <h3>Your name</h3>${field('nm', ui.name, x => { ui.name = x; }, 14, 'Your name')}
@@ -276,31 +315,39 @@ const length = () => `<p>How long the country lasts</p>${choose([[17, '17 years 
 const options = () => `<details id="opts" ${ui.optsOpen ? 'open' : ''}><summary>More options</summary><p>The country starts as</p>${choose([[null, 'Whatever you vote for'], ['elected', 'Republic'], ['crown', 'Monarchy'], ['party', 'One-party state'], ['strongman', 'Dictatorship']], ui.rule, x => { ui.rule = x; })}<p>The bots play</p>${choose([['mixture', 'A mixture'], ['honest', 'All honest'], ['schemers', 'All dirty']], ui.foes, x => { ui.foes = x; })}<p>Secret agendas</p>${choose([['statesmen', 'Statesmen'], ['mixed', 'Mixed'], ['cutthroat', 'Cutthroat']], ui.mix, x => { ui.mix = x; })}<p>Moves</p>${choose([[false, 'Open up over three years'], [true, 'All from the start']], ui.all, x => { ui.all = x; })}</details>`;
 const m0 = t => Math.max(0, t.match.reports.length - (t.match.stage === 'over' ? 0 : 1));
 
+function preview() { // ?desk: drops you straight onto the Interior desk, a few years into a practice game
+  for (let seed = 5; seed < 400; seed++) { const t = new SoloTable(later, { seats: [{ name: ui.name.trim() || 'You', bot: null }, ...['Ada', 'Cole', 'Dee', 'Eli'].map((name, i) => ({ name, bot: ['mixed', 'honest', 'schemer', 'honest'][i] }))], seed, mix: 'mixed', all: true, rule: 'elected', years: 17 }, [], true); let ok = false;
+    for (let k = 0; k < 14 && t.match.stage !== 'over'; k++) { const s = t.match.s; if (t.match.stage === 'spring' && s.year - s.start >= 2 && s.players[0].job === 'interior' && s.players[0].jailedUntil <= s.year) { ok = true; break; } t.submit(null); }
+    if (ok) { sit(t); ui.seen = m0(t) + 1; draw(); return; } }
+  draw();
+}
 function screen() {
   if (ui.page !== 'table') { SoloTable.saved = (() => { try { return !!localStorage.getItem('formerly-solo-5'); } catch { return false; } })(); return page[ui.page](); }
-  m = T.match; if (!m) return page.lobby(); shelf.earn(m.feats.won[T.seat], gameKey()); if (!T.solo && !T.live && m.stage !== 'over') return one(`<p>${T.error || 'Catching up on the story so far…'}</p>`);
+  m = T.match; if (!m) return page.lobby(); if (!T.scratch) shelf.earn(m.feats.won[T.seat], gameKey()); if (!T.solo && !T.live && m.stage !== 'over') return one(`<p>${T.error || 'Catching up on the story so far…'}</p>`);
   if (!T.solo && !T.caught) { T.caught = true; ui.seen = m0(T); }
   v = m.view(T.seat); me = v?.players[T.seat]; if (ui.turn !== m.n) begin();
   if (!T.solo && m.reports.length - ui.seen > 1) { ui.missed = m.reports.slice(ui.seen, -1).filter(x => x.moves); ui.seen = m.reports.length - 1; } // the table moved on: come along
   const r = report(); if (!r && !T.solo) T.ready(); if (r) return R[r.type](r); if (m.stage === 'over') return S.over();
   const early = !v?.articles || !['cabinet', 'spring', 'session'].includes(m.stage), shell = early ? x => one(bar() + x + (T.solo ? '' : `<div class="lone">${wire()}</div>`)) : wrap;
   if (!T.solo && !T.mustAct) return shell(`<h2>${T.sealed ? 'Your orders are sealed' : m.stage === 'cabinet' ? `${nm(boss().id)} ${are(boss().id)} picking a cabinet` : 'Waiting'}</h2>${T.sealed && ['spring', 'session'].includes(m.stage) ? `<p>Your move: ${esc(say(moveNow(m.stage === 'spring' ? 1 : 2)))}</p>${offers()}${T.asks.map(o => `<p>${nm(o.b)}: ${{ yes: 'agreed', no: 'said no' }[o.state] || 'hasn\'t answered you yet'}</p>`).join('')}` : ''}<p class="soft">${T.waiting.length ? `Still writing: ${T.waiting.map(nm).join(', ')}.` : 'Everyone is done.'}</p>`);
+  if (desked()) return desk();
   return shell(S[m.stage]());
 }
-let shown = '', held = false;
+let shown = '', held = false, sheetWas = null;
 function draw() {
   acts = {}; n = 0; let h; try { h = screen(); } catch (e) { console.error(e); throw e; } if (h === html) return; html = h;
   const a = document.activeElement, id = a?.id, sel = a?.selectionStart, w = document.getElementById('wire'), end = !w || w.scrollTop + w.clientHeight > w.scrollHeight - 20, y = scrollY;
-  app.innerHTML = h; const b = id && document.getElementById(id); if (b) { b.focus({ preventScroll: true }); if (b.tagName === 'INPUT' && sel != null) b.setSelectionRange(sel, sel); } const st = document.getElementById('stage'), rp = st && report(); if (rp) Stage.mount(st, `${m.seed}:${rp.n}`, () => session(rp)); const mp = document.getElementById('map'); if (mp) { if (old.land !== v.country) { old.land = v.country; remember(); } showMap(mp, mapData(), i => { ui.region = i; draw(); }); } const tt = document.getElementById('title'); if (tt) showTitle(tt, old.land || 'Halvoria'); const w2 = document.getElementById('wire'); if (w2 && end) w2.scrollTop = 1e6;
+  const sheetTop = document.querySelector('.sheet')?.scrollTop || 0; app.innerHTML = h; const b = id && document.getElementById(id); if (b) { b.focus({ preventScroll: true }); if (b.tagName === 'INPUT' && sel != null) b.setSelectionRange(sel, sel); } const st = document.getElementById('stage'), rp = st && report(); if (rp) Stage.mount(st, `${m.seed}:${rp.n}`, () => session(rp)); const mp = document.getElementById('map'); if (mp) { if (old.land !== v.country) { old.land = v.country; remember(); } showMap(mp, mapData(), i => { ui.region = i; draw(); }); } const tt = document.getElementById('title'); if (tt) showTitle(tt, old.land || 'Halvoria'); const dk = document.getElementById('desk'); document.body.classList.toggle('full', !!dk); if (dk) { const sp = id?.startsWith('spot-') && id; showDesk(dk, deskData(), pickDesk); if (sp) document.getElementById(sp)?.focus({ preventScroll: true }); if (sheetTop && ui.sheet === sheetWas) { const q = document.querySelector('.sheet'); if (q) q.scrollTop = sheetTop; } sheetWas = ui.sheet; } const w2 = document.getElementById('wire'); if (w2 && end) w2.scrollTop = 1e6;
   const at = `${ui.page}${m?.stage}${m?.n}${ui.seen}`; if (at !== shown) { shown = at; scrollTo(0, 0); } else scrollTo(0, y);
 }
 const later = () => { if (document.activeElement?.tagName === 'SELECT') { held = true; return; } if (!later.q) { later.q = true; queueMicrotask(() => { later.q = false; draw(); }); } }; // don't close a menu someone has open
 app.addEventListener('focusout', () => { if (held) { held = false; setTimeout(draw, 0); } });
-app.addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b && acts[b.dataset.a]) { acts[b.dataset.a](); draw(); } });
+app.addEventListener('click', e => { if (e.target.matches('.veil')) { acts[e.target.dataset.a]?.(); return draw(); } const b = e.target.closest('button[data-a]'); if (b && acts[b.dataset.a]) { acts[b.dataset.a](); draw(); } });
 app.addEventListener('input', e => { if (e.target.matches('input[data-a]')) acts[e.target.dataset.a](e.target.value); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.veil')) document.querySelector('.sheet .x')?.click(); });
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.closest('.row')?.querySelector('button')?.click(); });
 app.addEventListener('change', e => { const a = e.target.matches('select') && e.target.dataset.a; if (a) { acts[a](e.target.value); held = false; draw(); } });
 app.addEventListener('toggle', e => { if (e.target.id === 'deals') ui.dealsOpen = e.target.open; if (e.target.id === 'count') ui.countOpen = e.target.open; if (e.target.id === 'land') ui.landShut = !e.target.open; if (e.target.id === 'opts') ui.optsOpen = e.target.open; }, true);
 setInterval(() => { if (!T || T.solo || !T.live) return; T.tick(); document.querySelectorAll('.left').forEach(x => { x.textContent = clock(); }); const c = document.getElementById('clock'), k = document.getElementById('month'); if (c) c.textContent = clock(); if (k) k.textContent = month(); }, 1000);
 window.game = { T: null, shelf, ui, build, send, draw, get m() { return m; } }; // for tests
-const invited = decodeURIComponent(location.hash.slice(1)); if (/^[A-Z2-9]{5}$/i.test(invited)) { ui.code = invited.toUpperCase(); online(); } else if (Q.get('fake')) online(); else draw();
+const invited = decodeURIComponent(location.hash.slice(1)); if (/^[A-Z2-9]{5}$/i.test(invited)) { ui.code = invited.toUpperCase(); online(); } else if (Q.get('fake')) online(); else if (Q.has('desk')) preview(); else draw();

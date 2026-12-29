@@ -50,6 +50,9 @@ function silk(str){
   for(let y=0;y<16;y++){ const row=[]; for(let x=0;x<w;x++){ const on=d[(y*cv.width+x)*4+3]>110; row.push(on); if(on){ top=Math.min(top,y); bot=Math.max(bot,y);} } bits.push(row); }
   const r={w, h:Math.max(0,bot-top+1), bits:bits.slice(top,bot+1)}; return (silkCache[str]=r);
 }
+// Small print on a tilted paper: each letter stays whole and only its height follows the slope.
+function letters(str,o,c,at,slope){ const G=[...str].map(ch=>{ if(o.font==='silk'){ const m=silk(ch); const last=m.bits.reduce((a,r)=>Math.max(a,r.lastIndexOf(true)),1); const top=silk('H').h-m.h; return {w:ch===' '?3:last,on:(i,j)=>m.bits[j-top]?.[i+1],h:7}; } const M=ch==='M', W5=ch==='W', b=M?'1000111011101011000110001':W5?'1000110001101011101110001':TINY[ch]||TINY[' '], w=M||W5?5:3; return {w,on:(i,j)=>b[j*w+i]==='1',h:5}; });
+  const w=G.reduce((a,g)=>a+g.w+1,-1); let x=o.align==='center'?-w/2:o.align==='right'?-w:0; const X0=Math.round(at[0]+x); let cx=0; for(const g of G){ const X=X0+cx, Y=Math.round(at[1]+(X+g.w/2-at[0])*slope); for(let j=0;j<g.h;j++) for(let i=0;i<g.w;i++) if(g.on(i,j)) put(X+i,Y+j,c); cx+=g.w+1; } }
 class Tex{
   constructor(w,h,bg=null,sx=1,sy=sx){ this.sx=sx; this.sy=sy; this.ts=Math.max(1,Math.round(sx/1.3)); this.w=Math.max(1,Math.round(w*sx)); this.h=Math.max(1,Math.round(h*sy)); this.d=new Array(this.w*this.h).fill(bg); }
   px(x,y,c){ x=Math.floor(x); y=Math.floor(y); if(x>=0&&y>=0&&x<this.w&&y<this.h) this.d[y*this.w+x]=c; }
@@ -60,7 +63,7 @@ class Tex{
   line(x0,y0,x1,y1,c,w=1){ x0*=this.sx; x1*=this.sx; y0*=this.sy; y1*=this.sy; const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*2)+1; for(let k=0;k<=n;k++){ const t=k/n; for(let a=0;a<w;a++) for(let b=0;b<w;b++) this.px(x0+(x1-x0)*t+a-(w>>1),y0+(y1-y0)*t+b-(w>>1),c); } }
   noise(cs,amt,sc=1,sd=1){ for(let y=0;y<this.h;y++) for(let x=0;x<this.w;x++){ if(this.get(x,y)===null) continue; const v=hash(x*sc+sd*31,y*sc+sd*17); if(v<amt) this.px(x,y,cs[0]); else if(v>1-amt&&cs[1]) this.px(x,y,cs[1]); } }
   text(str,x,y,c,o={}){
-    str=String(str); const s=o.s||this.ts; x=Math.round(x*this.sx); y=Math.round(y*this.sy);
+    str=String(str); if(this.crisp){ this.crisp.push([str.toUpperCase(),x*this.sx,y*this.sy,c,o]); return; } const s=o.s||this.ts; x=Math.round(x*this.sx); y=Math.round(y*this.sy);
     if(NOTEXT&&!o.force){ const silkW=o.font==='silk'?silk(str).w*s:(str.length*4-1)*s, x0=o.align==='center'?Math.round(x-silkW/2):o.align==='right'?x-silkW:x, th=o.font==='silk'?2*s:1*s, ty=y+(o.font==='silk'?2*s:2*s); let cx=x0; const per=silkW/Math.max(1,str.length); for(const wd of str.split(' ')){ const ww=Math.round(wd.length*per); for(let a=0;a<ww-1;a++) for(let b=0;b<th;b++) this.px(cx+a,ty+b,c); cx+=ww+Math.round(per); } return silkW; }
     if(o.font==='silk'){ const m=silk(str); let x0=o.align==='center'?Math.round(x-m.w*s/2):o.align==='right'?x-m.w*s:x;
       m.bits.forEach((row,j)=>row.forEach((on,i)=>{ if(on) for(let a=0;a<s;a++) for(let b=0;b<s;b++) this.px(x0+i*s+a,y+j*s+b,c); })); return m.w*s; }
@@ -86,5 +89,6 @@ function rectf(x,y,w,h,c){ for(let j=0;j<h;j++) for(let i=0;i<w;i++) put(x+i,y+j
 function shadowRect(x,y,w,h,s){ for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const X=x+i,Y=y+j; if(X<0||Y<0||X>=W||Y>=H) continue; put(X,Y,mix(getp(X,Y),[20,14,12],s)); } }
 function mixHex(a,b,t){ const m=mix(C(a),C(b),t); return '#'+m.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''); }
 function bubble(x,y,ls,tx,ty,c='#efe6cc',ink='#2a211a'){ const w=Math.max(...ls.map(l=>l.length*4+2*(l.split('M').length-1)))+9,h=ls.length*8+5; shadowRect(x+2,y+3,w,h,.45); rectf(x+1,y,w-2,h,c); rectf(x,y+1,w,h-2,c); const bx=Math.max(x+5,Math.min(x+w-6,tx)), dn=ty>y; fillPoly([[bx-4,dn?y+h-1:y+1],[bx+4,dn?y+h-1:y+1],[tx,ty]],C(c)); ls.forEach((l,i)=>halo(l,x+w/2,y+4+i*8,ink)); }
-export { W, H, C, mix, BAY, D, hash, vn, begin, end, put, getp, fillPoly, vtText, silk, Tex, shade, spr, halo, silkAt, rectf, shadowRect, mixHex, bubble, snap, unsnap };
+export { W, H, C, mix, BAY, D, hash, vn, begin, end, put, getp, fillPoly, vtText, silk, Tex, shade, spr, halo, silkAt, rectf, shadowRect, mixHex, bubble, snap, unsnap, pj, inv, letters, sub, dot, neg, nz, L, V, smask, emit, clip, rnd };
+export const setCam = c => { cam = c; }, reseed = (n = 7) => { seed = n; };
 export const fonts = () => Promise.all([document.fonts.load('8px Silkscreen'), document.fonts.load('16px VT')]);
