@@ -31,6 +31,7 @@ export const WARDROBE = {
   junta: [
     F('officer', 'Officer\'s uniform', '', { t: 'dress', c: '#4a5668', tab: '#d9ae44', medals: 1, hat: 'peaked', hc: '#4a5668' }, 1),
     F('parade', 'Parade uniform', 'Keep every officer loyal for three years', { t: 'dress', c: '#33507a', medals: 8, add: ['frogging'], hat: 'plume' }, 1),
+    F('centurion', 'Crested helmet and mail shirt', 'Hold the promised elections on time', { t: 'mail', hat: 'galea' }, 1),
     F('buttons', 'Uniform missing its buttons', 'Be ousted by your own officers', { t: 'open', c: '#4a5668' }, 1)],
   cleric: [
     F('robe', 'Simple robe', '', { t: 'cassock', c: '#4c4238', add: ['sun'] }, 1),
@@ -77,7 +78,7 @@ export const WARDROBE = {
     F('trash', 'Trash-can disguise', 'Be taken away while hiding', { t: 'can', hat: 'lid' })],
 };
 // How hard each one is to earn. A guess until achievements are measured in test games.
-const HARD = { easy: 'stovepipe ermine grinning bath buttons torn ink barrel kick flag pot plant egg trash', medium: 'bandage vest sunking tudor hugecap tassel bicorne roman vestments pajamas cravat cash redcape paper buffblue crushed gman deerstalker march printer disguise', rare: 'signs tricorne garden medals train parade redlining spike steel chalk rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
+const HARD = { easy: 'stovepipe ermine grinning bath buttons torn ink barrel kick flag pot plant egg trash', medium: 'centurion bandage vest sunking tudor hugecap tassel bicorne roman vestments pajamas cravat cash redcape paper buffblue crushed gman deerstalker march printer disguise', rare: 'signs tricorne garden medals train parade redlining spike steel chalk rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
 for (const j in WARDROBE) { for (const w of WARDROBE[j]) w.level = !w.how ? 'free' : Object.keys(HARD).find(k => HARD[k].split(' ').includes(w.id)); WARDROBE[j].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level)); }
 export const EXTRA = [F('prison', 'Prisoner', 'Automatic in prison', { t: 'prison' }), F('exile', 'Exile', 'Automatic in exile', { t: 'overcoat', c: '#5a5048', tie: '#4a4a50', over: ['tag', 'suitcase'] }, 1)];
 
@@ -87,6 +88,13 @@ const line = (q, x0, y0, x1, y1, w, c) => { const n = Math.max(Math.abs(x1 - x0)
 const hand = (q, x, y, c, S) => { q.ell(x, y, 5, 4.4, c); for (const i of [-2, 1]) q.r(Math.round(x + i), Math.round(y - 3), 1, 5, S(c, .36)); };
 const tweed = (h, x, y, l) => l - (x % 5 === 0 || y % 5 === 0 ? .15 : 0) - (x % 5 === 0 && y % 5 === 0 ? .12 : 0);
 export const BASE = {
+  mail(q, o, h) { // from Chris's photo of a centurion: mail shirt, leather shoulder flaps, a harness of plain discs
+    const M = '#8d949a', L = '#a8643a', W = '#f0e9d8', R = '#8a2436'; q.m(h.body(59, 31), W, h.lit); for (const a of [-1, 1]) q.m((x, y) => h.body(59, 31)(x, y) && Math.abs((x + .5 - 32) * a - 27.5 + (y - 70) * .1) < .9, R, () => a < 0 ? .7 : .5);
+    const In = (x, y) => h.body(59, 31)(x, y) && Math.abs(x + .5 - 32) < 23 + (y - 62) * .1; q.m(In, M, (x, y) => h.lit(x, y) - .02 + ((x + (y >> 1) % 2) % 2 ? .13 : -.13) - (y % 2 ? .08 : 0));
+    for (const a of [-1, 1]) { const b = a < 0 ? .78 : .54; q.poly([[32 + a * 9, 57], [32 + a * 21, 61], [32 + a * 19, 74], [32 + a * 13, 74], [32 + a * 11, 63]], M, (x, y) => b - .04 + ((x + (y >> 1) % 2) % 2 ? .12 : -.12)); line(q, 32 + a * 9, 58, 32 + a * 12, 74, 1, h.S(L, b)); line(q, 32 + a * 21, 62, 32 + a * 19, 74, 1, h.S(L, b)); line(q, 32 + a * 12, 74, 32 + a * 19, 74, 1, h.S(L, b - .1)); }
+    q.poly([[23, 54], [41, 54], [40, 60], [32, 64], [24, 60]], W, (x, y) => (x < 32 ? .9 : .7) - (Math.abs((y - 58) - Math.abs(x - 31) * -.35 - 1.6) < .6 || Math.abs((y - 58) - Math.abs(x - 31) * -.35 - 4.4) < .6 ? .3 : 0)); // neck scarf
+    line(q, 16, 68, 48, 68, 1, h.S('#4a2c22', .5)); for (const x of [20, 43]) line(q, x, 63, x, 80, 1, h.S('#4a2c22', .5)); line(q, 21, 68, 32, 75, 1, h.S('#4a2c22', .5)); line(q, 43, 68, 32, 75, 1, h.S('#4a2c22', .5));
+    for (const [X, Y, r, c] of [[20.5, 69.5, 4.4, '#c4c8cc'], [43.5, 69.5, 4.4, '#c4c8cc'], [32, 74.5, 5, G]]) { q.ell(X, Y + .7, r + .7, r + .6, '#2e2622', () => .36); q.m((x, y) => Math.hypot(x + .5 - X, y + .5 - Y) < r, c, (x, y) => { const d = Math.hypot(x + .5 - X, y + .5 - Y); return (d > r - 1.1 ? .74 : d > r - 2.1 ? .4 : d < 1.3 ? .98 : .72) - .2 * (x + .5 - X + y + .5 - Y) / (2 * r) - (X > 40 ? .06 : 0); }); } },
   buffblue(q, o, h) { const k = '#34507c', B = '#e6cf9a'; q.m(h.body(59, 31), k, h.lit); q.poly([[27, 66], [37, 66], [40, 80], [24, 80]], B, x => x < 32 ? .74 : .54); for (const y of [73, 77]) q.r(32, y, 2, 2, h.S(G, .84));
     for (const a of [-1, 1]) { const L = a < 0 ? .84 : .6; q.poly([[32 + a * 5, 64], [32 + a * 15, 65], [32 + a * 13, 73], [32 + a * 7, 80], [32 + a * 5, 80]], k, () => L - .12); line(q, 32 + a * 5, 66, 32 + a * 7, 80, 1, h.S(B, L)); q.poly([[32 + a * 7, 52], [32 + a * 11, 55], [32 + a * 11, 60], [32 + a * 17, 62], [32 + a * 12, 70], [32 + a * 4, 67], [32 + a * 5, 60]], B, () => L); line(q, 32 + a * 11, 60, 32 + a * 6, 63, 1, h.S(B, .34)); line(q, 32 + a * 17, 63, 32 + a * 12, 70, 1, h.S(k, .22)); for (const [x, y] of [[14, 63], [12, 73], [10, 77]]) { q.r(32 + a * x - 1, y, 2, 2, h.S(G, a < 0 ? .92 : .74)); }
       q.poly([[32 + a * 19, 59], [32 + a * 27, 61], [32 + a * 31, 65], [32 + a * 30, 67], [32 + a * 19, 64]], G, (x, y) => (a < 0 ? .84 : .62) + (y < 62 ? .1 : 0)); for (let i = 0; i < 6; i++) q.r(Math.round(32 + a * (20 + i * 2)), 65 + (i > 1 ? 1 : 0) + (i > 3 ? 1 : 0), 1, 4, h.S(G, (a < 0 ? .78 : .56) - (i % 2) * .2)); }
@@ -234,6 +242,18 @@ export const OVER = {
 // the inside of a hat, painted before the head so hair and ears sit in front of it
 export const BACKHAT = { steel(q, fw) { const W = fw + 4.6; q.m((x, y) => { const a = Math.abs(x + .5 - 32); return y > 26 && a < W - (y < 31 ? 1.5 : .3) && y < 35.5 - Math.max(0, a - fw) ** 1.5 * .28; }, '#4c382c', (x, y) => .3 + .26 * (y - 24) / 11 + (x < 32 ? 0 : .06)); } };
 export const HATS = {
+  galea(q, o, h) { // the centurion's helmet: crest worn sideways, gold brow band, cheek guards that stay clear of the eyes
+    const M = '#aab2b8', C = '#f2e8d0', R = '#7a1f34', W = h.fw + 2.6, u = x => x + .5 - 32, Y0 = 17.5;
+    const fan = (x, y) => { const X = u(x), Y = Y0 - y - .5, t = Math.atan2(Y, X), r = Math.hypot(X / 22.5, Y / 17.5); return { t, r }; };
+    q.m((x, y) => { const { t, r } = fan(x, y); return y < 22 && r > .6 && r < .93 + .07 * Math.sin(t * 25) + (h.hash(x, y) - .5) * .05; }, C, (x, y) => { const { t, r } = fan(x, y); return .84 - .14 * u(x) / 22 - (Math.sin(t * 25) < -.72 ? .24 : 0) - (r < .68 ? .2 : 0) + (h.hash(x, y) - .5) * .12; });
+    q.m((x, y) => { const { t, r } = fan(x, y), e = Math.min(Math.abs(t - Math.PI / 2), 9), side = t < .36 || t > 2.78; return y < 22 && (side || e < .27 + .05 * Math.sin(r * 20)) && r > .6 && r < .95 + .07 * Math.sin(t * 25); }, R, (x, y) => { const { t, r } = fan(x, y); return .7 - .16 * u(x) / 22 - (Math.sin(t * 25) < -.6 ? .26 : 0) + (h.hash(x, y) - .5) * .16 - (r < .68 ? .14 : 0); });
+    q.m((x, y) => { const { r } = fan(x, y); return y < 19 && r > .5 && r < .63; }, G, (x, y) => .74 - .24 * u(x) / 14 - (fan(x, y).r > .59 ? .26 : 0) + ((x + y) % 4 === 0 ? .1 : 0));
+    q.r(31, 7, 2, 5, h.S(G, .6));
+    q.m((x, y) => y < 25 && (Math.abs(u(x)) / W) ** 2.2 + (Math.max(0, 25 - y) / 14.5) ** 2.2 < 1, M, (x, y) => { const X = u(x) / W; return .74 - .28 * X - .12 * X * X + ((X + .42) ** 2 * 2 + ((y - 16) / 9) ** 2 < .16 ? .24 : 0) - (y > 21 ? .08 : 0); });
+    q.m((x, y) => { const b = 22 + (u(x) / W) ** 2 * 2.2; return Math.abs(u(x)) < W + .8 && y >= b && y < b + 3.4; }, G, (x, y) => { const b = 22 + (u(x) / W) ** 2 * 2.2; return (y < b + 1.1 ? .94 : y < b + 2.2 ? .68 : .36) - .2 * u(x) / W; });
+    for (const x of [-9, -3, 3, 9]) q.p(32 + x, Math.round(23 + (x / W) ** 2 * 2.2), h.S('#8a5a20', .5));
+    for (const a of [-1, 1]) { const E = h.fw + 2.1, inn = y => y < 29 ? h.fw - 2.6 : y < 39 ? h.fw - 1.2 : h.fw - 1.2 - Math.min(4.8, (y - 38) * 1.4) + Math.max(0, y - 47) * .9, out = y => E - Math.max(0, y - 41) * .42, On = (x, y) => { const d = u(x) * a; return y >= 25 && y < 52 && d > inn(y) && d < out(y); };
+      q.m(On, G, (x, y) => (a < 0 ? .84 : .56) - (!On(x - a, y) && y > 29 || !On(x, y + 1) ? .3 : 0) - (y > 41 && y < 48 && Math.abs((u(x) * a - h.fw + 4.4) - (y - 41) * .5) < .6 ? .22 : 0)); q.r(Math.round(32 + a * (h.fw + .4)) - 1, 28, 2, 2, h.S('#8a5a20', .56)); q.r(Math.round(32 + a * (h.fw - 1)) - 1, 46, 2, 2, h.S('#fff0b0', a < 0 ? .9 : .66)); } },
   powdered(q, o, h) { const k = '#dcd8ce', u = x => x + .5 - 32, W = h.fw + 2.4, out = y => y < 32 ? W * Math.sqrt(Math.max(0, 1 - ((32 - y) / 19.5) ** 2)) : W; // white hair brushed back, a roll over each ear, tied behind
     q.m((x, y) => { const d = Math.abs(u(x)); return y < 44 && d < out(y) && (y < 22 + (d < 3 ? (3 - d) * .5 : 0) + Math.sin(d * 1.1) * .5 || d > h.fw - 1.2 - Math.max(0, 33 - y) * .32); }, k, (x, y) => .74 - .22 * u(x) / W - (Math.abs(Math.sin(u(x) * .42 + (u(x) < 0 ? -1 : 1) * (24 - y) * .16)) < .22 ? .2 : 0) - (y > 34 ? .06 : 0));
     for (const a of [-1, 1]) for (const y of [36, 41]) { const X = 32 + a * (h.fw + 2.2); q.ell(X, y + .5, 3.6, 2.8, k, (x, Y) => (a < 0 ? .82 : .58) - (Y > y + 1 ? .22 : 0)); q.r(Math.round(X) - 1, y, 2, 1, h.S(k, a < 0 ? .46 : .32)); }
@@ -342,6 +362,6 @@ export const MARK = {
 };
 // Some hats were drawn too high on the head. This pulls one down without redrawing it.
 const lower = (id, n) => { const f = HATS[id]; HATS[id] = (q, o, h) => { const s = { p: (x, y, c) => q.p(x, y + n, c), r: (x, y, w, t, c) => q.r(x, y + n, w, t, c), m: (g, c, l) => q.m((x, y) => g(x, y - n), c, l && ((x, y) => l(x, y - n))), poly: (P, c, l) => q.poly(P.map(([x, y]) => [x, y + n]), c, l && ((x, y) => l(x, y - n))), ell: (x, y, a, b, c, l) => q.ell(x, y + n, a, b, c, l && ((X, Y) => l(X, Y - n))) }; f(s, o, h); }; };
-lower('redcap', 3); lower('pot', 3); lower('kepi', 2); lower('steel', 3); lower('snapbrim', 2); lower('deerstalker', 2); lower('feathered', 5); lower('bicorne', 4); lower('stovepipe', 5);
+lower('redcap', 3); lower('pot', 3); lower('kepi', 2); lower('steel', 3); lower('snapbrim', 2); lower('deerstalker', 2); lower('feathered', 5); lower('bicorne', 4); lower('stovepipe', 5); lower('galea', 3);
 // Hats with a closed top: hair is tucked underneath instead of showing above them.
-export const CLOSED = ['snapbrim', 'deerstalker', 'steel', 'kepi', 'pot', 'crushed', 'spike', 'redcap', 'boater', 'hugecap', 'peaked', 'top', 'fedora', 'flat', 'stovepipe', 'bicorne', 'tricorne', 'feathered', 'tassel', 'tallcap', 'dunce', 'fur', 'bowler', 'helmet', 'patrol', 'sunhat', 'nightcap', 'paper', 'lid', 'straw', 'plume'];
+export const CLOSED = ['snapbrim', 'deerstalker', 'steel', 'kepi', 'pot', 'crushed', 'spike', 'redcap', 'boater', 'hugecap', 'peaked', 'top', 'fedora', 'flat', 'stovepipe', 'bicorne', 'tricorne', 'feathered', 'tassel', 'tallcap', 'dunce', 'fur', 'bowler', 'helmet', 'patrol', 'sunhat', 'nightcap', 'paper', 'lid', 'straw', 'plume', 'galea'];
