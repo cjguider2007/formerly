@@ -1,6 +1,6 @@
 // Portraits: 64 by 80 pixels, built in layers, in the same style as Basis Points. No canvas needed to work one out,
 // so tests can check them. png() turns one into an image for the page and remembers it.
-import { BASE, ADD, OVER, HATS } from './wardrobe.js';
+import { BASE, ADD, OVER, HATS, WEAR, MARK } from './wardrobe.js';
 const HX={}; const C=h=>HX[h]||(HX[h]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
@@ -111,7 +111,8 @@ export function portrait(s){ const q=new Pic(s.bg||'#4a5a52'), skin=SK[s.skin], 
   if(B==='long') fh((x,y)=>(fullB(x,y)&&y<chin)||(y>=chin-6&&y<76&&D2(x)<11-(y-chin)*.36+Math.sin(y*.9)*.7&&y>50.6),.48);
   if(B==='forked') fh((x,y)=>(fullB(x,y)&&y<chin+1)||(y>=chin-3&&y<chin+13-Math.abs(D2(x)-5.4)*2.7&&D2(x)>.9));
   if(B==='friendly') fh((x,y)=>(inHead(x,y,1.6)&&D2(x)>chopIn(y)&&y>34&&y<52)||(y>=45&&y<=48.4&&D2(x)<fw-1));
-  if(s.glasses){ const g=s.glasses==='dark'?'#1a1a20':'#b8913e'; for(const a of [-1,1]){ const X=cx+a*5.8; for(let y=33;y<43;y++) for(let x=20;x<46;x++){ const d=Math.hypot(x+.5-X,(y+.5-38)); if(s.glasses==='dark'?d<4.7:(d<4.8&&d>3.7)) q.p(x,y,s.glasses==='dark'&&x-X<-.5&&y<37?'#5a5a6a':g); } } q.r(31,37,3,1,g); q.r(19,37,3,1,g); q.r(43,37,3,1,g); }
+  const fh2={S:shade,skin,hex:skin,mixHex,fw}; MARK[s.mark]?.(q,fh2); WEAR[s.wear]?.(q,fh2);
+  if(s.glasses&&!s.wear){ const g=s.glasses==='dark'?'#1a1a20':'#b8913e'; for(const a of [-1,1]){ const X=cx+a*5.8; for(let y=33;y<43;y++) for(let x=20;x<46;x++){ const d=Math.hypot(x+.5-X,(y+.5-38)); if(s.glasses==='dark'?d<4.7:(d<4.8&&d>3.7)) q.p(x,y,s.glasses==='dark'&&x-X<-.5&&y<37?'#5a5a6a':g); } } q.r(31,37,3,1,g); q.r(19,37,3,1,g); q.r(43,37,3,1,g); }
   if(HATS[o.hat]) HATS[o.hat](q,o,extra); else hat(q,o,cx,fw); for(const k of o.over||[]) OVER[k](q,o,extra); return q; }
 function clothes(q,o,body,bw,lit,cx,skin,fw){ if(o.t==='prison'){ q.m(body(59,bw),'#d8d0b8',lit); q.m((x,y)=>body(59,bw)(x,y)&&Math.floor((y-59+Math.abs(x-32)*.25)/4)%2===0,'#4a4a50',lit); q.r(22,70,9,5,'#efe9da'); q.r(23,72,7,1,'#2a2024'); return {S:shade,mixHex,hash,skin,fw}; } const V2=(col,w=7,d=80)=>q.m((x,y)=>y>=60&&y<d&&Math.abs(x+.5-cx)<w-(y-60)*w/22,col,(x,y)=>.72-.1*(x-cx)/7); const tie=(col)=>{ q.r(30,62,5,3,shade(col,.5)); q.m((x,y)=>y>=65&&y<80&&Math.abs(x+.5-32.5)<1.6+(y-65)*.12,col,(x)=>x<32?.66:.46); };
   const lap=(col)=>{ for(const a of [-1,1]) q.poly([[cx+a*7,58],[cx+a*14,63],[cx+a*11,68],[cx+a*13,70],[cx+a*1,80],[cx+a*3,74]],col,()=>a<0?.72:.42); }; const collar=()=>{ for(const a of [-1,1]) q.poly([[cx+a*6.5,57],[cx+a*9,61],[cx+a*4,66],[cx+a*1,62]],'#ece5d2',()=>a<0?.76:.56); };

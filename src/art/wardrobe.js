@@ -179,3 +179,31 @@ export const HATS = {
   paper(q, o, h) { q.poly([[17, 22], [21, 9], [43, 8], [47, 22]], '#e8dfc4', (x, y) => .78 - .3 * (x - 32) / 16); for (const [x, y, n] of [[23, 12, 12], [38, 12, 4], [22, 15, 7], [31, 15, 12], [21, 18, 22]]) q.r(x, y, n, 1, h.S(INK, .6)); q.r(17, 21, 31, 2, h.S('#e8dfc4', .5)); },
   lid(q, o, h) { const k = '#8a9298'; q.m((x, y) => ((x + .5 - 32) / 22) ** 2 + ((y - 20) / 9.5) ** 2 < 1 && y < 20, k, (x, y) => h.hl(x, y) + (Math.floor(Math.hypot(x - 32, (y - 20) * 2) / 3) % 2 ? .1 : -.06)); q.m((x, y) => y >= 19 && y < 22 && Math.abs(x + .5 - 32) < 23.5, k, (x, y) => (y === 19 ? .9 : .42) - .24 * (x - 32) / 23); for (let i = 0; i < 10; i++) q.r(27 + i, 11 - Math.round(Math.sin(i / 9 * 3.14) * 5), 2, 2, h.S(k, .6)); },
 };
+// Earned face items. One thing to wear on the eyes and one mark at a time; both go with any hair, beard or outfit.
+export const EYEWEAR = [
+  F('monocle', 'Monocle', 'Hide five coins in your secret fund'), F('patch', 'Eyepatch', 'Fail a coup, then win the top job anyway'),
+  F('pince', 'Pince-nez', 'Serve in all four ministries, over any number of games'), F('half', 'Half-moon glasses', 'Get six of your own bills passed in one game'),
+  F('tinted', 'Tinted glasses', 'Tap three phones in one game without being caught'), F('cracked', 'Cracked glasses', 'Give in to blackmail twice in one game')];
+export const MARKS = [
+  F('scar', 'Dueling scar', 'Break a truce and still win'), F('tooth', 'Gold tooth', 'Steal three times in one game and never get caught'),
+  F('plaster', 'Bandaged nose', 'Get caught in two scandals in one game'), F('shiner', 'Black eye', 'Lose the top job and finish last'),
+  F('pipe', 'Pipe', 'Help solve five crises in one game'), F('earring', 'Gold earring', 'Walk out of your party, then take the top job')];
+export const BEARDS = [
+  F('walrus', 'Walrus', 'Hold the same job for eight years'), F('toothbrush', 'Toothbrush', 'Get thrown out of power'), F('imperial', 'Imperial', 'Reign as monarch for eight years'),
+  F('forked', 'Forked', 'Break three promises in one game'), F('long', 'Long beard', 'Spend three years in prison')];
+export const WEAR = { // h: { S, skin, mixHex, fw }
+  monocle(q, h) { q.m((x, y) => { const d = Math.hypot(x + .5 - 38.2, y + .5 - 38.4); return d < 5.9 && d > 4.5; }, G, (x, y) => .78 - .3 * (x - 38) / 6 - .1 * (y - 38) / 6); q.p(35, 35, '#ffffff'); q.p(36, 34, '#ffffff'); for (let i = 0; i < 17; i++) q.p(43 + Math.round(Math.sin(i / 16 * 3.14) * 3), 41 + i, h.S(G, i % 2 ? .8 : .45)); },
+  patch(q, h) { line(q, 18, 29, 34, 34, 1, '#1a1618'); line(q, 41, 33, 46, 30, 1, '#1a1618'); q.m((x, y) => y >= 33 && y < 43 && Math.abs(x + .5 - 38) < 6 - Math.max(0, y - 37) * .85, '#2a2428', (x, y) => .64 - .3 * (x - 38) / 6 + (y === 33 ? .2 : 0)); },
+  pince(q, h) { for (const a of [-1, 1]) q.m((x, y) => { const X = 32 + a * 5.8, d = Math.hypot((x + .5 - X) / 1.15, y + .5 - 38.6); return d < 4.3 && d > 3.2; }, '#c8ccd0', x => .8 - .25 * (x - 32) / 12); q.r(30, 36, 5, 1, h.S('#c8ccd0', .8)); q.r(30, 37, 1, 2, h.S('#c8ccd0', .5)); q.r(34, 37, 1, 2, h.S('#c8ccd0', .4)); for (let i = 0; i < 13; i++) q.p(43 + Math.round(i * .25), 41 + i, h.S('#1c1a1c', .4)); },
+  half(q, h) { for (const a of [-1, 1]) q.m((x, y) => { const X = 32 + a * 5.8, d = Math.hypot(x + .5 - X, (y - 40) * 1.15); return y >= 40 && d < 5.2 && (d > 4 || y === 40); }, G, x => .8 - .25 * (x - 32) / 12); q.r(31, 41, 3, 1, h.S(G, .7)); q.r(19, 40, 3, 1, h.S(G, .7)); q.r(43, 40, 3, 1, h.S(G, .5)); },
+  tinted(q, h) { for (const a of [-1, 1]) { const X = 32 + a * 5.8; for (let y = 33; y < 44; y++) for (let x = 20; x < 45; x++) { const d = Math.hypot(x + .5 - X, y + .5 - 38), i = y * 64 + x; if (d < 4.2) { const c = q.d[i]; q.d[i] = [c[0] * .42 + 30, c[1] * .5 + 62, c[2] * .5 + 78]; } else if (d < 5.2) q.p(x, y, h.S('#5a5e66', .7)); } q.p(Math.round(X) - 3, 35, '#dff2f4'); } q.r(31, 37, 3, 1, h.S('#5a5e66', .8)); q.r(19, 37, 3, 1, h.S('#5a5e66', .8)); q.r(43, 37, 3, 1, h.S('#5a5e66', .5)); },
+  cracked(q, h) { const k = '#a8acb0'; for (const a of [-1, 1]) q.m((x, y) => { const d = Math.hypot(x + .5 - 32 - a * 5.8, y + .5 - 38 - (a > 0 ? 1 : 0)); return d < 5.4 && d > 4.3; }, k, x => .72 - .22 * (x - 32) / 12); q.r(30, 36, 5, 3, h.S(LINEN, .74)); q.p(32, 37, h.S(LINEN, .45)); q.r(19, 37, 3, 1, h.S(k, .7)); q.r(43, 38, 3, 1, h.S(k, .5)); for (const [x, y] of [[41, 35], [40, 36], [41, 40], [40, 41], [39, 42], [38, 41], [37, 42], [36, 41], [42, 39]]) q.p(x, y, '#f4f8fa'); },
+};
+export const MARK = {
+  scar(q, h) { for (let i = 0; i < 12; i++) { const x = 42 - Math.round(i * .4), y = 41 + i; q.p(x, y, h.mixHex(h.hex, '#a8423c', .6)); q.p(x + 1, y, h.S(h.skin, .84)); if (i % 4 === 1) { q.p(x - 1, y, h.mixHex(h.hex, '#a8423c', .4)); q.p(x + 2, y - 1, h.mixHex(h.hex, '#a8423c', .4)); } } },
+  tooth(q, h) { q.r(27, 48, 11, 1, h.S('#7a3230', .5)); q.r(28, 49, 9, 2, '#f2ecdc'); q.r(29, 51, 7, 1, h.S('#7a3230', .5)); q.p(27, 47, h.S('#7a3230', .5)); q.p(37, 47, h.S('#7a3230', .5)); for (const x of [30, 32, 36]) q.r(x, 49, 1, 2, '#c8bfa8'); q.r(33, 49, 3, 2, h.S(G, .8)); q.p(33, 49, '#fff6c8'); },
+  plaster(q, h) { q.m((x, y) => y > 38 && y < 44 && Math.abs(x + .5 - 32) < 6 - (y === 39 || y === 43 ? 1 : 0), '#f0e6cc', x => .78 - .3 * (x - 32) / 7); q.r(30, 40, 5, 3, h.S('#d8c8a0', .62)); q.p(31, 41, '#a8423c'); q.p(33, 42, '#a8423c'); },
+  shiner(q, h) { for (let y = 34; y < 44; y++) for (let x = 32; x < 45; x++) { const d = Math.hypot((x + .5 - 38) / 6.4, (y + .5 - 38.6) / 5), i = y * 64 + x, eye = y > 34 && y < 39 && x > 34 && x < 42; if (d < 1 && !eye && (d < .8 || (x + y) % 2)) { const c = q.d[i]; q.d[i] = [c[0] * .5 + 38, c[1] * .4 + 18, c[2] * .55 + 48]; } } },
+  pipe(q, h) { line(q, 36, 49, 45, 54, 2, h.S('#2a1a14', .6)); q.m((x, y) => y > 48 && y < 58 && Math.abs(x + .5 - 48) < 4 - Math.max(0, y - 55), '#7a4426', (x, y) => .76 - .36 * (x - 48) / 4); q.r(44, 48, 8, 1, h.S('#2a1a14', .4)); q.r(46, 48, 4, 1, h.S('#e8862e', .8)); for (const [x, y, w] of [[48, 45, 2], [50, 42, 3], [48, 38, 3], [51, 34, 4], [53, 30, 3]]) q.r(x, y, w, 2, h.S('#c9c4b8', .7)); },
+  earring(q, h) { const X = Math.round(32 - h.fw - .5); q.m((x, y) => { const d = Math.hypot(x + .5 - X, y + .5 - 45); return d < 3.4 && d > 1.7; }, G, (x, y) => .9 - .1 * (y - 42)); q.p(X - 2, 43, h.S('#fff4c0', .95)); },
+};
