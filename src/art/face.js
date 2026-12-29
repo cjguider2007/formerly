@@ -152,7 +152,7 @@ export const EYE = [['#3a2c28', 'Brown'], ['#7a5a34', 'Hazel'], ['#3a6a4a', 'Gre
 export const START = { masculine: { face: 'square', hair: 'side', hc: 'brown', beard: null, brow: 'flat', nose: null, mouth: 'flat', lash: 0, lip: null }, feminine: { face: 'oval', hair: 'waves', hc: 'brown', beard: null, brow: 'thin', nose: 'small', mouth: 'smile', lash: 1, lip: '#a8323a' }, between: { face: 'heart', hair: 'pixie', hc: 'black', beard: null, brow: 'flat', nose: 'small', mouth: 'smirk', lash: 0, lip: null } };
 export const PLAIN = { skin: 1, eye: '#3a2c28', glasses: null, scar: 0, call: 'monarch', wear: null, mark: null, fits: {}, ...START.between };
 // Which wardrobe a player dresses from: the job, and for leaders and the opposition, the kind of government.
-export const closet = (job, gov) => gov === 'junta' && job && job !== 'leader' ? 'war' : job === 'leader' ? { monarchy: 'monarch', oneparty: 'chairman', dictatorship: 'dictator', junta: 'junta', theocracy: 'cleric' }[gov] || 'president' : job === 'opposition' ? (gov === 'dictatorship' ? 'underground' : 'opposition') : WARDROBE[job] ? job : null;
+export const closet = (job, gov) => gov === 'junta' && job && job !== 'leader' ? 'war' : job === 'leader' ? { monarchy: 'monarch', oneparty: 'chairman', dictatorship: 'dictator', junta: 'junta', theocracy: 'cleric', council: 'chair' }[gov] || 'president' : job === 'opposition' ? (gov === 'dictatorship' ? 'underground' : 'opposition') : WARDROBE[job] ? job : null;
 const keys = { face: FACES, hair: HAIR, hc: HAIR_COLOR, beard: BEARD, brow: BROW, nose: NOSE, mouth: MOUTH, eye: EYE, lip: LIP, glasses: GLASSES };
 export function tidyFace(f) { // anything odd that arrives from another browser becomes a plain default
   const o = { ...PLAIN }; if (!f || typeof f !== 'object') return o;
@@ -173,7 +173,7 @@ export const CAST = {
 // The one free outfit for each job.
 export function outfit(job, gov, prison) {
   if (prison) return prison === 'exile' ? EXTRA.find(x => x.id === 'exile').o : { t: 'prison' };
-  if (job === 'leader') return { republic: { t: 'suit', c: '#33343e', tie: '#8f2b27', pin: 1 }, monarchy: { t: 'suit', c: '#4a2434', tie: '#d9ae44', hat: 'crown' }, oneparty: { t: 'tunic', c: '#7a7a6e' }, dictatorship: { t: 'tunic', c: '#b5ad92', hc: '#a39b80', strap: 1, hat: 'peaked' }, junta: { t: 'dress', c: '#4a5668', tab: '#d9ae44', medals: 1, hat: 'peaked', hc: '#4a5668' }, theocracy: { t: 'cassock', c: '#4c4238', add: ['sun'] } }[gov] || { t: 'suit' };
+  if (job === 'leader') return { republic: { t: 'suit', c: '#33343e', tie: '#8f2b27', pin: 1 }, monarchy: { t: 'suit', c: '#4a2434', tie: '#d9ae44', hat: 'crown' }, oneparty: { t: 'tunic', c: '#7a7a6e' }, dictatorship: { t: 'tunic', c: '#b5ad92', hc: '#a39b80', strap: 1, hat: 'peaked' }, junta: { t: 'dress', c: '#4a5668', tab: '#d9ae44', medals: 1, hat: 'peaked', hc: '#4a5668' }, theocracy: { t: 'cassock', c: '#4c4238', add: ['sun'] }, council: { t: 'cardi', c: '#6f7a4a', over: ['gavel'] } }[gov] || { t: 'suit' };
   if (gov === 'junta' && job) return { t: 'field', c: '#97887a' }; // everyone is in uniform
   if (job === 'opposition') return gov === 'dictatorship' ? { t: 'cardi', c: '#4a4a3e', scarf: '#5a6a7a', hat: 'flat' } : { t: 'cardi', c: '#7a6a48' };
   return { treasury: { t: 'suit', c: '#6e7076', tie: '#3f5a44' }, foreign: { t: 'overcoat', c: '#6a5a44', tie: '#3f6a94' }, war: { t: 'field', c: '#97887a' }, interior: { t: 'overcoat', c: '#33343a' } }[job] || { t: 'suit', c: '#5a4a3a', tie: '#3f6a94' };

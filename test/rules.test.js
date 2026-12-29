@@ -11,7 +11,7 @@ test('numbers stay sane in 300 whole games', () => {
     while (!s.over) { step(s, b); assert.ok(++n < 200);
       assert.equal(s.players.reduce((a, p) => a + p.seats, 0) + s.independents, 100);
       assert.equal(s.players.filter(p => p.job === 'leader').length, 1);
-      if (s.phase === 'orders') { const free = s.players.filter(p => p.jailedUntil <= s.year); assert.ok(s.players.some(p => p.job === 'opposition'), 'someone opposes'); assert.ok(free.length > 0); }
+      if (s.phase === 'orders') { const free = s.players.filter(p => p.jailedUntil <= s.year); assert.ok(s.council || s.players.some(p => p.job === 'opposition'), 'someone opposes'); assert.ok(free.length > 0); }
       for (const p of s.players) { assert.ok(p.trust >= 0 && p.trust <= 100 && p.fund >= 0 && Number.isFinite(p.legacy)); assert.ok(Math.abs(p.e) <= 1 && Math.abs(p.p) <= 1); assert.equal(s.parties.filter(q => q.members.includes(p.id)).length, 1); }
       for (const v of Object.values(s.eco)) assert.ok(Number.isFinite(v)); for (const v of Object.values(s.laws)) assert.ok(v >= 0 && v <= 4); } }
 });

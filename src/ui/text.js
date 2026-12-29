@@ -2,18 +2,19 @@
 import { COUNTRIES, REGIONS, FOES, PROGRAMS, LAWS } from '../rules/data.js';
 export const JOB = { leader: 'President', treasury: 'Treasury', foreign: 'Foreign Affairs', war: 'War', interior: 'Interior', opposition: 'Opposition' };
 export const BLOC = { workers: 'Workers', landowners: 'Landowners', business: 'Business', army: 'The army', church: 'The church', city: 'City middle class' };
-export const jobName = (j, g) => j === 'leader' ? { republic: 'President', monarchy: 'Monarch', oneparty: 'Party chairman', dictatorship: 'Dictator', junta: 'Junta leader', theocracy: 'Religious ruler' }[g] || 'Leader' : j === 'opposition' ? { republic: 'Opposition', monarchy: 'Out of office', oneparty: 'Sidelined wing', dictatorship: 'Banned opposition', junta: 'Out of the cabinet', theocracy: 'Out of office' }[g] || 'Opposition' : JOB[j];
-export const GOV = { republic: 'Republic', monarchy: 'Monarchy', oneparty: 'One-party state', dictatorship: 'Dictatorship', junta: 'Junta', theocracy: 'Religious rule' };
+export const jobName = (j, g) => j === 'leader' ? { republic: 'President', monarchy: 'Monarch', oneparty: 'Party chairman', dictatorship: 'Dictator', junta: 'Junta leader', theocracy: 'Religious ruler', council: 'Council chair' }[g] || 'Leader' : j === 'opposition' ? { republic: 'Opposition', monarchy: 'Out of office', oneparty: 'Sidelined wing', dictatorship: 'Banned opposition', junta: 'Out of the cabinet', theocracy: 'Out of office', council: 'Council member' }[g] || 'Opposition' : JOB[j];
+export const GOV = { republic: 'Republic', monarchy: 'Monarchy', oneparty: 'One-party state', dictatorship: 'Dictatorship', junta: 'Junta', theocracy: 'Religious rule', council: 'Council republic' };
 export const HOW = {
   republic: 'Congress votes on everything. The president breaks ties, can veto, and can\'t serve two terms in a row.',
   monarchy: 'The crown decides which bills become law. The council can delay a decree by one year. Favor gets you influence, and maybe the throne.',
   oneparty: 'Everyone is a wing of one party. The party congress votes, and party regulars follow the chairman. The wings can throw the chairman out.',
   dictatorship: 'The dictator rules by decree. Everyone else answers at the yearly address. The dictator has to keep three backers happy.',
   junta: 'The army runs the country, and votes are counted in troops. Whoever has more troops than the leader can demand the job. The leader steps down, or it is civil war. Elections are promised for a certain year.',
+  council: 'One player, one vote. The chair moves to the next person every year, votes last, and breaks ties. The council votes on who gets each ministry. Failed votes fill the gridlock meter, and when it\'s full, the public decides between the council and one strong leader.',
   theocracy: 'The church approves the leader. Everyone speaks for or against a bill, the leader decides, and seven elders bless it or refuse. Lose the church\'s favor and you get one year to win it back. After that, the job goes to whoever the church likes most.',
 };
 export const ARTICLE = {
-  rule: ['Who leads', { elected: 'An elected president', crown: 'A crowned monarch', party: 'The chairman of the only party', strongman: 'Whoever holds the army', officers: 'A council of officers', faith: 'Whoever the church approves' }],
+  rule: ['Who leads', { elected: 'An elected president', crown: 'A crowned monarch', party: 'The chairman of the only party', strongman: 'Whoever holds the army', officers: 'A council of officers', faith: 'Whoever the church approves', council: 'Everyone, taking turns' }],
   term: ['President\'s term', { 4: '4 years', 6: '6 years' }],
   apportion: ['Seats in congress', { population: 'By population', equal: 'Equal per region' }],
   army: ['The army answers to', { leader: 'The president', minister: 'The War minister', regions: 'The regions' }],
@@ -87,7 +88,7 @@ export function target(s, m) { // the "who or where" of a move, in words
   if (m.evidence != null) { const e = s.evidence.find(x => x.id === m.evidence); return e ? `${n(e.about)}: ${ACT[e.act]}` : 'A story'; }
   return '';
 }
-export const ACT = { steal: 'stealing public money', plot: 'plotting a coup', bribe: 'bribing congress', smear: 'planting false stories', sabotage: 'sabotaging a crisis', treason: 'helping the enemy', blackmail: 'blackmail', scheme: 'planning an assassination', hit: 'an assassination attempt', miracle: 'faking a miracle' };
+export const ACT = { steal: 'stealing public money', plot: 'plotting a coup', bribe: 'dealing in votes', smear: 'planting false stories', sabotage: 'sabotaging a crisis', treason: 'helping the enemy', blackmail: 'blackmail', scheme: 'planning an assassination', hit: 'an assassination attempt', miracle: 'faking a miracle', bloc: 'voting in a secret bloc' };
 export const DUTY = {
   leader: ['National Program', 'Pick the big project the government works on. Three steps to finish.'],
   treasury: ['The budget', 'Set taxes, borrow if you must, and move up to three coins.'],

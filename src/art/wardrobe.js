@@ -51,7 +51,7 @@ export const WARDROBE = {
     F('pajamas', 'High collar and a black silk bow', 'Settle a crisis with your tie-break', { t: 'bowtied' }),
     F('armor', 'White collar and half a suit of armor', 'Refuse to give up the chair, and get away with it', { t: 'halfarmor' }),
     F('tammany', 'Brown suit, gray bowler and a loose bill', 'Run a secret bloc for three years without being exposed', { t: 'bigvest', hat: 'graybowler' }),
-    F('zipjacket', 'Tan zip jacket and a dark tie', 'Win every vote in your year as chair', { t: 'zipjacket' }),
+    F('zipjacket', 'Tan zip jacket and a dark tie', 'Win every vote in a year as chair, five or more', { t: 'zipjacket' }),
     F('builder', 'Very tall hat and a silk scarf', 'Finish a National Program that three chairs worked on', { t: 'engineer', hat: 'chimney' })],
   treasury: [
     F('gray', 'Gray suit', '', { t: 'suit', c: '#6e7076', tie: '#3f5a44' }),
@@ -92,7 +92,7 @@ export const WARDROBE = {
     F('trash', 'Trash-can disguise', 'Be taken away while hiding', { t: 'can', hat: 'lid' })],
 };
 // How hard each one is to earn. A guess until achievements are measured in test games.
-const HARD = { easy: 'ink frill stovepipe ermine grinning bath buttons torn barrel kick flag pot plant egg trash', medium: 'pajamas armor tammany photo healer showman centurion toomany turncoat bandage vest sunking tudor hugecap tassel bicorne roman vestments cravat cash redcape paper buffblue crushed gman deerstalker march printer disguise', rare: 'zipjacket builder reformer slouch collar furhat signs tricorne garden medals train parade redlining spike steel chalk rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
+const HARD = { easy: 'frill stovepipe ermine grinning bath buttons torn barrel kick flag pot plant egg trash', medium: 'pajamas builder tammany photo healer showman centurion toomany turncoat bandage vest sunking tudor hugecap tassel bicorne roman vestments cravat cash redcape paper buffblue crushed gman deerstalker march printer disguise', rare: 'ink armor zipjacket reformer slouch collar furhat signs tricorne garden medals train parade redlining spike steel chalk rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
 for (const j in WARDROBE) { for (const w of WARDROBE[j]) w.level = !w.how ? 'free' : Object.keys(HARD).find(k => HARD[k].split(' ').includes(w.id)); WARDROBE[j].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level)); }
 export const EXTRA = [F('prison', 'Prisoner', 'Automatic in prison', { t: 'prison' }), F('exile', 'Exile', 'Automatic in exile', { t: 'overcoat', c: '#5a5048', tie: '#4a4a50', over: ['tag', 'suitcase'] }, 1)];
 

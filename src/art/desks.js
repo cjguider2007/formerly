@@ -180,6 +180,16 @@ function priest(cv, d) {
       sp.push(people(d, 156 + O, 4, '#d9ae44'), wallMap(d, 354 + O, 3, 112, 46)); },
     (F, Tl) => { F(program(K(122), d.program), { id: 'duty', x: -12, y: 122 }); F(wishCard(K(134), d.wish, d.obey), { id: 'ask', rz: 3 * D, x: -132, y: 134 }); F(favorCard(K(122), d.favor ?? 50, d.warned), { id: 'you', rz: 5 * D, x: 88, y: 122 }); Tl(candle(26), { x: 56, y: 180, sc: 1 }); Tl(candle(17), { x: 72, y: 176, sc: 1 }); Tl(candle(21), { x: 146, y: 174, sc: 1 }); });
 }
+PAL.chair = { ...PAL.pres, wall: ['#5f705a', '#687960'] };
+function gridCard(k, v) { // how stuck the council is, and it opens your motion
+  const b = box(58, 62, 1.4, v >= 80 ? '#8f2b27' : '#c9a24a'), t = sheet(58, 62, '#f2ead2', k); t.rect(0, 0, 58, 9, '#7a3a24'); t.text('THE COUNCIL', 29, 2, '#f4dc92', { align: 'center' }); t.text('GRIDLOCK', 29, 14, '#26231f', { align: 'center' }); t.rect(6, 22, 46, 8, '#4a4236'); t.rect(6, 22, 46 * v / 100, 8, v >= 80 ? '#b8302a' : v >= 45 ? '#d9a03a' : '#5c8a4c'); t.text(`${v} OF 100`, 29, 34, '#26231f', { align: 'center' }); return [b, t]; }
+function motionCard(k, v, on) { const [b, t] = gridCard(k, v); t.rect(5, 46, 48, 11, on ? '#2f6b45' : '#8a7a5a'); t.text(on ? 'MOTION READY' : 'NO MOTION', 29, 48.6, '#fff4d8', { align: 'center' }); texTop(b[0], t); return [b]; }
+function turnCard(k, l) { const b = box(50, 50, 1.4, '#5a7a62'), t = sheet(50, 50, '#efe6cc', k); t.rect(0, 0, 50, 9, '#24382e'); t.text('NEXT CHAIRS', 25, 2, '#e8d8a8', { align: 'center' }); l.slice(0, 4).forEach((n, i) => t.text(`${i + 1}. ${n}`.toUpperCase().slice(0, 12), 5, 13 + i * 8.6, '#26231f')); texTop(b[0], t); return [b]; }
+const gavel = () => [T(lathe([[6, 0], [7, 1], [7, 4], [6, 5], [6, 15], [7, 16], [7, 19], [6, 20]], '#8a5630', { n: 16, capM: '#a8743e' }), { ry: 90 * D, z: 8, x: -10 }), T(lathe([[1.8, 0], [1.6, 26], [2.4, 34], [1, 36]], '#9a6236', { n: 10 }), { rx: 90 * D, z: 8, y: 4 }), T(lathe([[13, 0], [13, 3], [11, 4]], '#6a3e22', { n: 20, capM: '#7a4a2a' }), { x: 26, y: 6 })];
+function moderator(cv, d) { // whoever is in the chair this year
+  return show(cv, d, 'pres', { noDrawer: true, blot: [-88, 66, 8, 160], phoneC: ['#7a3a24', '#8f4a30'] }, (fy, O, sp) => { base(fy, PAL.chair, '#4a3020'); win(18 + O, 126 + O, fy, '#8fb4c8', '#f2dfae', '#6e7f66'); banner(136 + O, 16, fy - 14, '#7a3a24', '#d9ae44'); sp.push(people(d, 160 + O, 4, '#c9a24a'), wallMap(d, 356 + O, 3, 110, 46)); },
+    (F, Tl) => { F(program(K(122), d.program), { id: 'duty', x: -12, y: 122 }); F(motionCard(K(134), d.grid ?? 0, d.motion), { id: 'council', rz: 3 * D, x: -132, y: 134 }); F(turnCard(K(122), d.next || []), { id: 'you', rz: 5 * D, x: 88, y: 122 }); Tl(gavel(), { rz: 20 * D, x: 58, y: 176, sc: 1.1 }); Tl(mugParts('white', '', K(170)), { rz: -10 * D, x: 150, y: 172 }); });
+}
 function dictator(cv, d) {
   return show(cv, d, 'dict', { noDrawer: true, blot: [-88, 66, 8, 160], phoneC: ['#a8232b', '#c03a3a'] }, (fy, O, sp) => { base(fy, PAL.dict, '#2e2020'); for (const wx of [24, 74].map(x => x + O)) for (let y = 0; y < fy - 18; y++) for (let x = 0; x < 34; x++) { const e = Math.min(x, 33 - x); put(wx + x, y, e < 2 || x === 16 || x === 17 || y % 17 < 1 || y > fy - 21 ? C('#100c10') : mix(C('#33425a'), C('#6f829c'), Math.floor(y / 76 * 5 + BAY[(y & 3) * 4 + (x & 3)]) / 5)); } banner(116 + O, 34, fy - 12, '#24505a', '#d9ae44', 1); sp.push(people(d, 158 + O, 4, '#8a7a5a'), wallMap(d, 354 + O, 3, 112, 46)); },
     (F, Tl) => { F(program(K(122), d.program), { id: 'duty', x: -12, y: 122 }); d.backers.forEach((b, i) => F(packet(K(150 - i * 26), b, i === d.paid), { id: 'pay' + i, rz: (i - 1) * 2 * D, x: -138, y: 156 - i * 26 })); Tl(goblet(), { x: 150, y: 170 }); Tl(cigarAshtrayParts(60), { x: 88, y: 118 }); Tl(penStandParts(), { rz: -10 * D, x: 88, y: 168 }); }, { base: .84, vig: .42 });
@@ -217,6 +227,6 @@ function opposition(cv, d) {
 }
 // A bare table with a lamp somewhere above it, for every page that is only paper.
 export const table = cv => runScene(cv, { ...CAM, w: 480, ox: 240 }, { seat: 'pres', farY: -9, stains: [[-150, 60, 11], [160, 190, 10]], blot: null }, () => {}, { seat: 'pres', base: .8, win: 0, lamp: [0, 120, 230, .3], lampScr: [240, 60], vig: .5 });
-const LEAD = { republic: president, monarchy: monarch, oneparty: chairman, dictatorship: dictator, junta: general, theocracy: priest }, DESK = { interior, treasury, war, foreign, opposition };
+const LEAD = { republic: president, monarchy: monarch, oneparty: chairman, dictatorship: dictator, junta: general, theocracy: priest, council: moderator }, DESK = { interior, treasury, war, foreign, opposition };
 export const has = job => job === 'leader' || job in DESK;
 export const draw = (cv, d) => (d.job === 'leader' ? LEAD[d.gov] || president : DESK[d.job])(cv, d);
