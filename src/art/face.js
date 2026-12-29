@@ -28,7 +28,7 @@ export function portrait(s){ const q=new Pic(s.bg||'#4a5a52'), skin=SK[s.skin], 
   const faceLit=(x,y)=>{ const n=(x-cx)/fw, m=(y-my)/20; return .74-.3*Math.max(0,n)-.06*Math.abs(n)-.1*m-(n>.62?.16:0); };
   let hc=HAIRC[s.hc||'brown']; const age=s.age||0; // 0 young, 1 mid, 2 old
   const gray=(x,y)=>{ if(!age||s.hc==='white') return null; const side=Math.abs(x-cx)/14; if(s.hc==='gray') return age>1||hash(x,y)<.5?'#e6e2d6':null; const lim=age===1?(side>.72?.45:.05):(side>.6?.72:.36); return hash(x*3+1,(y>>1)+x)<lim?'#a9a49a':null; };
-  const lid=CLOSED.includes(s.outfit?.hat)?({dunce:23,boater:24,hugecap:23,stovepipe:25,straw:21,top:20}[s.outfit.hat]||17):0; const hair=(f,k=.55)=>{ for(let y=lid;y<PH;y++) for(let x=0;x<PW;x++) if(f(x,y)){ const n=(x-cx)/15, b=k+.12-.26*n+.13*Math.sin(x*1.1+y*.55)-.1*(y-20)/20; const g=gray(x,y); q.p(x,y,shade(g||hc,Math.max(.15,Math.min(.9,b+(BAY[(y&3)*4+(x&3)]-.5)*.1)))); } };
+  const lid=CLOSED.includes(s.outfit?.hat)?({spike:22,redcap:20,dunce:23,boater:24,hugecap:23,stovepipe:25,straw:21,top:20}[s.outfit.hat]||17):0; const hair=(f,k=.55)=>{ for(let y=lid;y<PH;y++) for(let x=0;x<PW;x++) if(f(x,y)){ const n=(x-cx)/15, b=k+.12-.26*n+.13*Math.sin(x*1.1+y*.55)-.1*(y-20)/20; const g=gray(x,y); q.p(x,y,shade(g||hc,Math.max(.15,Math.min(.9,b+(BAY[(y&3)*4+(x&3)]-.5)*.1)))); } };
   const st=s.outfit?.hat==='greatwig'?'bald':s.hair||'side'; // your own hair stays tucked under a wig
   if(st==='long') hair((x,y)=>y>18&&((x+.5-cx)/16)**2+((Math.min(y,33)-33)/17)**2<1&&y<66&&Math.abs(x+.5-cx)<15.5+Math.sin(y*.35)*1.2-(y>58?(y-58)*.5:0),.36);
   if(st==='bob') hair((x,y)=>y>16&&((x+.5-cx)/16.4)**2+((Math.min(y,33)-33)/18)**2<1&&y<51&&Math.abs(x+.5-cx)<16.2-(y>46?(y-46)*.9:0),.38);
