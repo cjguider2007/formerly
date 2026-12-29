@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { write } from '../src/ui/paper.js';
+const r = press => ({ year: 1925, press, leader: 'Ben', names: ['Ada', 'Ben', 'Cole'], people: 'Pomposian', gov: 'republic', eco: { growth: -1.2, jobless: 9, debt: 60 }, log: [{ kind: 'scandal', text: 'Ben is caught: stealing public money.' }, { kind: 'law', text: 'New law. Press: free.' }], votes: [{ name: 'Budget', y: 40, n: 60, pass: false }] });
+test('a free press prints the scandal and the real count', () => { const p = write(r(1)); assert.match(p.headline.join(' '), /BEN IS CAUGHT/); assert.match(p.deck, /-1\.2%/); assert.equal(p.right[0].rows[0][1], '40-60'); });
+test('a licensed paper buries it', () => { const p = write(r(2)); assert.doesNotMatch(p.headline.join(' '), /CAUGHT/); assert.match(JSON.stringify(p.left), /CAUGHT/); });
+test('a censored paper cuts it and says so', () => { const p = write(r(3)); assert.doesNotMatch(JSON.stringify(p), /CAUGHT/); assert.ok(p.left.concat(p.right).some(x => x.gone)); assert.equal(p.removed, 1); });
+test('a state paper makes things up', () => { const p = write(r(4)); assert.doesNotMatch(JSON.stringify(p), /CAUGHT|-1\.2|40-60/); assert.equal(p.who, 'Ben'); assert.match(p.right.at(-1).head[0], /SUNNY/); });
