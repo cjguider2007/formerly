@@ -169,7 +169,7 @@ export const CAST = {
 // The one free outfit for each job.
 export function outfit(job, gov, prison) {
   if (prison) return { t: 'prison' };
-  if (job === 'leader') return { republic: { t: 'suit', c: '#33343e', tie: '#8f2b27', pin: 1 }, monarchy: { t: 'suit', c: '#4a2434', tie: '#d9ae44', hat: 'crown' }, oneparty: { t: 'tunic', c: '#7a7a6e' }, dictatorship: { t: 'tunic', c: '#6a6a48', strap: 1, hat: 'peaked' } }[gov] || { t: 'suit' };
+  if (job === 'leader') return { republic: { t: 'suit', c: '#33343e', tie: '#8f2b27', pin: 1 }, monarchy: { t: 'suit', c: '#4a2434', tie: '#d9ae44', hat: 'crown' }, oneparty: { t: 'tunic', c: '#7a7a6e' }, dictatorship: { t: 'tunic', c: '#b5ad92', hc: '#a39b80', strap: 1, hat: 'peaked' } }[gov] || { t: 'suit' };
   if (job === 'opposition') return gov === 'dictatorship' ? { t: 'cardi', c: '#4a4a3e', scarf: '#5a6a7a', hat: 'flat' } : { t: 'cardi', c: '#7a6a48' };
   return { treasury: { t: 'suit', c: '#6e7076', tie: '#3f5a44' }, foreign: { t: 'overcoat', c: '#6a5a44', tie: '#3f6a94' }, war: { t: 'field', c: '#6a6a48' }, interior: { t: 'overcoat', c: '#33343a' } }[job] || { t: 'suit', c: '#5a4a3a', tie: '#3f6a94' };
 }

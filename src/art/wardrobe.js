@@ -22,7 +22,7 @@ export const WARDROBE = {
     F('medals', 'Wall of ribbons and huge eyebrows', 'Finish a National Program', { t: 'ribbons', brows: 1 }),
     F('grinning', 'Silver tie and a big smile', 'Get thrown out by your own party', { t: 'silvertie', grin: 1 })],
   dictator: [
-    F('cap', 'Peaked cap and tunic', '', { t: 'tunic', c: '#6a6a48', strap: 1, hat: 'peaked' }),
+    F('cap', 'Peaked cap and tunic', '', { t: 'tunic', c: '#b5ad92', hc: '#a39b80', strap: 1, hat: 'peaked' }),
     F('bicorne', 'Hand in the coat', 'Crush a coup', { t: 'tucked', hat: 'bicorne' }),
     F('roman', 'Red cloak and grass crown', 'Hand power back willingly', { t: 'roman', hat: 'grass' }),
     F('bath', 'Bathrobe and medals', 'Be overthrown', { t: 'bath', over: ['mug'] }),
