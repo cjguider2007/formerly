@@ -13,7 +13,7 @@ export const WARDROBE = {
     F('crown', 'Simple crown', '', { t: 'suit', c: '#4a2434', tie: '#d9ae44', hat: 'crown' }),
     F('sunking', 'Great curly wig and sun robe', 'Reign for ten years', { t: 'sunking', hat: 'greatwig' }),
     F('tricorne', 'Three-cornered hat and red collar', 'Win a civil war', { t: 'prussian', hat: 'tricorne' }, 1),
-    F('garden', 'Garden suit', 'Go five years without a strike or uprising', { t: 'suit', c: '#cbbb92', tie: '#7a9a6a', hat: 'straw', add: ['flower'], over: ['watering'] }),
+    F('garden', 'Garden suit', 'Go five years without a strike or uprising', { t: 'suit', c: '#cbbb92', tie: '#7a9a6a', hat: 'straw', add: ['flower'] }),
     F('ermine', 'Red crown and ermine cape', 'Lose the throne', { t: 'ermine', hat: 'redcrown' }),
     F('tudor', 'Feathered hat and huge shoulders', 'Inherit the crown as the named heir', { t: 'tudor', hat: 'feathered' })],
   chairman: [
@@ -166,7 +166,6 @@ export const OVER = {
   bandage(q, o, h) { const X = 32 - h.fw - 1.2, U = (x, y) => x + .5 - X - (y - 38) * .1, V = y => y + .5 - 38; q.m((x, y) => Math.abs(U(x, y)) < 3.6 && Math.abs(V(y)) < 7.5, '#f2ede0', (x, y) => .8 - .035 * U(x, y) - .015 * V(y)); q.m((x, y) => Math.abs(U(x, y)) < 3.6 && V(y) > 6 && V(y) < 7.5, '#f2ede0', () => .46); q.m((x, y) => U(x, y) > 2.6 && U(x, y) < 3.6 && Math.abs(V(y)) < 7.5, '#f2ede0', () => .4); },
   suitcase(q, o, h) { q.r(38, 66, 24, 14, h.S('#8a5a34', .62)); q.r(38, 66, 24, 1, h.S('#8a5a34', .9)); q.r(61, 66, 1, 14, h.S('#8a5a34', .3)); for (const x of [42, 56]) q.r(x, 66, 2, 14, h.S('#4a2f1c', .5)); q.r(46, 62, 8, 1, h.S('#4a2f1c', .6)); q.r(46, 62, 1, 4, h.S('#4a2f1c', .6)); q.r(53, 62, 1, 4, h.S('#4a2f1c', .6)); for (const x of [42, 56]) q.r(x, 69, 2, 2, h.S(G, .8)); q.r(47, 71, 6, 4, h.S(LINEN, .7)); q.r(48, 72, 4, 1, h.S('#3f6a94', .5)); },
   tag(q, o, h) { line(q, 20, 66, 18, 70, 1, h.S(LINEN, .7)); q.r(13, 70, 9, 6, h.S('#e0d2a4', .72)); q.r(15, 72, 5, 1, h.S(INK, .5)); q.r(15, 74, 4, 1, h.S(INK, .5)); },
-  watering(q, o, h) { const k = '#6a8f86'; q.r(44, 69, 14, 11, h.S(k, .62)); q.r(44, 69, 14, 1, h.S(k, .88)); q.r(56, 70, 2, 10, h.S(k, .4)); line(q, 44, 76, 38, 68, 2, h.S(k, .55)); q.r(35, 66, 5, 3, h.S(k, .75)); for (let i = 0; i < 10; i++) q.r(45 + i, 68 - Math.round(Math.sin(i / 9 * 3.14) * 5), 2, 2, h.S(k, .5)); },
   wrench(q, o, h) { line(q, 12, 80, 12, 64, 3, h.S('#8a9298', .66)); q.r(9, 58, 3, 7, h.S('#8a9298', .75)); q.r(15, 58, 3, 7, h.S('#8a9298', .5)); q.r(9, 63, 9, 3, h.S('#8a9298', .66)); hand(q, 13, 75, h.skin, h.S); },
   moths(q, o, h) { for (const [x, y] of [[8, 54], [53, 49], [50, 62]]) { q.poly([[x, y], [x - 4, y - 3], [x - 4, y + 2]], '#cdbf98', () => .74); q.poly([[x + 1, y], [x + 5, y - 3], [x + 5, y + 2]], '#cdbf98', () => .54); q.r(x, y - 1, 1, 4, h.S('#5a4a34', .5)); } },
   shades(q, o, h) { for (const a of [-1, 1]) { const X = 32 + a * 5.8; q.m((x, y) => Math.hypot(x + .5 - X, y + .5 - 38) < 4.7, '#1a1a20', (x, y) => x - X < -.5 && y < 37 ? .85 : .55); } q.r(31, 37, 3, 1, '#1a1a20'); q.r(19, 37, 3, 1, '#1a1a20'); q.r(43, 37, 3, 1, '#1a1a20'); },
@@ -242,3 +241,8 @@ export const MARK = {
   pipe(q, h) { line(q, 36, 49, 45, 54, 2, h.S('#2a1a14', .6)); q.m((x, y) => y > 48 && y < 58 && Math.abs(x + .5 - 48) < 4 - Math.max(0, y - 55), '#7a4426', (x, y) => .76 - .36 * (x - 48) / 4); q.r(44, 48, 8, 1, h.S('#2a1a14', .4)); q.r(46, 48, 4, 1, h.S('#e8862e', .8)); for (const [x, y, w] of [[48, 45, 2], [50, 42, 3], [48, 38, 3], [51, 34, 4], [53, 30, 3]]) q.r(x, y, w, 2, h.S('#c9c4b8', .7)); },
   earring(q, h) { const X = Math.round(32 - h.fw - .5); q.m((x, y) => { const d = Math.hypot(x + .5 - X, y + .5 - 45); return d < 3.4 && d > 1.7; }, G, (x, y) => .9 - .1 * (y - 42)); q.p(X - 2, 43, h.S('#fff4c0', .95)); },
 };
+// Some hats were drawn too high on the head. This pulls one down without redrawing it.
+const lower = (id, n) => { const f = HATS[id]; HATS[id] = (q, o, h) => { const s = { p: (x, y, c) => q.p(x, y + n, c), r: (x, y, w, t, c) => q.r(x, y + n, w, t, c), m: (g, c, l) => q.m((x, y) => g(x, y - n), c, l && ((x, y) => l(x, y - n))), poly: (P, c, l) => q.poly(P.map(([x, y]) => [x, y + n]), c, l && ((x, y) => l(x, y - n))), ell: (x, y, a, b, c, l) => q.ell(x, y + n, a, b, c, l && ((X, Y) => l(X, Y - n))) }; f(s, o, h); }; };
+lower('feathered', 5); lower('bicorne', 4); lower('stovepipe', 5);
+// Hats with a closed top: hair is tucked underneath instead of showing above them.
+export const CLOSED = ['peaked', 'top', 'fedora', 'flat', 'stovepipe', 'bicorne', 'tricorne', 'feathered', 'tassel', 'tallcap', 'redcrown', 'fur', 'bowler', 'helmet', 'hardhat', 'patrol', 'sunhat', 'nightcap', 'paper', 'lid', 'straw', 'plume'];

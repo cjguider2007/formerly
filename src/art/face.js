@@ -1,6 +1,6 @@
 // Portraits: 64 by 80 pixels, built in layers, in the same style as Basis Points. No canvas needed to work one out,
 // so tests can check them. png() turns one into an image for the page and remembers it.
-import { BASE, ADD, OVER, HATS, WEAR, MARK, grin } from './wardrobe.js';
+import { BASE, ADD, OVER, HATS, WEAR, MARK, grin, CLOSED } from './wardrobe.js';
 const HX={}; const C=h=>HX[h]||(HX[h]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
@@ -28,12 +28,12 @@ export function portrait(s){ const q=new Pic(s.bg||'#4a5a52'), skin=SK[s.skin], 
   const faceLit=(x,y)=>{ const n=(x-cx)/fw, m=(y-my)/20; return .74-.3*Math.max(0,n)-.06*Math.abs(n)-.1*m-(n>.62?.16:0); };
   let hc=HAIRC[s.hc||'brown']; const age=s.age||0; // 0 young, 1 mid, 2 old
   const gray=(x,y)=>{ if(!age||s.hc==='white') return null; const side=Math.abs(x-cx)/14; if(s.hc==='gray') return age>1||hash(x,y)<.5?'#e6e2d6':null; const lim=age===1?(side>.72?.45:.05):(side>.6?.72:.36); return hash(x*3+1,(y>>1)+x)<lim?'#a9a49a':null; };
-  const hair=(f,k=.55)=>{ for(let y=0;y<PH;y++) for(let x=0;x<PW;x++) if(f(x,y)){ const n=(x-cx)/15, b=k+.12-.26*n+.13*Math.sin(x*1.1+y*.55)-.1*(y-20)/20; const g=gray(x,y); q.p(x,y,shade(g||hc,Math.max(.15,Math.min(.9,b+(BAY[(y&3)*4+(x&3)]-.5)*.1)))); } };
+  const lid=CLOSED.includes(s.outfit?.hat)?({stovepipe:25,straw:21,top:20}[s.outfit.hat]||17):0; const hair=(f,k=.55)=>{ for(let y=lid;y<PH;y++) for(let x=0;x<PW;x++) if(f(x,y)){ const n=(x-cx)/15, b=k+.12-.26*n+.13*Math.sin(x*1.1+y*.55)-.1*(y-20)/20; const g=gray(x,y); q.p(x,y,shade(g||hc,Math.max(.15,Math.min(.9,b+(BAY[(y&3)*4+(x&3)]-.5)*.1)))); } };
   const st=s.outfit?.hat==='greatwig'?'bald':s.hair||'side'; // your own hair stays tucked under a wig
   if(st==='long') hair((x,y)=>y>18&&((x+.5-cx)/16)**2+((Math.min(y,33)-33)/17)**2<1&&y<66&&Math.abs(x+.5-cx)<15.5+Math.sin(y*.35)*1.2-(y>58?(y-58)*.5:0),.36);
   if(st==='bob') hair((x,y)=>y>16&&((x+.5-cx)/16.4)**2+((Math.min(y,33)-33)/18)**2<1&&y<51&&Math.abs(x+.5-cx)<16.2-(y>46?(y-46)*.9:0),.38);
   if(st==='afro') hair((x,y)=>((x-cx)/(20.5+Math.sin(Math.atan2(y-28,x-cx)*11)*.9))**2+((y-28)/19)**2<1,.45);
-  if(st==='bun') { q.ell(32,12,7.5,6.5,hc); hair((x,y)=>((x+.5-32)/7.5)**2+((y-12)/6.5)**2<1,.5); }
+  if(st==='bun') { if(!lid) q.ell(32,12,7.5,6.5,hc); hair((x,y)=>((x+.5-32)/7.5)**2+((y-12)/6.5)**2<1,.5); }
   const rope=(X,y0,y1,w)=>(x,y)=>y>=y0&&y<y1&&Math.abs(x+.5-X)<w+Math.sin(y*1.05)*.9-(y>y1-4?(y-y1+4)*.5:0);
   if(st==='ponytail') hair((x,y)=>{ const c=45+Math.sin((y-22)*.09)*5; return y>20&&y<62&&Math.abs(x+.5-c)<4.6-(y>50?(y-50)*.35:0); },.42);
   if(st==='waves') hair((x,y)=>y>16&&y<49+Math.sin(x*.8)*1.5&&((x+.5-cx)/16.6)**2+((Math.min(y,33)-33)/18)**2<1,.4);
@@ -88,7 +88,7 @@ export function portrait(s){ const q=new Pic(s.bg||'#4a5a52'), skin=SK[s.skin], 
   if(st==='ponytail') { hair(cap(d=>22+Math.abs(d)*.26,1.6,2,35)); q.r(42,22,3,4,'#b8323a'); }
   if(st==='mane') hair((x,y)=>inHead(x,y,4+Math.sin(y*.9),6)&&(y<22+Math.abs(dx(x)-3)*.5||(Math.abs(dx(x))>fw-1.4&&y<54)));
   if(st==='swept') { // full side sweep: lifted at the front, combed across, longer over the ears
-    const flow=(f,k)=>{ for(let y=0;y<PH;y++) for(let x=0;x<PW;x++) if(f(x,y)){ const d=dx(x), v=y-d*.5+.03*(d+3)**2, b=k-.014*d+.13*Math.sin(v*1.05+hash(x>>2,2)*1.6)+(hash(x>>1,(y+(x>>1))>>2)-.5)*.13-.016*(y-16)-(y>22&&y<27&&d<6?.08:0); q.p(x,y,shade(gray(x,y)||hc,Math.max(.16,Math.min(.92,b+(BAY[(y&3)*4+(x&3)]-.5)*.1)))); } };
+    const flow=(f,k)=>{ for(let y=lid;y<PH;y++) for(let x=0;x<PW;x++) if(f(x,y)){ const d=dx(x), v=y-d*.5+.03*(d+3)**2, b=k-.014*d+.13*Math.sin(v*1.05+hash(x>>2,2)*1.6)+(hash(x>>1,(y+(x>>1))>>2)-.5)*.13-.016*(y-16)-(y>22&&y<27&&d<6?.08:0); q.p(x,y,shade(gray(x,y)||hc,Math.max(.16,Math.min(.92,b+(BAY[(y&3)*4+(x&3)]-.5)*.1)))); } };
     flow((x,y)=>{ const d=dx(x); return inHead(x,y,1.5+(d<0?hash(1,y>>1)*1.5:.3),0)&&Math.abs(d)>fw-2.6+(y>33?(y-33)*.25:0)&&y>23&&y<40-(d<0?hash(x,5)*2:0); },.5);
     flow((x,y)=>{ const d=dx(x), top=14.6+.021*(d-1)**2+(d<-4?hash(x>>1,3)*2-.6:hash(x>>1,3)*.9)+(d>7?(d-7)**2*.11:0), line=25.2+(d>-3&&d<8?(d+3)*.36:d>=8?3.96-(d-8)*.5:0)+(d<-9?3:0)+hash(x>>1,6)*1.1; return Math.abs(d)<fw+2&&y>=top&&y<line; },.66); for(const [x0,y0,n] of [[18,23,2],[17,27,2],[20,18,2]]) for(let i=0;i<n;i++) q.p(x0-i*(y0>16?1:.5),y0-i*(y0>16?.5:1),shade(hc,.72)); }
   // facial hair
