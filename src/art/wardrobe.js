@@ -87,8 +87,24 @@ export const EXTRA = [F('prison', 'Prisoner', 'Automatic in prison', { t: 'priso
 const G = '#d9ae44', LINEN = '#ece5d2', INK = '#2a2024';
 const line = (q, x0, y0, x1, y1, w, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2; for (let i = 0; i <= n; i++) q.r(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), w, w, c); };
 const hand = (q, x, y, c, S) => { q.ell(x, y, 5, 4.4, c); for (const i of [-2, 1]) q.r(Math.round(x + i), Math.round(y - 3), 1, 5, S(c, .36)); };
+const SEAL = (q, h, X, Y, c, mid) => { ['.###.', '#####', '#####', '#####', '.###.'].forEach((w, j) => [...w].forEach((ch, i) => { if (ch !== '.') q.p(X - 2 + i, Y - 2 + j, h.S(c, .92 - .06 * (i + j))); })); q.r(X - 1, Y - 1, 3, 3, h.S(mid, .6)); }; // a plain round badge
 const tweed = (h, x, y, l) => l - (x % 5 === 0 || y % 5 === 0 ? .15 : 0) - (x % 5 === 0 && y % 5 === 0 ? .12 : 0);
 export const BASE = {
+  slouchcoat(q, o, h) { // from a photo Chris sent, clothes only: tan coat, tall white collar, silver cords. No real rank marks
+    const k = '#b3937c', N = '#2c3046', W = '#f2eee4', S = '#cfd4da'; q.m(h.body(58, 30), k, (x, y) => h.lit(x, y) + .04 + (Math.sin((x < 32 ? x - y : x + y) * .42) > .93 ? -.14 : 0));
+    line(q, 32, 65, 32, 80, 1, h.S(k, .26)); for (const y of [68, 74]) { q.r(33, y, 2, 2, h.S(S, .84)); q.p(34, y + 1, h.S(S, .4)); }
+    q.m((x, y) => { const d = Math.abs(x + .5 - 32); return d < 11 && y >= 53 && y < 65 - d * .16; }, N, (x, y) => x < 32 ? .62 : .42); q.m((x, y) => { const d = Math.abs(x + .5 - 32); return d < 9.8 && d > .8 && y >= 55 && y < 63.4 - d * .16; }, W, (x, y) => (x < 32 ? .9 : .7) - (y === 57 || y === 60 ? .24 : 0));
+    for (const a of [-1, 1]) q.m((x, y) => { const d = (x + .5 - 32) * a, c = 61 + (d - 14) * .3; return d > 13 && d < 27 && Math.abs(y + .5 - c - 1) < 2.3; }, S, (x, y) => (a < 0 ? .82 : .6) - ((x + y) % 3 === 0 ? .26 : 0)); // silver shoulder cords
+    const cord = (d, L) => { for (let i = 0; i <= 40; i++) { const t = i / 40, x = 53 - t * 15, y = 64 + Math.sin(t * 3.14) * d + t * 3; q.r(Math.round(x), Math.round(y), 2, 2, h.S(S, L - (i % 6 < 2 ? .28 : 0))); } }; cord(13.4, .4); cord(12, .86); cord(7, .8); line(q, 38, 67, 38, 76, 1, h.S(S, .74)); q.r(37, 76, 3, 4, h.S(S, .9)); q.r(37, 77, 3, 1, h.S(S, .44));
+    SEAL(q, h, 20, 72, S, '#8f2f2c'); },
+  hussar(q, o, h) { // from a photo Chris sent, clothes only: green jacket, black braid, gold cords. The skull and every real medal are left out
+    const k = '#66744e', D = '#2b2c2a', B = '#cfa85a', S = '#d8dde0', b = h.body(58, 31); q.m(b, k, (x, y) => h.lit(x, y) + .02);
+    q.m((x, y) => { const d = Math.abs(x + .5 - 32); return d < 10.4 && y >= 53 && y < 64 - d * .16; }, k, (x, y) => (x < 32 ? .8 : .56)); q.m((x, y) => { const d = Math.abs(x + .5 - 32), e = 64 - d * .16; return d < 10.4 && y >= e - 1.2 && y < e + .6; }, D, () => .5); line(q, 32, 55, 32, 80, 1, h.S(D, .4));
+    for (const [y, w] of [[67, 15], [72, 17], [77, 18]]) { for (const a of [-1, 1]) { line(q, 32, y, 32 + a * w, y - 1, 2, h.S(D, a < 0 ? .66 : .46)); q.ell(32 + a * w, y, 2.6, 2.6, D, () => a < 0 ? .66 : .46); q.r(Math.round(32 + a * w), y, 1, 1, h.S(k, .6)); q.r(Math.round(32 + a * (w - 5)), y - 2, 1, 5, h.S(D, a < 0 ? .7 : .5)); } q.r(31, y - 1, 3, 3, h.S(D, .84)); q.p(31, y - 1, h.S(S, .7)); }
+    for (const a of [-1, 1]) q.m((x, y) => { const d = (x + .5 - 32) * a, c = 61 + (d - 14) * .34; return d > 12 && d < 29 && Math.abs(y + .5 - c - 1) < 2.4 && b(x, y + 2); }, B, (x, y) => (a < 0 ? .86 : .62) - ((x + y) % 3 === 0 ? .28 : 0));
+    for (const e of [13, 8, 3]) for (const low of [1, 0]) for (let i = 0; i <= 44; i++) { const t = i / 44, x = 9 + t * 18, y = 64 + Math.sin(t * 2.9) * e + t * 1.4 + low * 1.5; q.r(Math.round(x), Math.round(y), 2, 2, low ? h.S('#2a2418', .36) : h.S(B, .88 - (i % 6 < 2 ? .28 : 0))); }
+    SEAL(q, h, 32, 64, B, '#3f5f7a');
+    ['#..#..#', '.#####.', '.#ooo#.', '##ooo##', '.#ooo#.', '.#####.', '#..#..#'].forEach((w, j) => [...w].forEach((c, i) => { if (c !== '.') { q.p(43 + i, 72 + j, '#1c1e1a'); } })); ['#..#..#', '.#####.', '.#ooo#.', '##ooo##', '.#ooo#.', '.#####.', '#..#..#'].forEach((w, j) => [...w].forEach((c, i) => { if (c !== '.') q.p(42 + i, 71 + j, h.S(c === 'o' ? B : S, .92 - .035 * (i + j))); })); },
   toomany(q, o, h) { // from a photo Chris sent, clothes only: dark green jacket, red collar tabs, gold braid. Every medal is made up, and there are far too many
     const k = '#3f5148', B = '#e2b84e', RD = '#b8322e', RB = ['#b8322e', '#3f6a94', '#e6c040', '#4e8a4a', '#ece5d2', '#7a4a86', '#d07a30'], b30 = h.body(58, 31);
     q.m(b30, k, h.lit); q.poly([[24, 57], [40, 57], [34, 70], [30, 70]], '#f4efe2', x => x < 32 ? .9 : .7); q.poly([[30, 61], [34, 61], [35, 69], [32, 72], [29, 69]], '#2a2630', (x, y) => ((x - y) % 5 + 5) % 5 < 2 ? .94 : .5); q.r(32, 71, 1, 9, h.S(k, .22));
@@ -255,6 +271,18 @@ export const OVER = {
 // the inside of a hat, painted before the head so hair and ears sit in front of it
 export const BACKHAT = { steel(q, fw) { const W = fw + 4.6; q.m((x, y) => { const a = Math.abs(x + .5 - 32); return y > 26 && a < W - (y < 31 ? 1.5 : .3) && y < 35.5 - Math.max(0, a - fw) ** 1.5 * .28; }, '#4c382c', (x, y) => .3 + .26 * (y - 24) / 11 + (x < 32 ? 0 : .06)); } };
 export const HATS = {
+  slouch(q, o, h) { // wide felt hat, one side pinned up with a plain button
+    const k = '#94857e', N = '#2c2a34', W = h.fw + 2, u = x => x + .5 - 32;
+    q.m((x, y) => { const U = u(x), w = W - Math.max(0, 15 - y) * .22, tp = 2.5 + (Math.abs(U + 1) < 5 ? (5 - Math.abs(U + 1)) * .6 : 0) + Math.max(0, Math.abs(U) - 7) ** 1.7 * .26; return Math.abs(U) < w && y >= tp && y < 22; }, k, (x, y) => .76 - .3 * u(x) / W - (Math.abs(u(x) + 1 - (y - 5) * .24) < 1.2 && y < 13 && y > 5 ? .2 : 0));
+    q.m((x, y) => Math.abs(u(x)) < W && y >= 16 && y < 21, N, h.hl); q.r(43, 15, 3, 6, h.S(N, .7)); q.p(42, 17, h.S(N, .84)); q.p(42, 18, h.S(N, .84));
+    const brim = x => 21.8 - Math.max(0, u(x) - 8) ** 1.5 * .035; q.m((x, y) => { const U = u(x); return U > -W - 2.5 && U < 26 && y >= brim(x) - 1 && y < brim(x) + 3 - Math.max(0, U - 20) * .4; }, k, (x, y) => (y < brim(x) + .6 ? .88 : y < brim(x) + 2 ? .62 : .24) - .12 * u(x) / 26);
+    const flap = (x, y) => { const U = u(x); return U < -5.5 && U > -W - 4.5 + (22 - y) * .1 && y < 23.5 && y > 4 + Math.max(0, U + 12) ** 1.6 * .62 + Math.max(0, -U - W - .5) * 1.4; }; q.m(flap, k, (x, y) => !flap(x, y - 1) || !flap(x + 1, y - 1) ? .3 : .84 - (u(x) > -10 ? .1 : 0) - (y > 20 ? .16 : 0)); q.ell(21, 10.5, 2.4, 2.4, G, (x, y) => .9 - .16 * (x - 21 + y - 10)); q.p(21, 11, h.S('#7a4a1c', .5)); },
+  busby(q, o, h) { // huge fur cap with a cloth bag down one side; a plain silver star where the original had a skull
+    const k = '#6e5544', W = h.fw + 6.4, u = x => x + .5 - 32; q.poly([[44, 3], [55, 6], [58, 15], [55, 24], [49, 24], [47, 12]], '#8f2f2c', (x, y) => (x < 51 ? .66 : .5) - (y > 21 ? .14 : 0)); line(q, 54, 7, 57, 15, 1, h.S(G, .6)); line(q, 57, 15, 55, 23, 1, h.S(G, .5));
+    const fur = (x, y) => { const w = W - (y > 12 ? (y - 12) * .34 : (12 - y) ** 2 * .05); return Math.abs(u(x)) < w + (h.hash(x >> 1, y) - .5) * 1.6 && y >= 1 + (Math.abs(u(x)) / W) ** 4 * 4 + h.hash(x, 7) * 1.3 && y < 24.6 + (h.hash(x, 3) - .5) * 1.6 - (u(x) / W) ** 2 * 1.4; };
+    q.m(fur, k, (x, y) => .64 - .28 * u(x) / W - (y > 21 ? .16 : 0) + (y < 5 ? .1 : 0) + (h.hash(x, y >> 1) - .5) * .36 + (Math.sin(x * 1.3 + Math.sin(y * .7) * 2) > .8 ? .1 : 0));
+    line(q, 35, 6, 48, 19, 1, h.S(G, .8)); for (let i = 0; i < 13; i += 2) q.p(35 + i, 7 + i, h.S(G, .4));
+    SEAL(q, h, 32, 2, '#c8ced4', '#8f2f2c'); { const X0 = 32, Y0 = 14; for (const [a, b] of [[1, '#2a201a'], [0, '#dce1e4']]) q.m((x, y) => { const X = x + .5 - X0, Y = y + .5 - Y0 - a, d = Math.hypot(X, Y), t = Math.atan2(Y, X); return d < 4.4 + 1.4 * Math.cos(t * 8) + a * .4; }, b, (x, y) => a ? .3 : Math.hypot(x + .5 - X0, y + .5 - Y0) < 1.6 ? .5 : .86 - .04 * (x - X0 + y - Y0)); } },
   galea(q, o, h) { // the centurion's helmet: crest worn sideways, gold brow band, cheek guards that stay clear of the eyes
     const M = '#aab2b8', C = '#f2e8d0', R = '#7a1f34', W = h.fw + 2.6, u = x => x + .5 - 32, Y0 = 17.5;
     const fan = (x, y) => { const X = u(x), Y = Y0 - y - .5, t = Math.atan2(Y, X); return { t, r: Math.hypot(X / 22.5, Y / 17.5), R: Math.hypot(X / 29.5, Y / 20.2) }; };
@@ -376,6 +404,6 @@ export const MARK = {
 };
 // Some hats were drawn too high on the head. This pulls one down without redrawing it.
 const lower = (id, n) => { const f = HATS[id]; HATS[id] = (q, o, h) => { const s = { p: (x, y, c) => q.p(x, y + n, c), r: (x, y, w, t, c) => q.r(x, y + n, w, t, c), m: (g, c, l) => q.m((x, y) => g(x, y - n), c, l && ((x, y) => l(x, y - n))), poly: (P, c, l) => q.poly(P.map(([x, y]) => [x, y + n]), c, l && ((x, y) => l(x, y - n))), ell: (x, y, a, b, c, l) => q.ell(x, y + n, a, b, c, l && ((X, Y) => l(X, Y - n))) }; f(s, o, h); }; };
-lower('redcap', 3); lower('pot', 3); lower('kepi', 2); lower('steel', 3); lower('snapbrim', 2); lower('deerstalker', 2); lower('feathered', 5); lower('bicorne', 4); lower('stovepipe', 5); lower('galea', 3);
+lower('redcap', 3); lower('pot', 3); lower('kepi', 2); lower('steel', 3); lower('snapbrim', 2); lower('deerstalker', 2); lower('feathered', 5); lower('bicorne', 4); lower('stovepipe', 5); lower('galea', 3); lower('slouch', 2); lower('busby', 2);
 // Hats with a closed top: hair is tucked underneath instead of showing above them.
-export const CLOSED = ['snapbrim', 'deerstalker', 'steel', 'kepi', 'pot', 'crushed', 'spike', 'redcap', 'boater', 'hugecap', 'peaked', 'top', 'fedora', 'flat', 'stovepipe', 'bicorne', 'tricorne', 'feathered', 'tassel', 'tallcap', 'dunce', 'fur', 'bowler', 'helmet', 'patrol', 'sunhat', 'nightcap', 'paper', 'lid', 'straw', 'plume', 'galea'];
+export const CLOSED = ['snapbrim', 'deerstalker', 'steel', 'kepi', 'pot', 'crushed', 'spike', 'redcap', 'boater', 'hugecap', 'peaked', 'top', 'fedora', 'flat', 'stovepipe', 'bicorne', 'tricorne', 'feathered', 'tassel', 'tallcap', 'dunce', 'fur', 'bowler', 'helmet', 'patrol', 'sunhat', 'nightcap', 'paper', 'lid', 'straw', 'plume', 'galea', 'slouch', 'busby'];
