@@ -3,8 +3,9 @@
 import { JOBS } from '../rules/data.js';
 const boss = s => s.players.find(p => p.job === 'leader')?.id ?? null, free = (s, i) => s.players[i].jailedUntil <= s.year;
 export const picture = s => structuredClone({ ...s, log: null }); // the country as it stood
+const PEACE = 6; // years in a row as War minister with no war
 export class Feats {
-  constructor(n) { this.won = Array.from({ length: n }, () => new Map()); this.mem = this.won.map(() => ({ run: 0, job: null, crack: 0, calm: 0, reign: 0, hidden: 0, prison: 0, taps: 0, bills: 0, protests: 0, solved: 0, scandals: 0, lost: 0, seats: null })); }
+  constructor(n) { this.won = Array.from({ length: n }, () => new Map()); this.mem = this.won.map(() => ({ run: 0, job: null, crack: 0, calm: 0, peace: 0, reign: 0, hidden: 0, prison: 0, taps: 0, bills: 0, protests: 0, solved: 0, scandals: 0, lost: 0, seats: null })); }
   win(i, id, n) { if (!this.won[i].has(id)) this.won[i].set(id, n); } // n = the turn it happened, so the results page can show it
   // January to June. a = the country before, s = after, L = what the papers wrote
   spring(a, s, moves, L, n) {
@@ -46,6 +47,7 @@ export class Feats {
       if (job === 'treasury' && s.eco.debt <= 25) win('redlining');
       if (job === 'foreign' && s.countries.filter(c => c.view > 62).length >= 3) win('spike');
       if (job === 'war') { if (built && !seized) win('buffblue'); if (a.needs.some(x => x.slot === 'army' && L.some(l => l.kind === 'need' && l.text.includes(x.text.slice(1)))) || (!seized && s.budget.army === 0)) win('pot'); }
+      if (job === 'war' && !out && !a.war && !s.war) { if (++m.peace >= PEACE) win('photo'); } else m.peace = 0;
       if (job === 'interior' && !out && !trouble && s.posture !== 'crackdown') { if (++m.calm >= 5) win('chalk'); } else m.calm = 0;
       if (job === 'interior' && act.do === 'arrest' && a.players[act.who].plot > 0 && !free(s, act.who)) win('deerstalker');
       if (job === 'opposition' && act.do === 'protest' && ++m.protests >= 5) win('march');
@@ -62,7 +64,7 @@ export class Feats {
   }
   // one half-year of civil war. r = what war.js said happened
   war(a, s, r, n) {
-    s.players.forEach((p, i) => { const m = this.mem[i], was = a.players[i]; if (r.roles[i] === 'war' && p.longshot) this.win(i, 'steel', n); if (r.roles[i] === 'war' && r.sides[i] < 2) m.general = r.now[i];
+    s.players.forEach((p, i) => { const m = this.mem[i], was = a.players[i]; m.peace = 0; if (r.roles[i] === 'war' && p.longshot) this.win(i, 'steel', n); if (r.roles[i] === 'war' && r.sides[i] < 2) m.general = r.now[i];
       if ((p.stole || 0) > (was.stole || 0) && p.job === 'treasury') m.till = true; if (p.fund >= 3) this.win(i, 'monocle', n); });
   }
   home(s, w, n) { s.players.forEach((p, i) => { this.mem[i].general = null; if (w.won === 0 && i === w.gen) { this.win(i, 'crushed', n); if (w.got.includes('land')) this.win(i, 'furhat', n); } if (w.won === 1 && i === w.by) this.win(i, 'flag', n); }); } // back from a foreign war
