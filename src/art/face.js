@@ -74,7 +74,7 @@ export function portrait(s){ const q=new Pic(s.bg||'#4a5a52'), skin=SK[s.skin], 
   if(st==='bun') hair(cap(d=>22+Math.abs(d)*.3,1.6,2,36));
   const sideOn=(x,y,g,to)=>inHead(x,y,g,0)&&Math.abs(dx(x))>fw-2&&y>24&&y<to;
   if(st==='buzz') hair((x,y)=>inHead(x,y,.5,.8)&&(y<24+Math.abs(dx(x))*.1||(Math.abs(dx(x))>fw-1.6&&y<35))&&((x+y)%2===0||y<21),.42);
-  if(st==='pomp') { hair((x,y)=>sideOn(x,y,1,38)); hair((x,y)=>((x+.5-31)/(14.5))**2+((y-17.5)/8.6)**2<1,.62); }
+  if(st==='pomp') { hair((x,y)=>sideOn(x,y,1,38)); hair((x,y)=>((x+.5-31)/(14.5))**2+((y-17.5)/8.6)**2<1&&(!['top','stovepipe'].includes(s.outfit?.hat)||(dx(x)>-12&&dx(x)<9)),.62); } // tucked under a tall hat
   if(st==='center') hair((x,y)=>inHead(x,y,2.2,3)&&y<18+Math.abs(dx(x))*.95+(Math.abs(dx(x))>fw-3?16:0)&&!(Math.abs(dx(x))<.8&&y>17));
   if(st==='waves') hair((x,y)=>inHead(x,y,3.2,3.6)&&(y<25+Math.sin((dx(x)+2)*.62)*2.6||(Math.abs(dx(x))>Math.max(y>33&&y<43?9.6:0,fw-2.6+Math.sin(y*.8))&&y<46)),.6);
   if(st==='pixie') hair((x,y)=>inHead(x,y,1.8,3.4)&&(y<26+dx(x)*.28+hash(x>>1,4)*3||(Math.abs(dx(x))>fw-2&&y<41-hash(x,2)*3)));
