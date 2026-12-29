@@ -226,7 +226,7 @@ function royalBox(d) {
     for (const x of [196, 276]) { rectf(x, 32, 8, 3, '#e8c868'); rectf(x + 1, 35, 6, 1, '#8a6a2a'); }
     for (const x of [172, 300]) { for (let y = 0; y < 66; y++) for (let i = 0; i < 8; i++) put(x + i, y, shade('#cdb98c', .85 - Math.abs(i - 2) * .09)); rectf(x - 2, 62, 12, 4, '#b8a070'); rectf(x - 2, 62, 12, 1, '#efe0b8'); }
   });
-  { const q = pic({ ...king.look, bg: 'none' }); for (let j = 0; j < 58; j++) for (let i = 0; i < PW; i++) { const c = q.d[j * PW + i], y = j - 11; if (c && y >= Y0 && y < 52) put(208 + i, y, c); } }
+  { const q = pic({ ...king.look, bg: 'none' }); for (let j = 0; j < 58; j++) for (let i = 0; i < PW; i++) { const c = q.d[j * PW + i], y = j - 9; if (c && y >= Y0 && y < 52) put(208 + i, y, c); } }
   // the rail, with a cloth hung over it
   rectf(176, 49, 128, 3, '#f0d58e'); rectf(176, 52, 128, 2, '#b8913e'); rectf(178, 54, 124, 11, '#8a5a34'); for (let x = 180; x < 302; x += 6) if (Math.abs(x - 239) > 33) { rectf(x, 54, 3, 11, '#c9a24a'); rectf(x + 2, 54, 1, 11, '#7a5a24'); } rectf(178, 65, 124, 2, '#7a5a24');
   fillPoly([[208, 51], [272, 51], [272, 66], [240, 71], [208, 66]], (x, y) => put(x, y, shade('#6a2a6e', .72 + Math.sin(x * .5) * .1))); for (let x = 208; x < 272; x++) { const y = Math.round(71 - Math.abs(x - 240) * 5 / 32); put(x, y, C('#e8c868')); put(x, y - 1, C('#b8913e')); } halo(fit(king.name, 56), 240, 54, '#ffe9a8'); halo('THE CROWN', 240, 61, '#d9b8dc');

@@ -1,20 +1,21 @@
 // Every word the plain version shows for moves, laws, agendas and party names.
 import { COUNTRIES, REGIONS, FOES, PROGRAMS, LAWS } from '../rules/data.js';
-export const JOB = { leader: 'President', treasury: 'Treasury', foreign: 'Foreign Affairs', war: 'War', interior: 'Interior', opposition: 'Opposition' };
+export const JOB = { leader: 'President', treasury: 'Treasury', foreign: 'Foreign Affairs', war: 'War', interior: 'Interior', opposition: 'Opposition', crown: 'The crown' };
 export const BLOC = { workers: 'Workers', landowners: 'Landowners', business: 'Business', army: 'The army', church: 'The church', city: 'City middle class' };
-export const jobName = (j, g) => j === 'leader' ? { republic: 'President', monarchy: 'Monarch', oneparty: 'Party chairman', dictatorship: 'Dictator', junta: 'Junta leader', theocracy: 'Religious ruler', council: 'Council chair' }[g] || 'Leader' : j === 'opposition' ? { republic: 'Opposition', monarchy: 'Out of office', oneparty: 'Sidelined wing', dictatorship: 'Banned opposition', junta: 'Out of the cabinet', theocracy: 'Out of office', council: 'Council member' }[g] || 'Opposition' : JOB[j];
-export const GOV = { republic: 'Republic', monarchy: 'Monarchy', oneparty: 'One-party state', dictatorship: 'Dictatorship', junta: 'Junta', theocracy: 'Religious rule', council: 'Council republic' };
+export const jobName = (j, g) => j === 'crown' ? 'Monarch' : j === 'leader' ? { republic: 'President', monarchy: 'Monarch', oneparty: 'Party chairman', dictatorship: 'Dictator', junta: 'Junta leader', theocracy: 'Religious ruler', council: 'Council chair', crowned: 'President' }[g] || 'Leader' : j === 'opposition' ? { republic: 'Opposition', monarchy: 'Out of office', oneparty: 'Sidelined wing', dictatorship: 'Banned opposition', junta: 'Out of the cabinet', theocracy: 'Out of office', council: 'Council member' }[g] || 'Opposition' : JOB[j];
+export const GOV = { republic: 'Republic', monarchy: 'Monarchy', oneparty: 'One-party state', dictatorship: 'Dictatorship', junta: 'Junta', theocracy: 'Religious rule', council: 'Council republic', crowned: 'Constitutional monarchy' };
 export const HOW = {
   republic: 'Congress votes on everything. The president breaks ties, can veto, and can\'t serve two terms in a row.',
   monarchy: 'The crown decides which bills become law. The council can delay a decree by one year. Favor gets you influence, and maybe the throne.',
   oneparty: 'Everyone is a wing of one party. The party congress votes, and party regulars follow the chairman. The wings can throw the chairman out.',
   dictatorship: 'The dictator rules by decree. Everyone else answers at the yearly address. The dictator has to keep three backers happy.',
   junta: 'The army runs the country, and votes are counted in troops. Whoever has more troops than the leader can demand the job. The leader steps down, or it is civil war. Elections are promised for a certain year.',
+  crowned: 'Two people at the top. The president is elected and runs the government. The monarch has no seats, breaks ties, picks the War minister, and gets one royal power a year: a title, an early election, or holding a law back. Each can try to get rid of the other.',
   council: 'One player, one vote. The chair moves to the next person every year, votes last, and breaks ties. The council votes on who gets each ministry. Failed votes fill the gridlock meter, and when it\'s full, the public decides between the council and one strong leader.',
   theocracy: 'The church approves the leader. Everyone speaks for or against a bill, the leader decides, and seven elders bless it or refuse. Lose the church\'s favor and you get one year to win it back. After that, the job goes to whoever the church likes most.',
 };
 export const ARTICLE = {
-  rule: ['Who leads', { elected: 'An elected president', crown: 'A crowned monarch', party: 'The chairman of the only party', strongman: 'Whoever holds the army', officers: 'A council of officers', faith: 'Whoever the church approves', council: 'Everyone, taking turns' }],
+  rule: ['Who leads', { elected: 'An elected president', crown: 'A crowned monarch', party: 'The chairman of the only party', strongman: 'Whoever holds the army', officers: 'A council of officers', faith: 'Whoever the church approves', council: 'Everyone, taking turns', charter: 'A president, under a crown' }],
   term: ['President\'s term', { 4: '4 years', 6: '6 years' }],
   apportion: ['Seats in congress', { population: 'By population', equal: 'Equal per region' }],
   army: ['The army answers to', { leader: 'The president', minister: 'The War minister', regions: 'The regions' }],
@@ -64,6 +65,9 @@ export const MOVE = {
   accuse: ['Accuse someone of plotting', 'Pays if they are. Costs you favor if they aren\'t.', 1],
   purge: ['Have someone taken away', 'Prison, no evidence needed. If they were innocent, people notice.', 1],
   abdicate: ['Give up the throne', 'Keep everything but the crown. Die on the throne and you start over.', 1],
+  dismiss: ['Fire the president', 'Works if the crown is more popular than they are, give or take. If it fails, congress votes on whether to have a crown.', 1],
+  alone: ['Take emergency powers', 'Next year you decide every bill and the budget alone. Then you give the powers back, or you don\'t.', 1],
+  dissolve: ['Shut down congress', 'The army picks: the crown or the constitution. Win and you rule for real. Lose and you\'re off the throne.', 1],
   convention: ['Call a convention', 'Two-thirds of players can agree on a new kind of government.', 1],
   impeach: ['Move to impeach', 'Needs 60 votes and a public scandal. The worse the scandal, the more independents join in.', 1],
   coup: ['Launch the coup', 'You need army support, and friends help. Win and you decide what kind of country this is. Fail and you go to prison.', 3],
@@ -75,8 +79,10 @@ export const MOVE = {
 const cap = x => x[0].toUpperCase() + x.slice(1);
 
 export const GOAL = { land: ['Take land', 'Hold their border land for a full year. It becomes a region of yours, and it will hate you for ten years.'], money: ['Make them pay', 'Take any one of their regions, then send the bill.'], friend: ['Change their government', 'Take their capital. The next government will be very friendly.'], glory: ['Teach them a lesson', 'Take any one of their regions and come home to a parade.'], defend: ['Throw them out', 'Get every region back and break their nerve.'] };
-export const billShort = b => b.war != null ? 'War' : b.repealBan ? 'Terms' : LAWS[b.law].name;
-export const billName = (s, b) => { if (b.war != null) return `War on ${COUNTRIES[b.war].name}: ${GOAL[b.goal][0].toLowerCase()}`; if (b.repealBan) return 'Let presidents serve back-to-back terms'; const now = b.now ?? s.laws[b.law]; return `${LAWS[b.law].name}: ${LAWS[b.law].settings[now]} → ${LAWS[b.law].settings[now + b.dir] ?? 'done'}`; };
+export const CROWN = { up: 'Give the crown more power', down: 'Cut the crown\'s money and power', depose: 'Make the monarch step down', abolish: 'Abolish the crown' }, crownBill = b => b.royal ? CROWN[b.royal > 0 ? 'up' : 'down'] : b.depose ? CROWN.depose : b.abolish ? CROWN.abolish : null;
+export const ROYAL = ['Ceremonial only: no royal powers', 'Short of money: one royal power every other year', 'One royal power a year', 'Two royal powers a year', 'Two a year, and a law can be held back twice', 'A kingdom in full']; // levels -2 to 3
+export const billShort = b => crownBill(b) ? 'The crown' : b.war != null ? 'War' : b.repealBan ? 'Terms' : LAWS[b.law].name;
+export const billName = (s, b) => { if (b.war != null) return `War on ${COUNTRIES[b.war].name}: ${GOAL[b.goal][0].toLowerCase()}`; if (b.repealBan) return 'Let presidents serve back-to-back terms'; if (crownBill(b)) return crownBill(b); const now = b.now ?? s.laws[b.law]; return `${LAWS[b.law].name}: ${LAWS[b.law].settings[now]} → ${LAWS[b.law].settings[now + b.dir] ?? 'done'}`; };
 export function target(s, m) { // the "who or where" of a move, in words
   const n = i => s.players[i].name;
   if (m.do === 'sway' || m.do === 'bribe' || (m.do === 'speech' && m.bill != null)) return `${m.dir > 0 ? 'For' : 'Against'} "${s.bills[m.bill] ? billName(s, s.bills[m.bill]) : 'a bill'}"`;
@@ -90,6 +96,7 @@ export function target(s, m) { // the "who or where" of a move, in words
 }
 export const ACT = { steal: 'stealing public money', plot: 'plotting a coup', bribe: 'dealing in votes', smear: 'planting false stories', sabotage: 'sabotaging a crisis', treason: 'helping the enemy', blackmail: 'blackmail', scheme: 'planning an assassination', hit: 'an assassination attempt', miracle: 'faking a miracle', bloc: 'voting in a secret bloc' };
 export const DUTY = {
+  crown: ['Royal powers', 'One a year, unless congress changes that. If you use it now, you can\'t hold a law back in the fall.'],
   leader: ['National Program', 'Pick the big project the government works on. Three steps to finish.'],
   treasury: ['The budget', 'Set taxes, borrow if you must, and move up to three coins.'],
   foreign: ['Foreign policy', 'Pick one country to court or pressure.'],
@@ -98,6 +105,7 @@ export const DUTY = {
   opposition: ['Who to watch', 'You earn more if they really are failing.'],
 };
 export function dutyLabel(s, d) {
+  if (d.royal !== undefined) return d.royal === 'title' ? `Give ${s.players[d.who].name} a title` : d.royal === 'election' ? 'Call an early election' : 'Save it for the fall';
   if (d.program) { const p = PROGRAMS[d.program]; return `${cap(d.program)}: ${p.regions.map(i => REGIONS[i].name).join(', ')}. Pleases ${BLOC[p.bloc].toLowerCase()}`; }
   if (d.posture) return { light: 'Light touch', normal: 'Normal', crackdown: 'Crackdown' }[d.posture];
   if (d.focus) return { train: 'Train', expand: 'Expand (costs money)', modernize: 'Modernize (helps growth)', cut: 'Cut back (saves money, angers the army)' }[d.focus];

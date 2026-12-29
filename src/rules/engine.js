@@ -416,7 +416,7 @@ export function movesOne(s, p) { // every free move this player may make in turn
 }
 export function dutyOptions(s, p) {
   if (p.job === 'leader') return s.program && !s.program.inherited ? [{ program: s.program.name }] : Object.keys(PROGRAMS).map(n => ({ program: n }));
-  if (p.job === 'crown') return [{ royal: null }, ...(royalLeft(s) ? s.players.filter(q => q.id !== p.id && canAct(s, q)).map(q => ({ royal: 'title', who: q.id })) : []), ...(canCall(s) ? [{ royal: 'election' }] : [])];
+  if (p.job === 'crown') return [{ royal: null }, ...(royalLeft(s) ? s.players.filter(q => q.id !== p.id && canAct(s, q) && !(q.rank > 2)).map(q => ({ royal: 'title', who: q.id })) : []), ...(canCall(s) ? [{ royal: 'election' }] : [])];
   if (p.job === 'interior') return ['light', 'normal', 'crackdown'].map(posture => ({ posture }));
   if (p.job === 'war') return ['train', 'expand', 'modernize', 'cut'].map(focus => ({ focus }));
   if (p.job === 'foreign') return s.countries.flatMap((_, i) => ['court', 'pressure'].map(stance => ({ country: i, stance })));
@@ -704,7 +704,7 @@ export function resolveTwo(s, acts) {
     if (g === 'oneparty' || g === 'monarchy') for (const p of s.players) if (sits(p) && p.id !== boss0?.id) { const line = b ? (g === 'monarchy' ? ordered : bossSays) : bossSays; favor(s, p, !!acts[p.id].votes[i] === !!line ? 1 : -4); }
     if (solo && (!b || plain(b) || b.war != null)) { res.pass = b ? (acts[king.id].decrees || []).includes(it.bill) : !!acts[king.id].votes[i]; res.decree = true; }
     if (king && b && res.pass && !forced && !solo && acts[king.id].hold === it.bill && !jailed.has(king.id) && canHold(s, b)) { const h = s.crown.held[key]; s.crown.held[key] = { y: s.year, n: h && s.year - h.y <= 3 ? h.n + 1 : 1 }; spend(s); res.pass = false; res.held = true; adore(s, clamp(-publicLean(s, b) * 0.5, -5, 4)); legacy(king, 0.8, 'held a law'); s.stats.held = (s.stats.held || 0) + 1; note(s, 'crown', `${king.name} won't sign a bill: ${billText(b)}. Congress can pass it again next year.`, { about: king.id }); }
-    if (elected(s) && b && plain(b) && !solo && res.pass && !forced && boss0 && !jailed.has(boss0.id) && acts[boss0.id].veto === it.bill) { trust(s, boss0, -2); if (res.y < 67) { res.pass = false; res.vetoed = true; s.stats.vetoes = (s.stats.vetoes || 0) + 1; note(s, 'veto', `${boss0.name} vetoes a bill: ${billText(b)}.`); } }
+    if (elected(s) && b && (plain(b) || b.war != null) && !solo && res.pass && !forced && boss0 && !jailed.has(boss0.id) && acts[boss0.id].veto === it.bill) { trust(s, boss0, -2); if (res.y < 67) { res.pass = false; res.vetoed = true; s.stats.vetoes = (s.stats.vetoes || 0) + 1; note(s, 'veto', `${boss0.name} vetoes a bill: ${billText(b)}.`); } }
     s.last.push({ ...it, ...res, forced: !!forced });
     for (const p of s.players) if (b && b.war != null) { const y = acts[p.id].votes[i]; nudge(p, 0, y ? 0.04 : -0.03); mood(s, 'army', p, y ? 4 : -3); mood(s, 'city', p, y ? -2 : 2); mood(s, 'workers', p, y ? -2 : 2); } else if (b && plain(b)) { const d = b.dir * (acts[p.id].votes[i] ? 1 : -0.4); nudge(p, LAWS[b.law].push.e * d * 0.35, LAWS[b.law].push.p * d * 0.35); for (const [k, v] of Object.entries(LAWS[b.law].likes)) mood(s, k, p, v * d * 0.35); }
     if (b) for (const q of s.promises) if (q.open && q.kind === 'vote' && sameBill(q.detail, b)) settle(s, q, !!acts[q.from].votes[i] === (q.detail.want !== false));
@@ -828,7 +828,7 @@ function yearEnd(s) {
   people(s);
   const g = s.government;
   if (s.church) { if (boss) favor(s, boss, -C.tire); judge(s, boss); }
-  if (s.crown) { const c = s.crown, k = monarch(s); adore(s, (R.rest + (k.trust - 50) * 0.3 - c.pop) * 0.14 + clamp(ok * 0.3, -1, 1)); legacy(k, clamp((c.pop - 45) * 0.1, -1, 2), 'loved'); }
+  if (s.crown) { const c = s.crown, k = monarch(s); c.used = 0; adore(s, (R.rest + (k.trust - 50) * 0.3 - c.pop) * 0.14 + clamp(ok * 0.3, -1, 1)); legacy(k, clamp((c.pop - 45) * 0.1, -1, 2), 'loved'); }
   if (g !== 'republic' && !s.council) for (const p of s.players) if (s.crown ? p.id !== s.crown.id : p.job !== 'leader') { if (s.favor[p.id] > 68) { gain(s.regions[p.home], p, 2.5); legacy(p, TUNE.favorPay, 'favor'); } s.favor[p.id] += (50 - s.favor[p.id]) * 0.06; }
   if (g === 'dictatorship') s.paranoia = Math.min(100, s.paranoia + 6);
   s.evidence.forEach(e => { e.strength *= TUNE.evidenceFade; }); s.evidence = s.evidence.filter(e => e.strength > 9);
