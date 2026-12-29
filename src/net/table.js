@@ -78,7 +78,7 @@ export class OnlineTable extends Table {
     if (odd > even && !(this.healed ||= new Set()).has(n)) { this.healed.add(n); this.heals = (this.heals || 0) + 1; console.warn('This browser drifted from the table. Replaying.'); this.live = false; this.reset(); this.offered = null; this.build(); await this.catchUp(); return true; }
     if (this.match.n === n) { this.match.apply({ inputs, deals }); this.reset(); this.tapped(); }
   }
-  secs() { const f = SPEEDS[this.game.speed] ?? 1, m = this.match; if (!f) return 86400; return Math.max(m.stage === 'chamber' ? 25 : 45, Math.round(BASE[m.stage] * f + (m.stage !== 'chamber' && m.s?.problems?.length ? 40 : 0))); }
+  secs() { const f = SPEEDS[this.game.speed] ?? 1, m = this.match; if (!f) return 86400; return Math.max(45, Math.round(BASE[m.stage] * f + (m.stage !== 'chamber' && m.s?.problems?.length ? 40 : 0))); }
   listen() {
     const n = this.match.n; this.off.turn?.(); this.turn = null; this.said1 = false; if (this.offered !== n) { this.offered = n; this.botOffers(); } this.gotDeals();
     const need = this.match.needs().map(i => this.uids[i]);
