@@ -15,10 +15,11 @@ let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 // ---------- frame buffer ----------
 let W,H,buf,emit,smask,ctx,img,clip,cam;
 const snap=()=>buf.slice(), unsnap=s=>buf.set(s);
-function begin(cv,w,h){ W=w;H=h;cv.width=w;cv.height=h;ctx=cv.getContext('2d');img=ctx.createImageData(w,h);buf=img.data;emit=new Uint8Array(w*h);smask=new Float32Array(w*h);clip={x0:0,y0:0,x1:w,y1:h}; for(let i=3;i<buf.length;i+=4) buf[i]=255; }
+let OX=0,OY=0; const origin=(x,y)=>{ OX=x;OY=y;clip={x0:-x,y0:-y,x1:W-x,y1:H-y}; }; // slide everything drawn next, for pictures that fit any window
+function begin(cv,w,h){ OX=OY=0;W=w;H=h;cv.width=w;cv.height=h;ctx=cv.getContext('2d');img=ctx.createImageData(w,h);buf=img.data;emit=new Uint8Array(w*h);smask=new Float32Array(w*h);clip={x0:0,y0:0,x1:w,y1:h}; for(let i=3;i<buf.length;i+=4) buf[i]=255; }
 function end(){ ctx.putImageData(img,0,0); }
-function put(x,y,c,e){ if(x<clip.x0||y<clip.y0||x>=clip.x1||y>=clip.y1) return; const i=y*W+x; buf[i*4]=c[0];buf[i*4+1]=c[1];buf[i*4+2]=c[2]; emit[i]=e?1:0; }
-function getp(x,y){ const i=(y*W+x)*4; return [buf[i],buf[i+1],buf[i+2]]; }
+function put(x,y,c,e){ if(x<clip.x0||y<clip.y0||x>=clip.x1||y>=clip.y1) return; const i=(y+OY)*W+x+OX; buf[i*4]=c[0];buf[i*4+1]=c[1];buf[i*4+2]=c[2]; emit[i]=e?1:0; }
+function getp(x,y){ const i=((y+OY)*W+x+OX)*4; return [buf[i],buf[i+1],buf[i+2]]; }
 function fillPoly(P,c,e){
   let y0=1e9,y1=-1e9; for(const p of P){ if(p[1]<y0)y0=p[1]; if(p[1]>y1)y1=p[1]; }
   const ya=Math.max(clip.y0,Math.ceil(y0-.5)), yb=Math.min(clip.y1-1,Math.floor(y1-.5)), n=P.length, fn=typeof c==='function';
@@ -86,9 +87,9 @@ function spr(rows,x,y,pal,sh){ rows.forEach((r,j)=>[...r].forEach((ch,i)=>{ if(c
 function halo(str,x,y,col,hl){ str=str.toUpperCase(); const MW='1000111011101011000110001', w=str.length*4-1+2*(str.split('M').length-1), x0=Math.round(x-w/2); const cell=(f)=>{ let cx=x0; for(const ch of str){ const wd=ch==='M'?5:3, g=ch==='M'?MW:(TINY[ch]||TINY[' ']); for(let j=0;j<5;j++) for(let i=0;i<wd;i++) if(g[j*wd+i]==='1') f(cx+i,y+j); cx+=wd+1; } }; if(hl) cell((X,Y)=>{ for(let a=-1;a<2;a++) for(let b=-1;b<2;b++) put(X+a,Y+b,C(hl)); }); cell((X,Y)=>put(X,Y,C(col))); return w; }
 function silkAt(str,x,y,col,hl){ const m=silk(str), x0=Math.round(x-m.w/2); if(hl) m.bits.forEach((r,j)=>r.forEach((on,i)=>{ if(on) for(let a=-1;a<2;a++) for(let b=-1;b<2;b++) put(x0+i+a,y+j+b,C(hl)); })); m.bits.forEach((r,j)=>r.forEach((on,i)=>{ if(on) put(x0+i,y+j,C(col)); })); return m.w; }
 function rectf(x,y,w,h,c){ for(let j=0;j<h;j++) for(let i=0;i<w;i++) put(x+i,y+j,C(c)); }
-function shadowRect(x,y,w,h,s){ for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const X=x+i,Y=y+j; if(X<0||Y<0||X>=W||Y>=H) continue; put(X,Y,mix(getp(X,Y),[20,14,12],s)); } }
+function shadowRect(x,y,w,h,s){ for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const X=x+i,Y=y+j; if(X<clip.x0||Y<clip.y0||X>=clip.x1||Y>=clip.y1) continue; put(X,Y,mix(getp(X,Y),[20,14,12],s)); } }
 function mixHex(a,b,t){ const m=mix(C(a),C(b),t); return '#'+m.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''); }
 function bubble(x,y,ls,tx,ty,c='#efe6cc',ink='#2a211a'){ const w=Math.max(...ls.map(l=>l.length*4+2*(l.split('M').length-1)))+9,h=ls.length*8+5; shadowRect(x+2,y+3,w,h,.45); rectf(x+1,y,w-2,h,c); rectf(x,y+1,w,h-2,c); const bx=Math.max(x+5,Math.min(x+w-6,tx)), dn=ty>y; fillPoly([[bx-4,dn?y+h-1:y+1],[bx+4,dn?y+h-1:y+1],[tx,ty]],C(c)); ls.forEach((l,i)=>halo(l,x+w/2,y+4+i*8,ink)); }
-export { W, H, C, mix, BAY, D, hash, vn, begin, end, put, getp, fillPoly, vtText, silk, Tex, shade, spr, halo, silkAt, rectf, shadowRect, mixHex, bubble, snap, unsnap, pj, inv, letters, sub, dot, neg, nz, L, V, smask, emit, clip, rnd };
+export { W, H, C, mix, BAY, D, hash, vn, begin, end, put, getp, fillPoly, vtText, silk, Tex, shade, spr, halo, silkAt, rectf, shadowRect, mixHex, bubble, snap, unsnap, pj, inv, letters, sub, dot, neg, nz, L, V, smask, origin, emit, clip, rnd };
 export const setCam = c => { cam = c; }, reseed = (n = 7) => { seed = n; };
 export const fonts = () => Promise.all([document.fonts.load('8px Silkscreen'), document.fonts.load('16px VT')]);
