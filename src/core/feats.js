@@ -59,6 +59,12 @@ export class Feats {
     });
     if (s.over) this.end(s, n);
   }
+  // one half-year of civil war. r = what war.js said happened
+  war(a, s, r, n) {
+    s.players.forEach((p, i) => { const m = this.mem[i], was = a.players[i]; if (r.roles[i] === 'war' && p.longshot) this.win(i, 'steel', n); if (r.roles[i] === 'war' && r.sides[i] < 2) m.general = r.now[i];
+      if ((p.stole || 0) > (was.stole || 0) && p.job === 'treasury') m.till = true; if (p.fund >= 3) this.win(i, 'monocle', n); });
+  }
+  peace(s, w, n) { s.players.forEach((p, i) => { if (w.side[i] === w.won && this.mem[i].general === w.won) this.win(i, 'crushed', n); this.mem[i].general = null; if (i === w.began && w.won === 0) this.win(i, 'flag', n); if (i === w.boss && s.government === 'monarchy') this.win(i, 'tricorne', n); }); }
   always(i, s, L, n) {
     const m = this.mem[i]; if (s.players[i].fund >= 3) this.win(i, 'monocle', n);
     for (const x of L) if (x.kind === 'scandal' && x.about === i) { if (/stealing/.test(x.text)) m.robber = true; if (++m.scandals >= 2) this.win(i, 'plaster', n); }

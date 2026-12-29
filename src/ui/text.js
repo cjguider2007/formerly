@@ -55,6 +55,7 @@ export const MOVE = {
   convention: ['Call a convention', 'Two-thirds of players can agree on a new kind of government.', 1],
   impeach: ['Move to impeach', 'Needs 60 votes and a public scandal. The worse the scandal, the more independents join in.', 1],
   coup: ['Launch the coup', 'You need army support, and friends help. Win and you decide what kind of country this is. Fail and you go to prison.', 3],
+  rise: ['Start a civil war', 'Your regions take up arms. Everyone picks a side, and nothing else happens until one side wins. Once a game.', 3],
   rest: ['Sit in a cell', 'You are in prison this year.', 1],
 };
 const cap = x => x[0].toUpperCase() + x.slice(1);
@@ -111,3 +112,17 @@ export function namesFor(p, used, n = 3, rnd = Math.random) {
   while (out.length < n && near.length + rest.length) { const l = near.length ? near : rest; out.push(l.splice(Math.floor(rnd() * l.length), 1)[0]); }
   return out;
 }
+
+// Civil war: what each job can order. [label, what it does]
+export const SIDE = ['the government', 'the rebels', 'nobody'];
+export const WARJOB = { leader: 'Leader', war: 'War', treasury: 'Money', foreign: 'Weapons', interior: 'Home front', neutral: 'Neutral' };
+export const WAROLE = { leader: 'You lead {side}', war: 'You run the army of {side}', treasury: 'You pay for the war', foreign: 'You find the weapons', interior: 'You keep the home front together', neutral: 'You stay out of it' };
+export const ORDER = {
+  inspire: ['Speak to the troops', 'Morale goes up.'], push: ['Order one big push', 'Your attacks hit a quarter harder this half-year. Morale drops a little.'], amnesty: ['Offer amnesty', 'Their morale drops as people think about going home.'], yield: ['Give up', 'The war ends and the other side wins.'],
+  bonds: ['Sell war bonds', 'More troops, more debt.'], print: ['Print money', 'Even more troops. Prices jump and morale slips.'], seize: ['Seize property', 'The most troops. Your own regions and every business owner resent it.'], steal: ['Skim from the war chest', 'One coin for you. Morale drops, and it leaves evidence.'],
+  arms: ['Ask {who} for weapons', 'Friendlier countries say yes more often. The bill comes after the war.'], block: ['Cut off their suppliers', 'The other side has a much harder time getting foreign weapons this half-year.'],
+  calm: ['Keep your regions calm', 'Morale goes up and anger goes down behind your lines.'], hunt: ['Hunt for spies', 'Stops uprisings and about half of any defections on your side.'], stir: ['Stir up {where}', 'It might come over to you without a fight. Best where people already like your side.'],
+  switch: ['Change sides', 'You take your troops with you. You can only do it once, and you can be caught.'],
+  shelter: ['Shelter refugees', 'Gain influence at home, and trust.'], sell: ['Sell supplies to {side}', 'Their army grows. You might pocket a coin.'], calls: ['Call for peace', 'Both sides lose heart.'], join: ['Join {side}', 'You bring your army support with you.'],
+};
+export const FATE = { pardon: ['Pardon', 'Anger cools and history likes you for it. They keep most of what they had.'], weaken: ['Break their power', 'They lose much of their influence and their army. Their regions resent it.'], exile: ['Exile for three years', 'They lose over half their influence and can\'t act. Their regions are furious.'] };

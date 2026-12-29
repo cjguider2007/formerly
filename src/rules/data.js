@@ -144,5 +144,6 @@ export const TUNE = {
   coupArmy: 40,
   coupAlone: 65,          // army support at which generals move without anyone else on board
   coupRegion: 0.02, coupCapital: 0.08, coupWarned: 0.15, // odds for each region you lead, for the capital, and lost if someone talks
+  war: { riseArmy: 26, base: [9, 10.5], armyPer: 9, popPer: 9, dig: 1.8, walls: 1.2, nerve: 1.2, weary: 3, serve: 1.3, win: 3, winLead: 6 }, // riseArmy = army support needed to start one; dig = how much holding helps
   thiefTrail: 9,          // how much louder each theft is than the one before
 };

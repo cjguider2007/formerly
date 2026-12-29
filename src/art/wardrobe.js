@@ -12,7 +12,7 @@ export const WARDROBE = {
   monarch: [
     F('crown', 'Simple crown', '', { t: 'suit', c: '#4a2434', tie: '#d9ae44', hat: 'crown' }),
     F('sunking', 'Great curly wig and sun robe', 'Reign for ten years', { t: 'sunking', hat: 'greatwig' }),
-    F('tricorne', 'Three-cornered hat and red collar', 'Win a civil war', { t: 'prussian', hat: 'tricorne' }, 1),
+    F('tricorne', 'Three-cornered hat and red collar', 'Win a civil war and wear the crown after it', { t: 'prussian', hat: 'tricorne' }),
     F('garden', 'Garden suit', 'Reign five years in a row without a strike or uprising', { t: 'suit', c: '#cbbb92', tie: '#7a9a6a', hat: 'straw', add: ['flower'] }),
     F('ermine', 'Dunce crown and ermine cape', 'Lose the throne', { t: 'ermine', hat: 'dunce' }),
     F('tudor', 'Feathered hat and huge shoulders', 'Inherit the crown as the named heir', { t: 'tudor', hat: 'feathered' })],
@@ -55,10 +55,10 @@ export const WARDROBE = {
   war: [
     F('field', 'Field uniform', '', { t: 'field', c: '#97887a' }),
     F('pot', 'Cooking pot helmet', 'Let the army go a year without the money it needs', { t: 'field', c: '#8a7a68', add: ['patched'], hat: 'pot' }),
-    F('crushed', 'Crushed cap and open collar', 'Win a war', { t: 'khaki', hat: 'crushed' }, 1),
-    F('steel', 'Steel helmet and field jacket', 'Win a battle at long odds', { t: 'zipper', hat: 'steel', front: 'oak', chin: 'brim', net: false }, 1),
+    F('crushed', 'Crushed cap and open collar', 'Win a war as the War minister', { t: 'khaki', hat: 'crushed' }),
+    F('steel', 'Steel helmet and field jacket', 'Take a region when the odds are against you', { t: 'zipper', hat: 'steel', front: 'oak', chin: 'brim', net: false }),
     F('buffblue', 'Blue and buff coat with powdered hair', 'Be in the job when a National Program is finished', { t: 'buffblue', hat: 'powdered' }),
-    F('flag', 'Gold-leaf cap and a white flag', 'Lose a war you started', { t: 'lapels', hat: 'kepi', over: ['flag'] }, 1)],
+    F('flag', 'Gold-leaf cap and a white flag', 'Lose a war you started', { t: 'lapels', hat: 'kepi', over: ['flag'] })],
   interior: [
     F('overcoat', 'Dark overcoat', '', { t: 'overcoat', c: '#33343a' }),
     F('gman', 'Pinstripe suit and gray fedora', 'Run a crackdown for three years', { t: 'pinstripe', hat: 'snapbrim' }),

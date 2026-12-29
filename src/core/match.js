@@ -3,6 +3,7 @@
 // connection is repaired by replaying. A turn is { inputs: {seat: input}, deals: [...] }.
 import * as G from '../rules/engine.js';
 import * as B from '../rules/bots.js';
+import * as W from '../rules/war.js';
 import { ARTICLES, JOBS, SLOTS, SLOT_OF } from '../rules/data.js';
 import { NAMES, namesFor } from '../ui/text.js';
 import { Feats, picture } from './feats.js';
@@ -27,6 +28,9 @@ export class Match {
   needs() { // seats that must send something this turn
     if (this.stage === 'over') return [];
     if (this.stage === 'cabinet') { const b = G.leader(this.s).id; return this.bots[b] ? [] : [b]; }
+    if (this.stage === 'sides') return this.humans().filter(i => this.s.war.side[i] == null); // the two leaders already have a side
+    if (this.stage === 'muster') return this.s.war.leaders.filter((i, k) => !this.bots[i] && W.crew(this.s, k).length).sort((a, b) => a - b);
+    if (this.stage === 'peace') { const b = this.s.war.leaders[this.s.war.won]; return this.bots[b] ? [] : [b]; }
     if (this.stage === 'chamber') return this.humans().filter(i => this.seated(i)); // someone in prison only watches
     return this.humans();
   }
@@ -80,9 +84,10 @@ export class Match {
   }
   settle() { // run anything that needs no person
     for (;;) {
-      const s = this.s; if (!s || !s.articles || !['cabinet', 'spring', 'session', 'next'].includes(this.stage)) return;
+      const s = this.s; if (!s || !s.articles || !['cabinet', 'spring', 'session', 'next', 'sides', 'muster', 'war', 'peace'].includes(this.stage)) return;
       if (s.over) { this.stage = 'over'; return; }
       if (s.phase === 'cabinet') { this.stage = 'cabinet'; const b = G.leader(s).id; if (!this.bots[b]) return; G.setCabinet(s, this.bots[b].cabinet(G.view(s, b, false))); this.stage = 'next'; continue; }
+      if (['sides', 'muster', 'war', 'peace'].includes(s.phase)) { this.offers = []; this.pact = {}; this.stage = s.phase; if (this.needs().length || !this.humans().length) return; this['do_' + s.phase]({}); if (this.report) { this.report.n = this.n - 1; if (this.reports.at(-1) !== this.report) this.reports.push(this.report); } continue; }
       if (s.phase === 'orders') { const t = B.springTalks(s, this.bots); this.offers = t.waiting; this.pact = t.pact; this.names(); this.stage = 'spring'; return; }
       if (s.phase === 'session') { this.offers = B.voteTrades(s, this.bots).concat(B.squeezes(s, this.bots), B.recruiting(s, this.bots)); this.stage = 'session'; return; }
       return;
@@ -156,7 +161,7 @@ export class Match {
     const s = this.s; this.sat = { before: this.snap(), from: s.log.length, missing: this.humans().filter(i => !inputs[i]) }; this.nameVote(inputs); deals.forEach(d => this.deal(d));
     this.acts = this.seats.map((_, i) => {
       const b = this.brain(i, inputs); if (b) return b.two(G.view(s, i, false)); const w = inputs[i];
-      return { move: this.legal(i, w.move, 2), votes: null, impeach: !!w.impeach, decree: Number.isInteger(w.decree) ? w.decree : 0, decrees: [], ask: !!w.ask && !!SLOT_OF[s.players[i].job], address: 'dodge', answer: ['deny', 'confess', 'accuse'].includes(w.answer) ? w.answer : 'deny', charter: w.charter || null, after: w.after || null };
+      return { move: this.legal(i, w.move, 2), votes: null, impeach: !!w.impeach, decree: Number.isInteger(w.decree) ? w.decree : 0, decrees: [], ask: !!w.ask && !!SLOT_OF[s.players[i].job], address: 'dodge', answer: ['deny', 'confess', 'accuse'].includes(w.answer) ? w.answer : 'deny', charter: w.charter || null, after: w.after || null, fallback: w.fallback === 'war' ? 'war' : null };
     });
     this.stage = 'chamber';
   }
@@ -172,6 +177,21 @@ export class Match {
     const jobs = s.players.map(p => p.job), held = s.players.map(p => p.jailedUntil > s.year), heir = s.heir, favor = [...s.favor], bills = s.bills.map(b => ({ ...b, now: s.laws[b.law] })), seats = s.players.map(p => p.seats), problems = s.problems.map(x => ({ ...x })), about = Object.fromEntries(s.evidence.map(e => [e.id, { about: e.about, act: e.act }])), was = s.players.map(p => p.name), press = s.laws.press; s.last = [];
     const past = picture(s); G.resolveTwo(s, a); this.feats.december(past, s, a, s.log.slice(from), this.n - 1); if (!s.over) { B.botsLearn(s, this.bots); } this.names();
     this.report = { type: 'december', year, gov, boss, press, from, to: s.log.length, before, after: this.snap(), moves: a.map(x => x.move), votes: a.map(x => x.votes), address: a.map(x => x.address), jobs, held, heir, favor, bills, seats, problems, about, names: was, last: s.last, eco: { ...s.eco }, missing }; this.stage = 'next';
+  }
+
+  // ---------------------------------------------------------- civil war
+  do_sides(inputs) {
+    const s = this.s, from = s.log.length; W.takeSides(s, this.seats.map((_, i) => { const b = this.brain(i, inputs); return s.war.side[i] != null ? null : b ? b.sidePick(G.view(s, i, false)) : [0, 1, 2].includes(inputs[i].side) ? inputs[i].side : 2; }));
+    this.report = { type: 'sides', year: s.year, from, to: s.log.length, side: [...s.war.side], leaders: [...s.war.leaders], hold: [...s.war.hold] }; this.stage = 'next';
+  }
+  do_muster(inputs) { const s = this.s; for (const k of [0, 1]) { const b = s.war.leaders[k], w = inputs[b]?.posts; W.muster(s, k, w && !this.bots[b] ? w : (this.bots[b] || this.standin[b]).staff(G.view(s, b, false), k)); } W.start(s); this.stage = 'next'; }
+  do_war(inputs) {
+    const s = this.s, before = this.snap(), year = s.year, past = picture(s), o = this.seats.map((_, i) => { const b = this.brain(i, inputs); return b ? b.warOrder(G.view(s, i, false)) : inputs[i]; }), r = W.fight(s, o);
+    this.feats.war(past, s, r, this.n - 1); this.report = { type: 'war', year, ...r, before: before, was: r.was, armies: [r.before, r.after], after: this.snap(), missing: this.humans().filter(i => !inputs[i]) }; this.stage = 'next';
+  }
+  do_peace(inputs) {
+    const s = this.s, w = s.war, b = w.leaders[w.won], from = s.log.length, year = s.year, brain = this.brain(b, inputs), x = brain ? brain.terms(G.view(s, b, false)) : { fates: inputs[b].fates || {}, articles: inputs[b].articles || {} }, side = [...w.side], hold = [...w.hold], how = w.how, won = w.won, began = w.began;
+    const fates = W.peace(s, x); this.feats.peace(s, { side, won, how, began, boss: b, fates }, this.n - 1); this.names(); this.report = { type: 'peace', year, from, to: s.log.length, side, hold, won, how, boss: b, fates }; this.stage = 'next';
   }
   do_next() {}
 }
