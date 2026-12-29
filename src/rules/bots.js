@@ -93,6 +93,8 @@ export function makeBot(style, seed, lean = null) { // lean = {move, by}: a habi
       if (m.do === 'negotiate') return v.countries[m.country].view > 45 && v.eco.debt < 60 ? 2.4 : -2;
       if (m.do === 'generals') return 1.4 + greed * 2 + me.p + (greed && me.agenda === 'ruler' ? 1.5 : 0) + (greed && me.army > 18 ? 1 : 0) - (me.job === 'leader' ? 1 : 0);
       if (m.do === 'plot') return greed || (v.government !== 'republic' && me.p < -0.2 && boss.trust < 45) ? -0.6 + greed * 3 + me.army / 20 + (me.job === 'leader' ? -6 : 0) + (me.agenda === 'ruler' ? 1 : 0) + (boss && boss.trust < 35 ? 1.4 : 0) - (late < 0.2 ? 2 : 0) - me.plot : -9;
+      if (m.do === 'scheme') return greed ? TUNE.hit.nerve + greed * 2.6 + (b.grudges[q.id] || 0) * 0.9 + (q.job === 'leader' ? 1.2 + (me.agenda === 'ruler' ? 1 : 0) : 0) + (q === rival ? 0.8 : 0) - (q.party === me.party ? 3 : 0) - (truce ? 6 : 0) - (me.trust < 35 ? 0 : 0.6) : -9;
+      if (m.do === 'recover') return 0;
       if (m.do === 'flatter') return 2.2 + greed * 0.8 + (v.favor[v.me] < 60 ? 1.2 : -0.6) - (me.p < -0.3 ? 2 : 0);
       if (m.do === 'split') return (me.stray || 0) > 1 ? 4.5 : -6;
       return 0;
@@ -132,6 +134,7 @@ export function makeBot(style, seed, lean = null) { // lean = {move, by}: a habi
       if (m.do === 'emergency') return -2.4 + greed * 2 + me.p * 2 + (me.agenda === 'order' ? 2 : 0) + (v.bills.some(z => b.wantsBill(v, z) > 5) ? 1.4 : 0) - v.emergency;
       if (m.do === 'fire') { const bad = Math.max(0, ...v.evidence.filter(e => e.about === q.id).map(e => e.strength)); return -3 + bad / 7 + (q.trust < 25 ? 2 : 0) - (q.party === me.party ? 1.5 : 0); }
       if (m.do === 'rise') { const n = W.lands(v, me); return TUNE.war.nerve + (greed || v.government !== 'republic' ? 0 : -1.5) + greed * 1.2 + me.army / 14 + n.length * 0.7 + (boss && boss.trust < 40 ? 1.8 : 0) + (me.agenda === 'ruler' ? 1.2 : 0) + (me.jailedUntil ? 0.6 : 0) - (boss?.party === me.party && v.government !== 'oneparty' ? 5 : 0); }
+      if (m.do === 'strike') return 6 - truce(q.id) - (q.party === me.party ? 3 : 0);
       if (m.do === 'coup') return greed || v.government !== 'republic' ? -3 - (greed ? 0 : 1) + me.army / 8 + Object.values(v.backing || {}).filter(z => z === v.me).length * 2.5 + me.plot * 0.8 - (me.army < TUNE.coupAlone && !Object.values(v.backing || {}).includes(v.me) ? 9 : 0) + (boss && boss.trust < 35 ? 1.6 : 0) + (me.agenda === 'ruler' ? 1 : 0) : -9;
       return 0;
     });
@@ -166,7 +169,7 @@ export function makeBot(style, seed, lean = null) { // lean = {move, by}: a habi
   b.spoils = v => { const l = ['land', 'friend', 'money', 'trade', 'glory'], me = v.players[v.me], worth = { land: 3 + me.p, money: v.eco.debt / 22, friend: 2 - me.p, trade: 1.2, glory: me.trust < 50 ? 1.8 : 0.9 }; return l.sort((x, y) => worth[y] / PRIZES[y] - worth[x] / PRIZES[x]); };
   b.terms = v => { const w = v.war, k = w.won, me = v.players[v.me], fates = {}; for (const p of v.players) if (w.side[p.id] === 1 - k) { const x = (p.id === w.leaders[1 - k] ? 1.4 : 0) + greed * 1.4 + (b.grudges[p.id] || 0) * 0.6 + me.p * 0.8 + (r() - 0.5); fates[p.id] = x > 2 ? 'exile' : x > 0.9 ? 'weaken' : 'pardon'; }
     const d = b.draft(v), a = { ...v.articles, power: d.power, rights: d.rights, courts: d.courts }; if (k === 1 || greed) a.rule = d.rule; else delete a.rule; return { fates, articles: a }; };
-  b.learn = v => { for (const e of v.log.filter(l => l.year === v.year - 1)) if (e.kind === 'scandal' && e.by != null && e.about === v.me) b.grudges[e.by] = (b.grudges[e.by] || 0) + 1; for (const k in b.grudges) b.grudges[k] *= 0.85; };
+  b.learn = v => { (v.shots || []).forEach(x => { if (x.who === v.me && x.by != null) b.grudges[x.by] = (b.grudges[x.by] || 0) + 4; }); for (const e of v.log.filter(l => l.year === v.year - 1)) if (e.kind === 'scandal' && e.by != null && e.about === v.me) b.grudges[e.by] = (b.grudges[e.by] || 0) + 1; for (const k in b.grudges) b.grudges[k] *= 0.85; };
   return b;
 }
 

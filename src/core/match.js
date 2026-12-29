@@ -15,9 +15,9 @@ const same = (a, b) => ['do', 'who', 'region', 'bloc', 'country', 'bill', 'dir',
 
 export class Match {
   // seats: [{ name, bot: null | 'honest' | 'mixed' | 'schemer' }]
-  constructor({ seats, seed, mix = 'mixed', all = false, years, rule = null }) {
+  constructor({ seats, seed, mix = 'mixed', all = false, years, rule = null, hits = true }) {
     years = [17, 25].includes(years) ? years : 17;
-    Object.assign(this, { seats, seed: seed | 0, mix, all, years, rule: ARTICLES.rule.includes(rule) ? rule : null, n: 0, stage: 'join', s: null, report: null, reports: [], offers: [], pact: {}, lines: [], naming: [], crews: [], own: new Set() });
+    Object.assign(this, { seats, seed: seed | 0, mix, all, years, hits: hits !== false, rule: ARTICLES.rule.includes(rule) ? rule : null, n: 0, stage: 'join', s: null, report: null, reports: [], offers: [], pact: {}, lines: [], naming: [], crews: [], own: new Set() });
     this.bots = seats.map((p, i) => p.bot ? B.makeBot(p.bot, (seed % 1e6) + i * 97 + 5) : null);
     this.standin = seats.map((p, i) => p.bot ? null : B.makeBot('honest', (seed % 1e6) + i * 131 + 11)); // plays a turn for someone who is missing
     this.home = this.pre(); this.feats = new Feats(seats.length);
@@ -97,7 +97,7 @@ export class Match {
   // ---------------------------------------------------------- founding
   do_join(inputs) {
     const used = [], quiz = this.seats.map((_, i) => inputs[i]?.quiz ? { e: clampQ(inputs[i].quiz.e), p: clampQ(inputs[i].quiz.p) } : undefined);
-    this.s = G.createGame({ names: this.seats.map(p => clean(p.name, 14) || 'Someone'), seed: this.seed, mix: this.mix, quiz, all: this.all, years: this.years });
+    this.s = G.createGame({ names: this.seats.map(p => clean(p.name, 14) || 'Someone'), seed: this.seed, mix: this.mix, quiz, all: this.all, years: this.years, hits: this.hits });
     const s = this.s; s.log = [];
     s.parties.forEach((p, i) => { const w = clean(inputs[i]?.party, 60); if (w && !used.includes(w)) { p.name = w; used.push(w); } else p.name = null; });
     s.parties.forEach((p, i) => { if (!p.name) { p.name = namesFor(s.players[i], used, 1, () => G.rand(s))[0]; used.push(p.name); } });
@@ -176,7 +176,7 @@ export class Match {
     this.acts = null; this.sat = null;
     const jobs = s.players.map(p => p.job), held = s.players.map(p => p.jailedUntil > s.year), heir = s.heir, favor = [...s.favor], bills = s.bills.map(b => ({ ...b, now: s.laws[b.law] })), seats = s.players.map(p => p.seats), problems = s.problems.map(x => ({ ...x })), about = Object.fromEntries(s.evidence.map(e => [e.id, { about: e.about, act: e.act }])), was = s.players.map(p => p.name), press = s.laws.press; s.last = [];
     const past = picture(s); G.resolveTwo(s, a); this.feats.december(past, s, a, s.log.slice(from), this.n - 1); if (!s.over) { B.botsLearn(s, this.bots); } this.names();
-    this.report = { type: 'december', year, gov, boss, press, from, to: s.log.length, before, after: this.snap(), moves: a.map(x => x.move), votes: a.map(x => x.votes), address: a.map(x => x.address), jobs, held, heir, favor, bills, seats, problems, about, names: was, last: s.last, eco: { ...s.eco }, missing }; this.stage = 'next';
+    this.report = { type: 'december', year, gov, boss, press, from, to: s.log.length, before, after: this.snap(), moves: a.map(x => x.move), votes: a.map(x => x.votes), address: a.map(x => x.address), jobs, held, heir, favor, bills, seats, problems, about, shots: s.shots.map(x => ({ ...x })), names: was, last: s.last, eco: { ...s.eco }, missing }; this.stage = 'next';
   }
 
   // ---------------------------------------------------------- civil war

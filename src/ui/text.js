@@ -32,6 +32,8 @@ export const MOVE = {
   generals: ['Court the generals', 'Gain support in the army.', 2],
   split: ['Leave your party', 'Walk out and lead your own party again.', 1],
   plot: ['Plot a coup', 'Needs army support. In the fall you can ask people to join you. Leaves strong evidence.', 3],
+  scheme: ['Plan an assassination', 'It takes a year to prepare, and Interior may hear about it. One try a game, and nobody can be targeted twice.', 3],
+  recover: ['Recover', 'You were shot. No free move until July.', 1],
   speech: ['Give a speech', 'Raise trust, or nudge a vote.', 1],
   rally: ['Hold a rally', 'Gain influence in one region.', 1],
   sway: ['Work the hallways', 'Bring about 7 independents to your side of a bill.', 1],
@@ -55,6 +57,7 @@ export const MOVE = {
   convention: ['Call a convention', 'Two-thirds of players can agree on a new kind of government.', 1],
   impeach: ['Move to impeach', 'Needs 60 votes and a public scandal. The worse the scandal, the more independents join in.', 1],
   coup: ['Launch the coup', 'You need army support, and friends help. Win and you decide what kind of country this is. Fail and you go to prison.', 3],
+  strike: ['Go through with it', 'About half miss, 4 in 10 wound, 1 in 10 kill. You may be caught on the spot, and it leaves strong evidence either way.', 3],
   rise: ['Start a civil war', 'Your regions take up arms. Everyone picks a side, and nothing else happens until one side wins. Once a game.', 3],
   rest: ['Sit in a cell', 'You are in prison this year.', 1],
 };
@@ -74,7 +77,7 @@ export function target(s, m) { // the "who or where" of a move, in words
   if (m.evidence != null) { const e = s.evidence.find(x => x.id === m.evidence); return e ? `${n(e.about)}: ${ACT[e.act]}` : 'A story'; }
   return '';
 }
-export const ACT = { steal: 'stealing public money', plot: 'plotting a coup', bribe: 'bribing congress', smear: 'planting false stories', sabotage: 'sabotaging a crisis', treason: 'helping the enemy', blackmail: 'blackmail' };
+export const ACT = { steal: 'stealing public money', plot: 'plotting a coup', bribe: 'bribing congress', smear: 'planting false stories', sabotage: 'sabotaging a crisis', treason: 'helping the enemy', blackmail: 'blackmail', scheme: 'planning an assassination', hit: 'an assassination attempt' };
 export const DUTY = {
   leader: ['National Program', 'Pick the big project the government works on. Three steps to finish.'],
   treasury: ['The budget', 'Set taxes, borrow if you must, and move up to three coins.'],
