@@ -1,6 +1,6 @@
 // Portraits: 64 by 80 pixels, built in layers, in the same style as Basis Points. No canvas needed to work one out,
 // so tests can check them. png() turns one into an image for the page and remembers it.
-import { BASE, ADD, OVER, HATS, WEAR, MARK } from './wardrobe.js';
+import { BASE, ADD, OVER, HATS, WEAR, MARK, grin } from './wardrobe.js';
 const HX={}; const C=h=>HX[h]||(HX[h]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
@@ -56,6 +56,7 @@ export function portrait(s){ const q=new Pic(s.bg||'#4a5a52'), skin=SK[s.skin], 
     const bc=shade(gray(X*7,ey)&&age>1?'#a9a49a':hc,.4), by=ey-5; for(let i=0;i<6;i++){ const xx=X-1+i, up=s.brow==='angry'?(a<0?i:5-i)*.42:s.brow==='worry'?(a<0?5-i:i)*.4:Math.abs(i-2.5)*.3; q.p(xx,by+Math.round(up),bc); if(s.brow!=='thin') q.p(xx,by+1+Math.round(up),bc); } }
   q.r(31,38,1,6,hl); q.r(33,38,1,6,md); q.r(30,44,5,1,md); q.p(29,43,md); q.p(35,43,dk); q.r(31,45,3,1,dk); if(s.nose==='small'){ q.r(31,38,3,4,shade(skin,.7)); } if(s.nose==='big'){ q.r(29,42,2,3,shade(skin,.66)); q.r(34,41,2,4,md); q.r(29,45,7,1,dk); }
   const lip=s.lip||mixHex('#'+shade(skin,.4).map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),'#8a3a34',.45); const L0=s.mouth||'flat'; q.r(28,49,9,1,lip); if(L0==='smirk'){ q.p(37,48,lip); q.p(38,47,lip); } if(L0==='smile'){ q.p(27,48,lip); q.p(37,48,lip); q.r(29,50,7,1,lip); } if(L0==='frown'){ q.p(27,50,lip); q.p(37,50,lip); } if(s.lip) q.r(29,50,7,1,lip); q.r(30,52,5,1,md);
+  if(o.grin||s.mark==='tooth') grin(q,{S:shade,skin},s.mark==='tooth');
   // age lines
   if(age>0){ for(const a of [-1,1]){ q.p(cx+a*6,41,md); q.p(cx+a*7,41,md); q.p(cx+a*8-(a<0?0:0),46,md); } }
   if(age>1){ for(const y of [27,30]) for(let x=27;x<38;x++) if((x+y)%5) q.p(x,y,md); for(const a of [-1,1]){ q.p(cx+a*9,42,md); q.p(cx+a*5,42,dk); q.p(cx+a*7,47,md); q.p(cx+a*7,48,md); q.p(cx+a*11,36,md); } }
@@ -92,7 +93,7 @@ export function portrait(s){ const q=new Pic(s.bg||'#4a5a52'), skin=SK[s.skin], 
     flow((x,y)=>{ const d=dx(x), top=14.6+.021*(d-1)**2+(d<-4?hash(x>>1,3)*2-.6:hash(x>>1,3)*.9)+(d>7?(d-7)**2*.11:0), line=25.2+(d>-3&&d<8?(d+3)*.36:d>=8?3.96-(d-8)*.5:0)+(d<-9?3:0)+hash(x>>1,6)*1.1; return Math.abs(d)<fw+2&&y>=top&&y<line; },.66); for(const [x0,y0,n] of [[18,23,2],[17,27,2],[20,18,2]]) for(let i=0;i<n;i++) q.p(x0-i*(y0>16?1:.5),y0-i*(y0>16?.5:1),shade(hc,.72)); }
   // facial hair
   const chopIn=y=>y<42?Math.max(9.4,fw-1.8):Math.max(5.6,Math.max(9.4,fw-1.8)-(y-41)*.95); // narrow beside the eyes, wide on the cheek
-  const B=s.beard, fh=(f,k)=>hair(f,k||.45);
+  const UNDER={pencil:null,chevron:null,handlebar:null,horseshoe:null,walrus:null,toothbrush:null,goatee:'soul',imperial:'soul',friendly:'chops'}, B=o.over?.includes('fakeface')&&s.beard in UNDER?UNDER[s.beard]:s.beard, fh=(f,k)=>hair(f,k||.45);
   if(B==='toothbrush') fh((x,y)=>x>=29&&x<=35&&y>=46&&y<=48,.3);
   if(B==='walrus') fh((x,y)=>{ const d=Math.abs(dx(x)); return y>=45+(d>3?(d-3)*.18:0)&&y<=49.4+(d>4?Math.min(3.6,(d-4)*.8):0)&&d<9.4; },.5);
   if(B==='handlebar') fh((x,y)=>{ const d=Math.abs(dx(x)); return d<11&&Math.abs(y-(47.4-(d>5?(d-5)**2*.11:0)))<(d<7?1.4:.9); });
