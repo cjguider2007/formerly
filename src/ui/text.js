@@ -2,16 +2,17 @@
 import { COUNTRIES, REGIONS, FOES, PROGRAMS, LAWS } from '../rules/data.js';
 export const JOB = { leader: 'President', treasury: 'Treasury', foreign: 'Foreign Affairs', war: 'War', interior: 'Interior', opposition: 'Opposition' };
 export const BLOC = { workers: 'Workers', landowners: 'Landowners', business: 'Business', army: 'The army', church: 'The church', city: 'City middle class' };
-export const jobName = (j, g) => j === 'leader' ? { republic: 'President', monarchy: 'Monarch', oneparty: 'Party chairman', dictatorship: 'Dictator' }[g] || 'Leader' : j === 'opposition' ? { republic: 'Opposition', monarchy: 'Out of office', oneparty: 'Sidelined wing', dictatorship: 'Banned opposition' }[g] || 'Opposition' : JOB[j];
-export const GOV = { republic: 'Republic', monarchy: 'Monarchy', oneparty: 'One-party state', dictatorship: 'Dictatorship' };
+export const jobName = (j, g) => j === 'leader' ? { republic: 'President', monarchy: 'Monarch', oneparty: 'Party chairman', dictatorship: 'Dictator', junta: 'Junta leader' }[g] || 'Leader' : j === 'opposition' ? { republic: 'Opposition', monarchy: 'Out of office', oneparty: 'Sidelined wing', dictatorship: 'Banned opposition', junta: 'Out of the cabinet' }[g] || 'Opposition' : JOB[j];
+export const GOV = { republic: 'Republic', monarchy: 'Monarchy', oneparty: 'One-party state', dictatorship: 'Dictatorship', junta: 'Junta' };
 export const HOW = {
   republic: 'Congress votes on everything. The president breaks ties, can veto, and can\'t serve two terms in a row.',
   monarchy: 'The crown decides which bills become law. The council can delay a decree by one year. Favor gets you influence, and maybe the throne.',
   oneparty: 'Everyone is a wing of one party. The party congress votes, and party regulars follow the chairman. The wings can throw the chairman out.',
   dictatorship: 'The dictator rules by decree. Everyone else answers at the yearly address. The dictator has to keep three backers happy.',
+  junta: 'The army runs the country, and votes are counted in troops. Whoever has more troops than the leader can demand the job. The leader steps down, or it is civil war. Elections are promised for a certain year.',
 };
 export const ARTICLE = {
-  rule: ['Who leads', { elected: 'An elected president', crown: 'A crowned monarch', party: 'The chairman of the only party', strongman: 'Whoever holds the army' }],
+  rule: ['Who leads', { elected: 'An elected president', crown: 'A crowned monarch', party: 'The chairman of the only party', strongman: 'Whoever holds the army', officers: 'A council of officers' }],
   term: ['President\'s term', { 4: '4 years', 6: '6 years' }],
   apportion: ['Seats in congress', { population: 'By population', equal: 'Equal per region' }],
   army: ['The army answers to', { leader: 'The president', minister: 'The War minister', regions: 'The regions' }],
@@ -32,6 +33,8 @@ export const MOVE = {
   generals: ['Court the generals', 'Gain support in the army.', 2],
   split: ['Leave your party', 'Walk out and lead your own party again.', 1],
   plot: ['Plot a coup', 'Needs army support. In the fall you can ask people to join you. Leaves strong evidence.', 3],
+  enlist: ['Raise troops', 'About 4,000 more soldiers in a region where people listen to you, or 8,000 where you lead.', 1],
+  lure: ['Lure someone\'s troops', 'Win over up to 8,000 of their soldiers. Army support helps, and so does a stolen coin.', 1],
   scheme: ['Plan an assassination', 'It takes a year to prepare, and Interior may hear about it. One try a game, and nobody can be targeted twice.', 3],
   recover: ['Recover', 'You were shot. No free move until July.', 1],
   speech: ['Give a speech', 'Raise trust, or nudge a vote.', 1],
@@ -57,6 +60,7 @@ export const MOVE = {
   convention: ['Call a convention', 'Two-thirds of players can agree on a new kind of government.', 1],
   impeach: ['Move to impeach', 'Needs 60 votes and a public scandal. The worse the scandal, the more independents join in.', 1],
   coup: ['Launch the coup', 'You need army support, and friends help. Win and you decide what kind of country this is. Fail and you go to prison.', 3],
+  demand: ['Demand the top job', 'You have more troops than the leader. They step down, or it is civil war.', 1],
   strike: ['Go through with it', 'About half miss, 4 in 10 wound, 1 in 10 kill. You may be caught on the spot, and it leaves strong evidence either way.', 3],
   rise: ['Start a civil war', 'Your regions take up arms. Everyone picks a side, and nothing else happens until one side wins. Once a game.', 3],
   rest: ['Sit in a cell', 'You are in prison this year.', 1],

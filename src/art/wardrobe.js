@@ -29,14 +29,14 @@ export const WARDROBE = {
     F('tassel', 'Tasseled cap and sash', 'Rule by decree for five years in a row', { t: 'dress', c: '#5a6a66', tab: '#d9ae44', sash: '#8f2b27', medals: 3, add: ['sash', 'furCollar'], hat: 'tassel' }),
     F('train', 'Tall cap and pocket watch', 'Finish a National Program', { t: 'punctual', hat: 'tallcap', over: ['watch'] })],
   junta: [
-    F('officer', 'Officer\'s uniform', '', { t: 'dress', c: '#4a5668', tab: '#d9ae44', medals: 1, hat: 'peaked', hc: '#4a5668' }, 1),
-    F('parade', 'Parade uniform', 'Keep every officer loyal for three years', { t: 'dress', c: '#33507a', medals: 8, add: ['frogging'], hat: 'plume' }, 1),
-    F('centurion', 'Crested helmet and mail shirt', 'Hold the promised elections on time', { t: 'mail', hat: 'galea' }, 1),
-    F('collar', 'High gold collar', 'Win a showdown when an officer demands your job', { t: 'marshal' }, 1),
-    F('turncoat', 'Coat of two armies', 'Take the top job with troops you lured from the last leader', { t: 'turncoat', hat: 'cocked' }, 1),
-    F('slouch', 'Slouch hat and silver cords', 'Demand the top job and overpower the officer who has it', { t: 'slouchcoat', hat: 'slouch' }, 1),
-    F('toomany', 'Way too many medals', 'Delay the elections three times', { t: 'toomany' }, 1),
-    F('buttons', 'Uniform missing its buttons', 'Be ousted by your own officers', { t: 'open', c: '#4a5668' }, 1)],
+    F('officer', 'Officer\'s uniform', '', { t: 'dress', c: '#4a5668', tab: '#d9ae44', medals: 1, hat: 'peaked', hc: '#4a5668' }),
+    F('parade', 'Parade uniform', 'Lead a junta for five years with nobody demanding your job', { t: 'dress', c: '#33507a', medals: 8, add: ['frogging'], hat: 'plume' }),
+    F('centurion', 'Crested helmet and mail shirt', 'Hold a junta\'s promised elections on time', { t: 'mail', hat: 'galea' }),
+    F('collar', 'High gold collar', 'Refuse an officer who demands your job, and win the war', { t: 'marshal' }),
+    F('turncoat', 'Coat of two armies', 'Lure troops from a junta leader, then take the job', { t: 'turncoat', hat: 'cocked' }),
+    F('slouch', 'Slouch hat and silver cords', 'Demand the top job from a junta leader who refuses, and win the war', { t: 'slouchcoat', hat: 'slouch' }),
+    F('toomany', 'Way too many medals', 'Put off a junta\'s elections three times', { t: 'toomany' }),
+    F('buttons', 'Uniform missing its buttons', 'Lose the top job to your own officers', { t: 'open', c: '#4a5668' })],
   cleric: [
     F('robe', 'Simple robe', '', { t: 'cassock', c: '#4c4238', add: ['sun'] }, 1),
     F('vestments', 'Gold-trimmed vestments', 'Keep the church\'s approval for five years', { t: 'cassock', c: '#2f5a58', add: ['stole', 'sun'], hat: 'sunhat' }, 1),
@@ -83,7 +83,7 @@ export const WARDROBE = {
     F('trash', 'Trash-can disguise', 'Be taken away while hiding', { t: 'can', hat: 'lid' })],
 };
 // How hard each one is to earn. A guess until achievements are measured in test games.
-const HARD = { easy: 'stovepipe ermine grinning bath buttons torn ink barrel kick flag pot plant egg trash', medium: 'centurion toomany slouch turncoat collar bandage vest sunking tudor hugecap tassel bicorne roman vestments pajamas cravat cash redcape paper buffblue crushed gman deerstalker march printer disguise', rare: 'furhat signs tricorne garden medals train parade redlining spike steel chalk rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
+const HARD = { easy: 'stovepipe ermine grinning bath buttons torn ink barrel kick flag pot plant egg trash', medium: 'centurion toomany turncoat bandage vest sunking tudor hugecap tassel bicorne roman vestments pajamas cravat cash redcape paper buffblue crushed gman deerstalker march printer disguise', rare: 'slouch collar furhat signs tricorne garden medals train parade redlining spike steel chalk rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
 for (const j in WARDROBE) { for (const w of WARDROBE[j]) w.level = !w.how ? 'free' : Object.keys(HARD).find(k => HARD[k].split(' ').includes(w.id)); WARDROBE[j].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level)); }
 export const EXTRA = [F('prison', 'Prisoner', 'Automatic in prison', { t: 'prison' }), F('exile', 'Exile', 'Automatic in exile', { t: 'overcoat', c: '#5a5048', tie: '#4a4a50', over: ['tag', 'suitcase'] }, 1)];
 

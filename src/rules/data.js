@@ -63,8 +63,8 @@ export const LAWS = {
 };
 
 // The "who leads" article decides the kind of government.
-export const GOV_OF = { elected: 'republic', crown: 'monarchy', party: 'oneparty', strongman: 'dictatorship' };
-export const GOVS = ['republic', 'monarchy', 'oneparty', 'dictatorship'];
+export const GOV_OF = { elected: 'republic', crown: 'monarchy', party: 'oneparty', strongman: 'dictatorship', officers: 'junta' };
+export const GOVS = ['republic', 'monarchy', 'oneparty', 'dictatorship', 'junta'];
 export const BACKERS = ['army', 'business', 'landowners'];
 export const SLOT_OF = { leader: 'program', war: 'army', interior: 'police', foreign: 'foreign', opposition: 'regions' }; // who speaks for which coins
 export const NEEDS = {
@@ -76,7 +76,7 @@ export const NEEDS = {
 };
 
 export const ARTICLES = {
-  rule:      ['elected', 'crown', 'party', 'strongman'],
+  rule:      ['elected', 'crown', 'party', 'strongman', 'officers'],
   term:      [4, 6],
   apportion: ['population', 'equal'],
   army:      ['leader', 'minister', 'regions'],
@@ -138,8 +138,8 @@ export const TUNE = {
   backerDrift: 7,
   backerPay: 19,
   backerSnaps: 24,
-  unrest: { republic: 0, monarchy: 0.6, oneparty: 0.8, dictatorship: 1.3 },   // anger added to every region each year
-  drive: { republic: 0, monarchy: 0.05, oneparty: 0.1, dictatorship: 0.14 },  // how much easier the National Program is
+  unrest: { republic: 0, monarchy: 0.6, oneparty: 0.8, dictatorship: 1.3, junta: 1.0 },   // anger added to every region each year
+  drive: { republic: 0, monarchy: 0.05, oneparty: 0.1, dictatorship: 0.14, junta: 0.08 },  // how much easier the National Program is
   revolt: 34,               // average anger where a revolution becomes possible
   strikeOdds: 0.06,
   crisisBase: 0.9,
@@ -155,7 +155,10 @@ export const TUNE = {
   coupArmy: 40,
   coupAlone: 65,          // army support at which generals move without anyone else on board
   coupRegion: 0.02, coupCapital: 0.08, coupWarned: 0.15, // odds for each region you lead, for the capital, and lost if someone talks
-  war: { riseArmy: 26, base: [9, 10.5], armyPer: 9, popPer: 9, dig: 1.8, walls: 1.2, nerve: 1.2, weary: 3, serve: 1.3, win: 3, winLead: 6, us: 8.5, them: 14, threat: 0.045, attack: 0.55, eager: 3.4, treason: 0.8 }, // riseArmy = army support needed to start one; dig = how much holding helps
+  war: { riseArmy: 26, base: [9, 10.5], armyPer: 9, perBlock: 0.45, popPer: 9, dig: 1.8, walls: 1.2, nerve: 1.2, weary: 3, serve: 1.3, win: 3, winLead: 6, us: 8.5, them: 14, threat: 0.045, attack: 0.55, eager: 3.4, treason: 0.8 }, // riseArmy = army support needed to start one; dig = how much holding helps
   hit: { kill: 0.1, wound: 0.4, caught: { kill: 0.3, wound: 0.4, miss: 0.5 }, plan: 50, trail: 85, watch: 0.14, nerve: 0.4 }, // assassination: odds of each result, of being caught on the spot, how much proof the plan and the shot leave, and how sharp Interior is
+  // the junta. Troops come in blocks of 4,000. perHead = blocks per player when it starts, room = how many the country can pay for,
+  // wait = years between demands, colonels = blocks that belong to nobody and lean with public opinion
+  junta: { perHead: 4, edge: 1, room: 18, perCoin: 2, wait: 3, colonels: 3, lure: 0.34, first: 2, last: 6, vow: 4, grace: 2, nerve: 0.9 },
   thiefTrail: 9,          // how much louder each theft is than the one before
 };

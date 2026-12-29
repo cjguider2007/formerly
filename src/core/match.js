@@ -151,7 +151,7 @@ export class Match {
       const b = this.brain(i, inputs); if (b) return b.one(G.view(s, i, false), this.pact[i]);
       const w = inputs[i], d = w.duty || {}, duty = { ...(G.dutyOptions(s, s.players[i])[Number.isInteger(d.pick) ? d.pick : 0] || {}) };
       if (s.players[i].job === 'treasury') Object.assign(duty, { tax: Math.sign(+d.tax || 0), borrow: Math.max(0, Math.min(2, Math.round(+d.borrow || 0))), budget: d.budget ? Object.fromEntries(SLOTS.map(k => [k, Math.max(0, Math.min(12, Math.round(+d.budget[k] || 0)))])) : null });
-      if (Number.isInteger(d.heir)) duty.heir = d.heir; if (d.pay) duty.pay = String(d.pay);
+      if (Number.isInteger(d.heir)) duty.heir = d.heir; if (d.pay) duty.pay = String(d.pay); if (Number.isInteger(d.gift) && s.players[d.gift]) duty.gift = d.gift; if (Number.isInteger(d.vow)) duty.vow = d.vow;
       return { duty, move: this.legal(i, w.move, 1), bill: G.legalBills(s).find(x => w.bill && G.sameBill(x, w.bill)) || null };
     });
     const moves = o.map(x => x.move), was = picture(s); G.resolveOne(s, o); this.feats.spring(was, s, moves, s.log.slice(from), this.n - 1); this.names();
@@ -161,7 +161,7 @@ export class Match {
     const s = this.s; this.sat = { before: this.snap(), from: s.log.length, missing: this.humans().filter(i => !inputs[i]) }; this.nameVote(inputs); deals.forEach(d => this.deal(d));
     this.acts = this.seats.map((_, i) => {
       const b = this.brain(i, inputs); if (b) return b.two(G.view(s, i, false)); const w = inputs[i];
-      return { move: this.legal(i, w.move, 2), votes: null, impeach: !!w.impeach, decree: Number.isInteger(w.decree) ? w.decree : 0, decrees: [], ask: !!w.ask && !!SLOT_OF[s.players[i].job], address: 'dodge', answer: ['deny', 'confess', 'accuse'].includes(w.answer) ? w.answer : 'deny', charter: w.charter || null, after: w.after || null, fallback: w.fallback === 'war' ? 'war' : null };
+      return { move: this.legal(i, w.move, 2), votes: null, impeach: !!w.impeach, decree: Number.isInteger(w.decree) ? w.decree : 0, decrees: [], ask: !!w.ask && !!SLOT_OF[s.players[i].job], address: 'dodge', answer: ['deny', 'confess', 'accuse'].includes(w.answer) ? w.answer : 'deny', charter: w.charter || null, after: w.after || null, fallback: w.fallback === 'war' ? 'war' : null, stand: w.stand === 'fight' ? 'fight' : 'yield', polls: w.polls === 'hold' ? 'hold' : 'delay' };
     });
     this.stage = 'chamber';
   }
@@ -174,9 +174,9 @@ export class Match {
       return { ...x, votes: Array.from({ length: n }, (_, k) => !!w.votes?.[k]), tie: !!w.tie, veto: Number.isInteger(w.veto) ? w.veto : null, decrees: Array.isArray(w.decrees) ? w.decrees.filter(Number.isInteger) : [], address: ['pledge', 'dodge', 'object'].includes(w.address) ? w.address : 'dodge' };
     });
     this.acts = null; this.sat = null;
-    const jobs = s.players.map(p => p.job), held = s.players.map(p => p.jailedUntil > s.year), heir = s.heir, favor = [...s.favor], bills = s.bills.map(b => ({ ...b, now: s.laws[b.law] })), seats = s.players.map(p => p.seats), problems = s.problems.map(x => ({ ...x })), about = Object.fromEntries(s.evidence.map(e => [e.id, { about: e.about, act: e.act }])), was = s.players.map(p => p.name), press = s.laws.press; s.last = [];
+    const jobs = s.players.map(p => p.job), held = s.players.map(p => p.jailedUntil > s.year), heir = s.heir, favor = [...s.favor], bills = s.bills.map(b => ({ ...b, now: s.laws[b.law] })), seats = s.players.map(p => p.seats), troops = s.units ? s.players.map(p => G.blocks(s, p)) : null, units = s.units ? s.units.map(u => [...u]) : null, problems = s.problems.map(x => ({ ...x })), about = Object.fromEntries(s.evidence.map(e => [e.id, { about: e.about, act: e.act }])), was = s.players.map(p => p.name), press = s.laws.press; s.last = [];
     const past = picture(s); G.resolveTwo(s, a); this.feats.december(past, s, a, s.log.slice(from), this.n - 1); if (!s.over) { B.botsLearn(s, this.bots); } this.names();
-    this.report = { type: 'december', year, gov, boss, press, from, to: s.log.length, before, after: this.snap(), moves: a.map(x => x.move), votes: a.map(x => x.votes), address: a.map(x => x.address), jobs, held, heir, favor, bills, seats, problems, about, shots: s.shots.map(x => ({ ...x })), names: was, last: s.last, eco: { ...s.eco }, missing }; this.stage = 'next';
+    this.report = { type: 'december', year, gov, boss, press, from, to: s.log.length, before, after: this.snap(), moves: a.map(x => x.move), votes: a.map(x => x.votes), address: a.map(x => x.address), jobs, held, heir, favor, bills, seats, troops, units, problems, about, shots: s.shots.map(x => ({ ...x })), names: was, last: s.last, eco: { ...s.eco }, missing }; this.stage = 'next';
   }
 
   // ---------------------------------------------------------- civil war
@@ -191,8 +191,8 @@ export class Match {
   }
   do_peace(inputs) {
     if (this.s.war.kind === 'foreign') { const s = this.s, w = s.war, b = w.leaders[0], from = s.log.length, year = s.year, brain = this.brain(b, inputs), want = w.won ? [] : brain ? brain.spoils(G.view(s, b, false)) : Array.isArray(inputs[b].want) ? inputs[b].want.map(String).slice(0, 9) : [], gen = w.posts[0].war ?? null, hold = [...w.hold], side = [...w.side]; const r = W.settle(s, want); this.feats.home(s, { ...r, gen, by: w.by }, this.n - 1); this.names(); this.report = { ...r, type: 'peace', foreign: true, year, from, to: s.log.length, boss: b, hold, side }; this.stage = 'next'; return; }
-    const s = this.s, w = s.war, b = w.leaders[w.won], from = s.log.length, year = s.year, brain = this.brain(b, inputs), x = brain ? brain.terms(G.view(s, b, false)) : { fates: inputs[b].fates || {}, articles: inputs[b].articles || {} }, side = [...w.side], hold = [...w.hold], how = w.how, won = w.won, began = w.began;
-    const fates = W.peace(s, x); this.feats.peace(s, { side, won, how, began, boss: b, fates }, this.n - 1); this.names(); this.report = { type: 'peace', year, from, to: s.log.length, side, hold, won, how, boss: b, fates }; this.stage = 'next';
+    const s = this.s, w = s.war, b = w.leaders[w.won], from = s.log.length, year = s.year, brain = this.brain(b, inputs), x = brain ? brain.terms(G.view(s, b, false)) : { fates: inputs[b].fates || {}, articles: inputs[b].articles || {} }, side = [...w.side], hold = [...w.hold], how = w.how, won = w.won, began = w.began, demand = !!w.demand, old = w.leaders[0], lured = !!s.players[began].lured?.[old];
+    const fates = W.peace(s, x); this.feats.peace(s, { side, won, how, began, boss: b, fates, demand, old, lured }, this.n - 1); this.names(); this.report = { type: 'peace', year, from, to: s.log.length, side, hold, won, how, boss: b, fates }; this.stage = 'next';
   }
   do_next() {}
 }

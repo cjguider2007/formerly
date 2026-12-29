@@ -18,10 +18,10 @@ const T = TUNE.war;
 export const lands = (s, p) => s.regions.flatMap((r, i) => r.lost == null && r.inf.every((x, k) => k === p.id || x < r.inf[p.id]) ? [i] : []); // where this player leads
 export const canRise = (s, p) => !s.war && !s.warred && p.job !== 'leader' && p.jailedUntil <= s.year && lands(s, p).length >= 2 && p.army >= T.riseArmy && s.year - s.start >= 2 && s.start + s.years - s.year >= 3;
 
-export function begin(s, by, failed = false) {
+export function begin(s, by, failed = false, demand = false) { // demand = a junta leader refused to step down
   const boss = G.leader(s); s.warred = true; delete s.marching; delete s.threat;
-  s.war = { since: s.year + 1, half: 0, leaders: [boss.id, by.id], began: by.id, failed, side: s.players.map(p => p.id === boss.id ? 0 : p.id === by.id ? 1 : null), switched: s.players.map(() => false), hold: null, troops: [0, 0], morale: [0, 0], owed: [0, 0], posts: [{}, {}], hurt: s.regions.map(() => 0), aid: s.countries.map(() => null), claim: lands(s, by), won: null };
-  G.note(s, 'rising', `${by.name} calls ${names(lands(s, by))} to arms. It is civil war.`); G.legacy(by, -1, 'rising');
+  s.war = { since: s.year + 1, half: 0, leaders: [boss.id, by.id], began: by.id, failed, side: s.players.map(p => p.id === boss.id ? 0 : p.id === by.id ? 1 : null), switched: s.players.map(() => false), hold: null, troops: [0, 0], morale: [0, 0], owed: [0, 0], posts: [{}, {}], hurt: s.regions.map(() => 0), aid: s.countries.map(() => null), claim: s.units ? [] : lands(s, by), won: null, ...(demand ? { demand: true } : {}) };
+  G.note(s, 'rising', demand ? `${boss.name} refuses to step down. The army splits in two. It is civil war.` : `${by.name} calls ${names(lands(s, by))} to arms. It is civil war.`); G.legacy(by, -1, 'rising');
   for (const q of s.promises) if (q.open) { q.open = false; q.lapsed = true; } // old deals are off
   Object.assign(s, { bills: [], needs: [], nextNeeds: [], asks: [], requests: [], problems: [], pending: null, backing: {}, warned: {}, emergency: 0, last: [], taps: [] });
   by.plot = 0; s.players.forEach(p => { p.jailedUntil = Math.min(p.jailedUntil, s.year); delete p.lostJob; delete p.abdicated; }); // the jails open
@@ -30,9 +30,9 @@ export function begin(s, by, failed = false) {
 // picks[id] = 0, 1 or 2. Regions follow whoever they already listen to; the capital starts with the government.
 export function takeSides(s, picks) {
   const w = s.war; w.side = w.side.map((x, i) => x ?? (picks[i] === 0 || picks[i] === 1 ? picks[i] : 2));
-  w.hold = s.regions.map((r, i) => { if (r.lost != null) return 9; if (i === CAPITAL) return 0; const v = [0, 0]; let own = -1; r.inf.forEach((x, k) => { if (w.side[k] < 2) v[w.side[k]] += x; else own = Math.max(own, x); }); return w.claim.includes(i) ? 1 : own > v[0] && own > v[1] ? 2 : v[1] > v[0] ? 1 : 0; });
+  w.hold = s.regions.map((r, i) => { if (r.lost != null) return 9; if (i === CAPITAL) return 0; const camp = [0, 1, 2].map(k => s.units ? sum(s.players.filter(p => w.side[p.id] === k).map(p => s.units[p.id][i] || 0)) : 0); if (camp[0] !== camp[1] && Math.max(camp[0], camp[1]) >= camp[2]) return camp[0] > camp[1] ? 0 : 1; if (camp[2] > Math.max(camp[0], camp[1])) return 2; const v = [0, 0]; let own = -1; r.inf.forEach((x, k) => { if (w.side[k] < 2) v[w.side[k]] += x; else own = Math.max(own, x); }); return w.claim.includes(i) ? 1 : own > v[0] && own > v[1] ? 2 : v[1] > v[0] ? 1 : 0; });
   const order = s.regions.map((_, i) => i).filter(i => i !== CAPITAL && s.regions[i].lost == null).sort((a, b) => s.regions[b].inf[w.leaders[1]] - s.regions[a].inf[w.leaders[1]] || a - b); for (const i of order) if (w.hold.filter(h => h === 1).length < 3) w.hold[i] = 1;
-  for (const k of [0, 1]) { const own = s.players.filter(p => w.side[p.id] === k); w.troops[k] = T.base[k] + (k ? 0 : s.budget.army * 0.8 + (s.articles.army === 'regions' ? -1.5 : 0)) + sum(own.map(p => p.army)) / T.armyPer + sum(w.hold.map((h, i) => h === k ? REGIONS[i].pop : 0)) / T.popPer; }
+  for (const k of [0, 1]) { const own = s.players.filter(p => w.side[p.id] === k); w.troops[k] = T.base[k] + (k ? 0 : s.budget.army * 0.8 + (s.articles.army === 'regions' ? -1.5 : 0)) + (s.units ? sum(own.map(p => G.blocks(s, p))) * T.perBlock + sum(own.map(p => p.army)) / (T.armyPer * 3) : sum(own.map(p => p.army)) / T.armyPer) + sum(w.hold.map((h, i) => h === k ? REGIONS[i].pop : 0)) / T.popPer; }
   const boss = P(s, w.leaders[0]), angry = sum(s.regions.map(r => r.resent + r.buried)) / 8; w.morale = [clamp(62 + (boss.trust - 50) / 2 - angry / 6, 35, 85), clamp(56 + (P(s, w.leaders[1]).trust - 50) / 3 + angry / 3 + (w.failed ? -5 : 0), 35, 85)];
   s.players.forEach(p => { if (w.side[p.id] === 2) G.trust(s, p, 1); }); s.phase = 'muster';
   G.note(s, 'war', `The government holds ${w.hold.filter(h => h === 0).length} regions, the rebels ${w.hold.filter(h => h === 1).length}.`);
@@ -202,9 +202,10 @@ export function peace(s, { fates = {}, articles = {} } = {}) {
     if (f === 'exile') { s.regions.forEach(r => { r.inf[id] *= 0.45; }); p.army = 0; p.jailedUntil = s.year + 3; p.exiled = s.year + 3; led.forEach(i => { s.regions[i].resent += 14; }); G.trust(s, boss, -4); } }
   for (const p of s.players) if (w.side[p.id] === k) G.legacy(p, p === boss ? T.winLead : T.win, 'won war'); if (w.side.includes(2)) s.players.filter(p => w.side[p.id] === 2).forEach(p => G.legacy(p, 0.8, 'stayed out'));
   G.legacy(P(s, w.leaders[1 - k]), -1.5, 'lost war');
+  if (s.units) { for (const p of s.players) if (w.side[p.id] < 2) G.disband(s, p, Math.floor(G.blocks(s, p) / 5)); for (const id of losers) G.moveBlocks(s, P(s, id), boss, out[id] === 'exile' ? 99 : Math.ceil(G.blocks(s, P(s, id)) * (out[id] === 'weaken' ? 0.7 : 0.35))); s.demanded = s.year; } // the winner takes in most of the beaten army
   for (const q in ARTICLES) if (ARTICLES[q].some(x => String(x) === String(articles[q]))) s.articles[q] = ARTICLES[q].find(x => String(x) === String(articles[q]));
   const gov = GOV_OF[articles.rule] || s.government; if (articles.courts) s.laws.courts = articles.courts === 'independent' ? Math.min(1, s.laws.courts) : Math.max(2, s.laws.courts); if (articles.rights) { const r = ARTICLES.rights.indexOf(s.articles.rights); s.laws.press = clamp(s.laws.press, r, r + 2); s.laws.policing = clamp(s.laws.policing, r, r + 2); }
-  s.players.forEach(p => { p.army = clamp(p.army, 0, 100); delete p.lostJob; delete p.longshot; }); s.lastWar = { won: k, how: w.how, leaders: [...w.leaders], side: [...w.side], from: w.since, to: s.year, fates: out }; s.stats.wars = (s.stats.wars || 0) + 1; delete s.war;
+  s.players.forEach(p => { p.army = clamp(p.army, 0, 100); delete p.lostJob; delete p.longshot; }); s.lastWar = { won: k, how: w.how, leaders: [...w.leaders], side: [...w.side], from: w.since, to: s.year, fates: out, ...(w.demand ? { demand: true } : {}) }; s.stats.wars = (s.stats.wars || 0) + 1; delete s.war;
   if (gov !== s.government) G.applyGov(s, gov); if (gov === 'republic' && old && old !== boss) s.lastLeader = old.id;
   G.install(s, boss.id, `${boss.name} leads the country after the war.`); if (s.government === 'republic') s.termEnds = s.year + s.articles.term;
   s.players.forEach(p => { if (p !== boss) p.job = 'opposition'; }); G.elections(s); s.problems = []; s.stalled = false;

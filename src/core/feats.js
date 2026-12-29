@@ -38,9 +38,10 @@ export class Feats {
         if (g === 'monarchy') { m.reign = trouble ? 0 : m.reign + 1; if (m.reign >= 5) win('garden'); if (now !== i && !died && !quit) win('ermine'); if (now === i && s.government === 'monarchy') { if (s.year - s.reignStart >= 8) win('imperial'); if (s.year - s.reignStart >= 10) win('sunking'); } }
         if (g === 'oneparty') { if (voted) win('grinning'); if (has('challenge', /challenges the chairman and loses/) || failed || has('convention', /Only/)) win('hugecap'); if (built && !seized) win('medals'); }
         if (g === 'dictatorship') { if (seized || fell) win('bath'); if (failed) win('bicorne'); if (built && !seized) win('train'); if (now === i && s.government === g && s.year - s.reignStart >= 5) win('tassel'); if (s.government === 'republic' && !thrown && (acts[i]?.charter === 'republic' || (act.do === 'convention' && act.gov === 'republic') || a.laws.voting > s.laws.voting)) win('roman'); }
+        if (g === 'junta') { const asked = L.some(x => x.kind === 'demand'), gone = asked && now !== i; if (has('polls', /keeps the promise/) && a.vow?.delays === 0) win('centurion'); if ((p.delays || 0) >= 3) win('toomany'); if (seized || fell || gone) win('buttons'); m.steady = asked || now !== i ? 0 : (m.steady || 0) + 1; if (m.steady >= 5) win('parade'); }
         if (thrown) win('toothbrush'); if (now !== i) { m.toppled = true; m.rivals = false; } else if (s.year >= a.termEnds) m.rivals = false;
       } else m.reign = 0;
-      if (now === i && !top) { if (g === 'monarchy' && s.government === 'monarchy' && a.heir === i && !seized) win('tudor'); if (m.bungled) win('patch'); if (m.walked) win('earring'); }
+      if (now === i && !top) { if (g === 'junta' && s.government === 'junta' && was.lured?.[b] && L.some(x => x.kind === 'demand' && x.about === i)) win('turncoat'); if (g === 'monarchy' && s.government === 'monarchy' && a.heir === i && !seized) win('tudor'); if (m.bungled) win('patch'); if (m.walked) win('earring'); }
       if (act.do === 'coup' && failed && s.players[i].jailedUntil > a.year) m.bungled = true;
       if (job === 'treasury' && s.eco.debt <= 25) win('redlining');
       if (job === 'foreign' && s.countries.filter(c => c.view > 62).length >= 3) win('spike');
@@ -65,7 +66,7 @@ export class Feats {
       if ((p.stole || 0) > (was.stole || 0) && p.job === 'treasury') m.till = true; if (p.fund >= 3) this.win(i, 'monocle', n); });
   }
   home(s, w, n) { s.players.forEach((p, i) => { this.mem[i].general = null; if (w.won === 0 && i === w.gen) { this.win(i, 'crushed', n); if (w.got.includes('land')) this.win(i, 'furhat', n); } if (w.won === 1 && i === w.by) this.win(i, 'flag', n); }); } // back from a foreign war
-  peace(s, w, n) { s.players.forEach((p, i) => { if (w.side[i] === w.won && this.mem[i].general === w.won) this.win(i, 'crushed', n); this.mem[i].general = null; if (i === w.began && w.won === 0) this.win(i, 'flag', n); if (i === w.boss && s.government === 'monarchy') this.win(i, 'tricorne', n); }); }
+  peace(s, w, n) { if (w.demand) { this.win(w.boss, w.boss === w.began ? 'slouch' : 'collar', n); if (w.boss === w.began) { this.win(w.old, 'buttons', n); if (w.lured) this.win(w.boss, 'turncoat', n); } } s.players.forEach((p, i) => { if (w.side[i] === w.won && this.mem[i].general === w.won) this.win(i, 'crushed', n); this.mem[i].general = null; if (i === w.began && w.won === 0) this.win(i, 'flag', n); if (i === w.boss && s.government === 'monarchy') this.win(i, 'tricorne', n); }); }
   always(i, s, L, n) {
     const m = this.mem[i]; if (s.players[i].fund >= 3) this.win(i, 'monocle', n);
     for (const x of L) if (x.kind === 'scandal' && x.about === i) { if (/stealing/.test(x.text)) m.robber = true; if (++m.scandals >= 2) this.win(i, 'plaster', n); }
