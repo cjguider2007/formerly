@@ -93,6 +93,10 @@ function glow(X,Y,r,col,s){ const c=C(col); for(let y=Math.floor(Y-r);y<=Y+r;y++
 function cord(pts){ let n=0; for(let k=0;k<pts.length-1;k++){ const a=pts[k], b=pts[k+1], L2=Math.hypot(b[0]-a[0],b[1]-a[1]), steps=Math.ceil(L2/1.1), nx=-(b[1]-a[1])/L2, ny=(b[0]-a[0])/L2;
   for(let s=0;s<steps;s++,n++){ const t=s/steps, w=Math.sin(n*1.5)*1.7, q=pj([a[0]+(b[0]-a[0])*t+nx*w, a[1]+(b[1]-a[1])*t+ny*w, 1.2+Math.cos(n*1.5)]); const i=Math.round(q[0]), j=Math.round(q[1]); put(i,j,C('#1a171e')); put(i,j+1,C('#1a171e')); if(n%2) put(i,j-1,C('#4a4652')); } } }
 const bez=(p0,p1,p2,p3,n=24)=>{ const a=[]; for(let k=0;k<=n;k++){ const t=k/n,u=1-t; a.push([u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0], u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]); } return a; };
+PAL.pres={wood:['#241009','#4e2616','#5f301c','#733d24'], blot:['#22344a','#1a283a','#c9a24a'], wall:['#4a4030','#524735'], tint:['#1c120c','#f8e4b8'], ta:.2, edge:['#94603a','#6a4024']};
+PAL.tres={wood:['#1c140c','#3e2c18','#4b3720','#5b4429'], blot:['#1f4433','#183628','#b8954a'], wall:['#2f3a30','#364237'], tint:['#10180f','#f0e2a8'], ta:.22, edge:['#86683c','#5c4526']};
+PAL.war={wood:['#1d1a10','#3f3a22','#4d4629','#5c5432'], blot:['#5a5436','#4a452c','#8a7f50'], wall:['#3a4032','#41483a'], tint:['#14160c','#ece4b4'], ta:.2, edge:['#8a7a4a','#5a5030']};
+PAL.forn={wood:['#2a1c12','#6a4a2c','#7a5836','#8a6640'], blot:['#26405a','#1e3448','#c9a24a'], wall:['#2c3a4a','#334254'], tint:['#121826','#f0e4c8'], ta:.2, edge:['#b8905a','#7a5a36']};
 PAL.int={wood:['#17110d','#33241b','#402d21','#4c3728'], blot:['#4a1f22','#38161a','#8a7a4a'], wall:['#262b28','#2d332f'], tint:['#0c1412','#e2e0b4'], ta:.24, edge:['#6a4e38','#48331f']};
 function runScene(cv,camO,env,build,postO,after){
   begin(cv,camO.w||480,270); reseed(); setCam(camO); env.farY=env.farY??pj([0,env.horizon||230,0])[1];
@@ -155,4 +159,13 @@ function cigarAshtrayParts(pressure){ const tray=lathe([[16,0],[18.4,6.4],[15.6,
   const spots=[[-30,4,-1],[22,-3,3],[140,-2,-5],[70,5,6],[-75,-6,-6],[200,0,8]];
   for(let i=0;i<n;i++){ const [a,dx,dy]=spots[i%spots.length]; parts.push(...cigarParts(a*D,i===n-1?22:9+((i*5)%6),dx,dy)); }
   return parts; }
-export { T, box, texTop, texSide, lathe, plane, extrude, rectP, chamP, runScene, PAL, cord, bez, glow, phoneParts, mugParts, nameplateParts, lampParts, pencilParts, cigarAshtrayParts };
+function phoneColored(o,col,hcol){ const parts=phoneParts(o); const rec=(fs,a,b)=>fs.map(f=>({...f,m:f.m===a?b:f.m})); return parts.map(fs=>rec(rec(fs,'#38343f',col),'#4a4553',hcol)); }
+function penStandParts(){ const b=box(26,18,5,'#d6d1c6'); const mt=new Tex(26,18,'#d6d1c6'); mt.line(2,3,14,15,'#a8a196'); mt.line(10,2,24,12,'#bcb5aa'); texTop(b[0],mt);
+  const holder=T(lathe([[3,0],[2.4,7]],'#c9a24a',{metal:1,n:10}),{rx:-28*D,x:4,y:1,z:5}); const pen=T(lathe([[1.5,0],[1.5,24],[1.6,26],[1.5,30],[.4,34]],'#17161a',{n:8,mats:['#17161a','#d6b45c','#17161a','#d6b45c']}),{rx:-28*D,x:4,y:2,z:6});
+  return [b,holder,pen]; }
+function vetoStampParts(){ const pad=box(16,10,4,'#2a2a2a'); const pt=new Tex(16,10,'#a8232b'); pt.text('VETO',8,2.5,'#f2ecdc',{align:'center'}); const handle=T(lathe([[3,4],[2.2,6],[2.2,12],[4,14],[4,17],[0,18]],'#4a2c1a',{n:12}),{}); return [pad,handle]; }
+function cupParts(){ return [lathe([[8,0],[10.5,24]],'#f2ede2',{n:20,capTex:coffeeTex(10.5),mats:['#f2ede2']}), lathe([[9.1,8],[10,16]],'#b0864f',{n:20})]; }
+function clippingParts(k,head){ const b=box(20,13,.4,'#e9e2cf'); const t=new Tex(20,13,'#e9e2cf',k,k*.9); t.rect(1,1.5,18,2.4,'#2a2622'); for(let r=0;r<3;r++) t.rect(1,6+r*2.3,16,.6,'#8e877a'); texTop(b[0],t); return [b]; }
+function pizzaParts(k){ const base=box(46,46,3,'#c8a774'); const inside=new Tex(46,46,'#b8955e',k,k*.9); inside.disc(23,23,19,'#e0b45a'); inside.disc(23,23,16.5,'#d8533a'); for(const [x,y] of [[16,18],[28,15],[22,28],[31,27],[14,29]]) inside.disc(x,y,2.2,'#8a2a20'); for(let a=0;a<3;a++){ const t0=(200+a*40)*D; for(let r=0;r<20;r++) for(let w=-1;w<=1;w++) inside.px((23+Math.cos(t0)*r)*inside.sx+w,(23+Math.sin(t0)*r)*inside.sy,'#b8955e'); } inside.ring(23,23,0,20,'#b8955e',200,290); texTop(base[0],inside);
+  const lid=T(T(box(46,46,1.6,'#d4b483'),{y:-23}),{rx:-58*D,y:23,z:3}); return [base,lid]; }
+export { T, box, texTop, texSide, lathe, plane, extrude, rectP, chamP, runScene, PAL, cord, bez, glow, phoneParts, mugParts, nameplateParts, lampParts, pencilParts, cigarAshtrayParts, phoneColored, penStandParts, vetoStampParts, cupParts, clippingParts, pizzaParts };

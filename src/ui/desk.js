@@ -6,6 +6,7 @@ const room = el('div', 'room'), stage = el('div', 'set'), cv = el('canvas', ''),
 let ready = false, now = null, act = null, seen = '', at = null, wide = 480; // how many dots across the room is: more on a wide window, so nothing gets cropped
 export const has = Desks.has;
 fonts().finally(() => { ready = true; paint(); });
+{ const c = el('canvas', ''); Desks.table(c); document.documentElement.style.setProperty('--wood', `url(${c.toDataURL()})`); }
 function paint() {
   if (!ready || !now) return; const k = JSON.stringify(now.scene) + wide; if (k !== seen) { seen = k; const spots = Desks.draw(cv, { ...now.scene, wide }); hot.replaceChildren(); const count = {};
     for (const s of spots.slice().sort((a, b) => b.w * b.h - a.w * a.h)) { const b = el('button', 'spot'), i = count[s.id] = (count[s.id] || 0) + 1; b.id = `spot-${s.id}${i > 1 ? i : ''}`; b.dataset.s = s.id; if (i > 1) b.tabIndex = -1; const p = 2, x = Math.max(0, s.x - p), y = Math.max(0, s.y - p); b.style.cssText = `left:${x / wide * 100}%;top:${y / 2.7}%;width:${(Math.min(wide, s.x + s.w + p) - x) / wide * 100}%;height:${(Math.min(270, s.y + s.h + p) - y) / 2.7}%`; hot.append(b); } }
@@ -19,5 +20,5 @@ let left = null; room.addEventListener('scroll', () => { left = room.scrollLeft;
 function fit() { // cover the window; on a tall phone the desk is wider than the screen, so you slide along it
   if (!room.isConnected) return; const w = room.clientWidth, h = room.clientHeight, s = Math.max(w / 660, h / 270); wide = Math.max(480, Math.min(660, Math.ceil(w / s / 2) * 2)); stage.style.width = `${wide * s}px`; stage.style.height = `${270 * s}px`; stage.style.marginTop = `${Math.min(0, (h - 270 * s) * .35)}px`; const over = wide * s - w; room.scrollLeft = left == null ? over * .46 : left;
 }
-addEventListener('resize', () => { left = null; fit(); paint(); });
+let size = ''; new ResizeObserver(() => { const k = `${room.clientWidth}x${room.clientHeight}`; if (k === size || !room.clientWidth) return; if (size.split('x')[0] !== k.split('x')[0]) left = null; size = k; fit(); paint(); }).observe(room);
 export function showDesk(slot, data, onPick) { now = data; act = onPick; slot.append(room); fit(); paint(); show(null); }
