@@ -56,7 +56,7 @@ export const WARDROBE = {
     F('field', 'Field uniform', '', { t: 'field', c: '#97887a' }),
     F('pot', 'Cooking pot helmet', 'Leave the army with no money for a year', { t: 'field', c: '#8a7a68', add: ['patched'], hat: 'pot' }),
     F('crushed', 'Crushed cap and open collar', 'Win a war', { t: 'khaki', hat: 'crushed' }, 1),
-    F('mud', 'Muddy trench coat', 'Win a battle at long odds', { t: 'greatcoat', c: '#7a6a48', shut: 1, b: '#4a3a26', add: ['mud'], hat: 'helmet' }, 1),
+    F('steel', 'Steel helmet and field jacket', 'Win a battle at long odds', { t: 'zipper', hat: 'steel' }, 1),
     F('engineer', 'Engineer\'s coveralls', 'Finish a National Program while in the job', { t: 'coveralls', hat: 'hardhat', over: ['plans'] }),
     F('flag', 'Gold-leaf cap and a white flag', 'Lose a war you started', { t: 'lapels', hat: 'kepi', over: ['flag'] }, 1)],
   interior: [
@@ -77,7 +77,7 @@ export const WARDROBE = {
     F('trash', 'Trash-can disguise', 'Be taken away while hiding', { t: 'can', hat: 'lid' })],
 };
 // How hard each one is to earn. A guess until achievements are measured in test games.
-const HARD = { easy: 'stovepipe ermine grinning bath buttons torn ink barrel kick flag pot plant egg trash', medium: 'bandage vest sunking tudor hugecap tassel bicorne roman vestments pajamas cravat cash redcape paper engineer crushed gloves detective megaphone printer disguise', rare: 'signs tricorne garden medals train parade redlining spike mud constable rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
+const HARD = { easy: 'stovepipe ermine grinning bath buttons torn ink barrel kick flag pot plant egg trash', medium: 'bandage vest sunking tudor hugecap tassel bicorne roman vestments pajamas cravat cash redcape paper engineer crushed gloves detective megaphone printer disguise', rare: 'signs tricorne garden medals train parade redlining spike steel constable rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
 for (const j in WARDROBE) { for (const w of WARDROBE[j]) w.level = !w.how ? 'free' : Object.keys(HARD).find(k => HARD[k].split(' ').includes(w.id)); WARDROBE[j].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level)); }
 export const EXTRA = [F('prison', 'Prisoner', 'Automatic in prison', { t: 'prison' }), F('exile', 'Exile', 'Automatic in exile', { t: 'overcoat', c: '#5a5048', tie: '#4a4a50', over: ['tag', 'suitcase'] }, 1)];
 
@@ -86,6 +86,10 @@ const G = '#d9ae44', LINEN = '#ece5d2', INK = '#2a2024';
 const line = (q, x0, y0, x1, y1, w, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2; for (let i = 0; i <= n; i++) q.r(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), w, w, c); };
 const hand = (q, x, y, c, S) => { q.ell(x, y, 5, 4.4, c); for (const i of [-2, 1]) q.r(Math.round(x + i), Math.round(y - 3), 1, 5, S(c, .36)); };
 export const BASE = {
+  zipper(q, o, h) { const k = '#b3946a', D = '#2b2a30'; q.m(h.body(59, 30), k, (x, y) => h.lit(x, y) + (Math.sin((x < 32 ? x + y : y - x) * .5) > .9 ? -.14 : 0)); q.poly([[23, 57], [41, 57], [34, 70], [30, 70]], '#a89a78', x => x < 32 ? .8 : .58); q.poly([[30, 61], [34, 61], [35, 69], [32, 72], [29, 69]], '#4a4632', x => x < 32 ? .76 : .5);
+    for (const a of [-1, 1]) { const L = a < 0 ? .7 : .46; q.poly([[32 + a * 7, 54], [32 + a * 12, 57], [32 + a * 10, 66], [32 + a * 2, 72], [32 + a * 5, 63]], '#6e5a3e', () => L); for (let i = 0; i < 5; i++) q.p(Math.round(32 + a * (10.5 - i * 1.6)), 59 + i * 2, h.S('#6e5a3e', L - .2)); line(q, 32 + a * 16, 60, 32 + a * 20, 80, 1, h.S(k, .3)); q.r(32 + a * 23 - 2, 63, 4, 2, h.S(G, a < 0 ? .84 : .62)); }
+    q.r(31, 71, 2, 9, h.S('#6e5a3e', .4)); for (let y = 71; y < 80; y += 2) q.p(32, y, h.S('#d8dce0', .8)); for (const [x, y, R] of [[9, 76, 3.6], [14, 73, 1.5], [17, 78, 2.2], [47, 78, 3], [53, 73, 2.4], [50, 69, 1.2], [57, 78, 1.6]]) q.m((X, Y) => h.body(59, 30)(X, Y) && Math.hypot(X - x, Y - y) < R + Math.sin(X * 2.1 + Y) * .7, '#5a4028', () => x < 32 ? .62 : .44);
+    for (const a of [-1, 1]) line(q, 32 + a * 10, 58, 32 + a * 6, 71, 1, h.S('#3a2a20', .5)); for (const a of [-1, 1]) { const x = a < 0 ? 24 : 34; q.r(x + 1, 70, 5, 3, h.S(D, .74)); q.r(x, 73, 7, 7, h.S(D, a < 0 ? .66 : .46)); q.r(x + 1, 73, 1, 7, h.S('#8a8f9c', a < 0 ? .84 : .6)); q.r(x, 77, 7, 1, h.S(G, a < 0 ? .7 : .5)); } q.r(31, 74, 3, 3, h.S(D, .8)); },
   lapels(q, o, h) { const k = '#8b8078'; q.m(h.body(59, 30), k, h.lit); q.poly([[23, 57], [41, 57], [33, 74], [31, 74]], '#c9b09a', (x) => x < 32 ? .72 : .52); q.poly([[30, 61], [35, 61], [36, 65], [34, 75], [31, 75], [29, 65]], '#3a3f4c', (x) => x < 32 ? .74 : .5); line(q, 30, 64, 35, 64, 1, h.S('#3a3f4c', .26));
     for (const a of [-1, 1]) { const L = a < 0 ? .8 : .54; q.poly([[32 + a * 8, 55], [32 + a * 12, 58], [32 + a * 17, 66], [32 + a * 13, 67], [32 + a * 15, 70], [32 + a * 1, 79], [32 + a * 5, 68]], h.mixHex(k, '#ffffff', .07), () => L); line(q, 32 + a * 17, 66, 32 + a * 13, 67, 1, h.S(k, .24)); line(q, 32 + a * 15, 70, 32 + a * 2, 79, 1, h.S(k, .24)); line(q, 32 + a * 8, 57, 32 + a * 2, 76, 1, h.S(k, .3)); q.poly([[32 + a * 19, 60], [32 + a * 28, 64], [32 + a * 29, 67], [32 + a * 19, 63]], '#e6c040', () => a < 0 ? .84 : .62); line(q, 32 + a * 19, 64, 32 + a * 29, 68, 1, h.S(k, .22)); }
     q.r(11, 74, 9, 1, h.S(k, .3)); q.r(15, 76, 2, 2, h.S(G, .8)); for (const [x, c] of [[11, '#e6c040'], [14, '#a83a3a'], [17, '#ece5d2']]) q.r(x, 71, 3, 2, h.S(c, .66)); },
@@ -169,7 +173,6 @@ export const ADD = {
   creases(q, o, h) { for (const [x, y] of [[10, 68], [16, 74], [20, 66], [47, 69], [52, 74], [42, 76]]) { line(q, x, y, x + 4, y + 2, 1, h.S(o.c, .32)); line(q, x, y + 1, x + 4, y + 3, 1, h.S(o.c, .82)); } q.ell(36, 70, 2, 1.4, '#5a3a22'); },
   rosette(q, o, h) { for (const a of [-2, 2]) q.poly([[45 + a, 72], [48 + a, 72], [49 + a * 1.6, 80], [44 + a * 1.6, 80]], '#3f6a94', () => .6); q.m((x, y) => { const d = Math.hypot(x - 46, y - 69), t = Math.atan2(y - 69, x - 46); return d < 6 + Math.sin(t * 10) * .9; }, '#3f6a94', (x, y) => .66 - .2 * (x - 46) / 6); q.ell(46.5, 69.5, 3.2, 3.2, LINEN); q.r(45, 68, 3, 3, h.S(G, .8)); },
   apron(q, o, h) { q.m((x, y) => y > 67 && Math.abs(x + .5 - 32) < 15, '#4a5a6a', h.lit); for (const a of [-1, 1]) line(q, 32 + a * 13, 68, 32 + a * 9, 58, 1, h.S('#4a5a6a', .7)); q.r(18, 67, 29, 1, h.S('#4a5a6a', .85)); q.r(26, 73, 13, 1, h.S('#4a5a6a', .3)); },
-  mud(q, o, h) { for (const [x, y, r] of [[14, 74, 4], [26, 77, 5], [44, 75, 5], [51, 69, 2.4], [20, 67, 1.6], [37, 70, 2]]) q.m((X, Y) => h.body(58, h.bw)(X, Y) && Math.hypot(X - x, Y - y) < r + (h.hash(X, Y) - .5) * 2, '#4a3422', h.lit); },
   sling(q, o, h) { q.poly([[20, 60], [24, 60], [44, 72], [46, 80], [22, 80], [18, 74]], '#e4dcc6', (x, y) => .72 - .24 * (x - 30) / 20); line(q, 23, 72, 42, 74, 1, h.S('#e4dcc6', .42)); },
 };
 // in front of everything, hands included
@@ -206,6 +209,8 @@ export const OVER = {
   fakeface(q, o, h) { for (const a of [-1, 1]) q.m((x, y) => { const d = Math.hypot(x + .5 - 32 - a * 6, y + .5 - 38); return d < 5.4 && d > 4; }, '#1c1a1c', () => .5); q.r(30, 37, 5, 1, h.S('#1c1a1c', .5)); q.ell(32.5, 43, 3.4, 4, '#e09a80'); q.r(31, 41, 1, 2, h.S('#ffe0d0', .9)); q.m((x, y) => { const d = Math.abs(x + .5 - 32); return d < 9 && y >= 46 + d * .15 && y <= 50 - (d - 4) * .1 + (d > 6 ? 1 : 0) && !(d < .6 && y > 48); }, '#241c1a', (x, y) => .5 + (x % 2 ? .12 : 0)); for (const a of [-1, 1]) q.r(32 + a * 6 - 3, 31, 6, 2, h.S('#241c1a', .5)); },
 };
 export const HATS = {
+  steel(q, o, h) { const k = '#8a8562', W = h.fw + 4.4; q.m((x, y) => { const u = (x + .5 - 32) / W, v = (y - 23.5) / 18.5; return y < 24 && u * u + v * v < 1; }, k, (x, y) => { const u = (x + .5 - 32) / W, v = (y - 23.5) / 18.5; return .68 - .34 * u - .16 * v * -1 + ((u + .38) ** 2 + (v + .6) ** 2 < .05 ? .26 : 0) - (y > 21 ? .1 : 0); });
+    q.m((x, y) => { const u = Math.abs(x + .5 - 32) / (W + 1.8); return u < 1 && y >= 22 + u * u * 2 && y < 26.5 - u * u * 1.2; }, k, (x, y) => (y < 24 ? .82 : .4) - .22 * (x - 32) / W); for (const x of [25, 31, 37]) { q.r(x, 14, 3, 3, h.S(G, x < 36 ? .84 : .66)); q.p(x, 14, h.S('#fff0c0', .95)); q.r(x, 17, 3, 1, h.S(k, .3)); } for (const [x, y] of [[42, 10], [43, 11], [20, 19]]) q.p(x, y, h.S(k, .26)); },
   kepi(q, o, h) { const W = y => h.fw + 1.2 - (22 - y) * .1, C = x => ((x - 32) / 18) ** 2 * 1.8, at = (x, y) => y - C(x), inn = (x, y) => Math.abs(x + .5 - 32) < W(y);
     q.m((x, y) => inn(x, y) && at(x, y) >= 4 && at(x, y) < 9, '#a5273a', (x, y) => h.hl(x, y) + .04); q.r(30, 4, 1, 5, h.S('#e6c040', .84)); q.r(33, 4, 1, 5, h.S('#e6c040', .7)); q.m((x, y) => inn(x, y) && at(x, y) >= 8 && at(x, y) < 10, '#e6c040', h.hl); q.m((x, y) => inn(x, y) && at(x, y) >= 10 && at(x, y) < 22, '#2c3a6e', h.hl);
     for (const a of [-1, 1]) { const g = l => h.S('#e6c040', a < 0 ? l : l - .18); for (let i = 1; i < 14; i++) { const x = 32 + a * i, y = Math.round(16 + Math.sin(i * .75) * 1.6 + C(x)); if (Math.abs(x - 32) < W(y) - 1) q.p(x, y, g(.86)); } for (const [i, y, s] of [[3, 12, 1], [6, 18, -1], [8, 12, 1], [11, 18, -1], [13, 13, 1]]) { const x = 32 + a * i, Y = Math.round(y + C(x)); if (i < W(Y) - 2) { q.r(x - 1, Y, 3, 2, g(.9)); q.p(x + a * 2, Y + (s > 0 ? 0 : 1), g(.8)); q.p(x, Y + (s > 0 ? 2 : -1), g(.72)); } } }
@@ -281,6 +286,6 @@ export const MARK = {
 };
 // Some hats were drawn too high on the head. This pulls one down without redrawing it.
 const lower = (id, n) => { const f = HATS[id]; HATS[id] = (q, o, h) => { const s = { p: (x, y, c) => q.p(x, y + n, c), r: (x, y, w, t, c) => q.r(x, y + n, w, t, c), m: (g, c, l) => q.m((x, y) => g(x, y - n), c, l && ((x, y) => l(x, y - n))), poly: (P, c, l) => q.poly(P.map(([x, y]) => [x, y + n]), c, l && ((x, y) => l(x, y - n))), ell: (x, y, a, b, c, l) => q.ell(x, y + n, a, b, c, l && ((X, Y) => l(X, Y - n))) }; f(s, o, h); }; };
-lower('redcap', 3); lower('pot', 3); lower('kepi', 2); lower('feathered', 5); lower('bicorne', 4); lower('stovepipe', 5);
+lower('redcap', 3); lower('pot', 3); lower('kepi', 2); lower('steel', 3); lower('feathered', 5); lower('bicorne', 4); lower('stovepipe', 5);
 // Hats with a closed top: hair is tucked underneath instead of showing above them.
-export const CLOSED = ['kepi', 'pot', 'crushed', 'spike', 'redcap', 'boater', 'hugecap', 'peaked', 'top', 'fedora', 'flat', 'stovepipe', 'bicorne', 'tricorne', 'feathered', 'tassel', 'tallcap', 'dunce', 'fur', 'bowler', 'helmet', 'hardhat', 'patrol', 'sunhat', 'nightcap', 'paper', 'lid', 'straw', 'plume'];
+export const CLOSED = ['steel', 'kepi', 'pot', 'crushed', 'spike', 'redcap', 'boater', 'hugecap', 'peaked', 'top', 'fedora', 'flat', 'stovepipe', 'bicorne', 'tricorne', 'feathered', 'tassel', 'tallcap', 'dunce', 'fur', 'bowler', 'helmet', 'hardhat', 'patrol', 'sunhat', 'nightcap', 'paper', 'lid', 'straw', 'plume'];
