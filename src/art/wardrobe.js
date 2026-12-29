@@ -7,7 +7,7 @@ export const WARDROBE = {
     F('suit', 'Dark suit', '', { t: 'suit', c: '#33343e', tie: '#8f2b27', pin: 1 }),
     F('bandage', 'Sash and bandaged ear', 'Survive a coup against you', { t: 'suit', c: '#33343e', tie: '#3a3a40', add: ['sash'], sash: '#3f6a94', over: ['bandage'] }),
     F('tails', 'White tie', 'Finish a National Program', { t: 'tails' }),
-    F('signs', 'Two peace signs', 'Get impeached', { t: 'suit', c: '#33343e', tie: '#3f6a94', over: ['signs'] })],
+    F('signs', 'Two peace signs', 'Get impeached', { t: 'suit', c: '#262832', tie: '#2f6aa4', over: ['signs'] })],
   monarch: [
     F('crown', 'Simple crown', '', { t: 'suit', c: '#4a2434', tie: '#d9ae44', hat: 'crown' }),
     F('robe', 'Full robes', 'Reign for ten years', { t: 'robe', hat: 'crown' }),
@@ -140,7 +140,15 @@ export const ADD = {
 // in front of everything, hands included
 export const OVER = {
   watch(q, o, h) { q.poly([[46, 81], [49, 66], [58, 66], [62, 81]], '#7389a0', () => .54); q.r(49, 64, 9, 3, h.S(LINEN, .68)); for (let i = 0; i < 12; i++) q.p(49 - Math.round(i * .9), 66 + Math.round(Math.sin(i / 11 * 3.14) * 5 + i * .7), h.S(G, i % 2 ? .85 : .5)); q.r(52, 34, 4, 3, h.S(G, .8)); q.ell(54, 46, 9, 9, G); q.ell(54, 46, 7, 7, '#f4eeda', () => .8); for (let i = 0; i < 12; i++) q.p(Math.round(53.5 + Math.cos(i * .5236) * 5.6), Math.round(45.5 + Math.sin(i * .5236) * 5.6), h.S(INK, i % 3 ? .66 : .4)); line(q, 53, 45, 53, 41, 1, h.S(INK, .4)); line(q, 53, 45, 56, 47, 1, h.S(INK, .4)); q.p(53, 45, h.S('#b8232b', .7)); hand(q, 54, 59, h.skin, h.S); },
-  signs(q, o, h) { for (const a of [-1, 1]) { const X = 32 + a * 25, L = a < 0 ? .7 : .48; q.poly([[X - 5, 81], [X - 4, 58], [X + 4, 58], [X + 5, 81]], o.c, () => L); q.r(X - 4, 56, 8, 3, h.S(LINEN, L + .1)); q.m((x, y) => y > 46 && y < 57 && Math.abs(x + .5 - X) < 4.4 - (y < 49 ? (49 - y) * .5 : 0), h.skin, x => L + .06 - .12 * (x - X) / 4); line(q, X - 2, 48, X - 5, 37, 2, h.S(h.skin, L + .1)); line(q, X + 1, 48, X + 4, 37, 2, h.S(h.skin, L - .04)); q.r(X - 2, 51, 4, 1, h.S(h.skin, .34)); q.r(X - 2, 53, 4, 1, h.S(h.skin, .34)); } },
+  signs(q, o, h) { // both arms thrown up, two fingers each, and a very big smile
+    const arm = (P, L) => q.poly(P, o.c, (x, y) => L - (y - 40) * .003), cuff = (P, L) => q.poly(P, '#f4efe2', () => L);
+    arm([[-2, 66], [1, 38], [10, 36], [13, 60], [12, 74], [2, 81]], .72); line(q, 11, 44, 12, 62, 1, h.S(o.c, .3)); cuff([[1, 40], [0, 34], [10, 32], [11, 38]], .82);
+    arm([[50, 74], [52, 60], [55, 45], [64, 42], [66, 60], [62, 81]], .5); line(q, 53, 50, 52, 64, 1, h.S(o.c, .22)); cuff([[54, 47], [54, 41], [63, 38], [64, 44]], .62);
+    const palm = (X, Y, L) => { q.m((x, y) => Math.abs(x + .5 - X) < 4.6 - Math.max(0, y - Y - 3) * .3 && Math.abs(y + .5 - Y) < 5, h.skin, x => L - .12 * (x - X) / 4); q.r(Math.round(X - 3), Math.round(Y - 1), 6, 1, h.S(h.skin, .34)); q.r(Math.round(X - 3), Math.round(Y + 1), 5, 1, h.S(h.skin, .34)); };
+    palm(5.5, 28, .74); line(q, 3, 23, 1, 10, 2, h.S(h.skin, .8)); line(q, 7, 23, 10, 11, 2, h.S(h.skin, .68)); q.p(5, 22, h.S(h.skin, .3));
+    palm(58, 34, .6); line(q, 55, 29, 53, 17, 2, h.S(h.skin, .68)); line(q, 59, 29, 61, 17, 2, h.S(h.skin, .54)); q.p(58, 28, h.S(h.skin, .26));
+    q.r(27, 48, 11, 1, h.S('#7a3230', .46)); q.r(28, 49, 9, 2, h.S('#f6f1e4', .84)); q.r(29, 51, 7, 1, h.S('#7a3230', .46)); q.p(26, 47, h.S('#7a3230', .46)); q.p(38, 47, h.S('#7a3230', .46)); for (const x of [30, 32, 34]) q.r(x, 49, 1, 2, h.S('#d8ceb8', .62)); for (const x of [24, 40]) q.r(x, 45, 1, 3, h.S(h.skin, .42));
+    for (const [x, y] of [[32, 68], [34, 71], [32, 74], [34, 77]]) q.p(x, y, h.S('#dfeaf4', .8)); },
   treaty(q, o, h) { q.poly([[45, 81], [49, 60], [58, 60], [61, 81]], o.c, () => .52); q.r(50, 58, 8, 3, h.S(LINEN, .66)); q.poly([[46, 33], [61, 30], [63, 51], [48, 54]], '#f2e8cc', (x, y) => .8 - (x - 46) * .008); for (const [y, n] of [[36, 9], [39, 10], [42, 7]]) line(q, 49, y + 1, 49 + n, y - 1, 1, h.S(INK, .6)); line(q, 50, 48, 53, 45, 1, h.S('#2f4a7a', .6)); line(q, 53, 45, 55, 48, 1, h.S('#2f4a7a', .6)); line(q, 55, 48, 59, 45, 1, h.S('#2f4a7a', .6)); hand(q, 54, 55, h.skin, h.S); },
   shoe(q, o, h) { q.poly([[46, 81], [49, 62], [58, 62], [62, 81]], o.c, () => .54); q.r(49, 60, 9, 3, h.S(LINEN, .68)); q.poly([[45, 36], [50, 35], [52, 43], [61, 46], [63, 50], [62, 52], [46, 51]], '#6a3c22', (x, y) => .82 - (y - 35) * .024); q.r(45, 51, 18, 2, h.S('#1c1412', .6)); q.r(45, 53, 5, 2, h.S('#1c1412', .6)); q.r(46, 37, 4, 1, h.S('#1c1412', .4)); for (const [x, y] of [[52, 43], [54, 44], [56, 45]]) q.r(x, y, 2, 1, h.S(LINEN, .7)); hand(q, 53, 57, h.skin, h.S); },
   bandage(q, o, h) { const X = 32 - h.fw - 1.2, U = (x, y) => x + .5 - X - (y - 38) * .1, V = y => y + .5 - 38; q.m((x, y) => Math.abs(U(x, y)) < 3.6 && Math.abs(V(y)) < 7.5, '#f2ede0', (x, y) => .8 - .035 * U(x, y) - .015 * V(y)); q.m((x, y) => Math.abs(U(x, y)) < 3.6 && V(y) > 6 && V(y) < 7.5, '#f2ede0', () => .46); q.m((x, y) => U(x, y) > 2.6 && U(x, y) < 3.6 && Math.abs(V(y)) < 7.5, '#f2ede0', () => .4); },
