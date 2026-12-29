@@ -50,7 +50,7 @@ export class Feats {
       if (job === 'opposition' && act.do === 'protest' && ++m.protests >= 5) win('march');
       if (job === 'opposition' && g === 'dictatorship') {
         if (!out && ++m.hidden >= 3) win('printer'); if (!out && !free(s, i) && L.some(x => x.kind === 'arrest')) win('trash');
-        if ((seized && (s.usurper === i || acts[i]?.backs === s.usurper)) || (fell && (p.deeds.revolution || 0) > (was.deeds.revolution || 0))) win('rebel');
+        if ((seized && (s.usurper === i || (s.helped || []).includes(i))) || (fell && (p.deeds.revolution || 0) > (was.deeds.revolution || 0))) win('rebel');
       } else m.hidden = 0;
       if (g === 'dictatorship' && job !== 'leader' && acts.some(x => x?.move?.do === 'accuse' && x.move.who === i) && p.jailedUntil === was.jailedUntil) win('disguise');
       (s.last || []).forEach(q => { if (q.kind === 'bill' && q.pass && a.bills[q.bill]?.author === i && ++m.bills >= 6) win('half'); });
@@ -60,7 +60,7 @@ export class Feats {
     if (s.over) this.end(s, n);
   }
   always(i, s, L, n) {
-    const m = this.mem[i]; if (s.players[i].fund >= 5) this.win(i, 'monocle', n);
+    const m = this.mem[i]; if (s.players[i].fund >= 3) this.win(i, 'monocle', n);
     for (const x of L) if (x.kind === 'scandal' && x.about === i) { if (/stealing/.test(x.text)) m.robber = true; if (++m.scandals >= 2) this.win(i, 'plaster', n); }
     if (s.promises.filter(q => q.from === i && q.kept === false).length >= 3) this.win(i, 'forked', n);
     if (s.promises.filter(q => q.kind === 'silence' && q.to === i).length >= 2) this.win(i, 'cracked', n);
@@ -68,7 +68,7 @@ export class Feats {
   end(s, n) { // secrets come out when the game is over
     const t = s.result.map(r => r.total), hi = Math.max(...t), lo = Math.min(...t);
     s.players.forEach((p, i) => { const m = this.mem[i], win = id => this.win(i, id, n);
-      if ((p.stole || 0) >= 3 && !m.robber) win('tooth'); if (m.slipped) win('cash'); if (m.toppled && t[i] === lo) win('shiner');
+      if ((p.stole || 0) >= 2 && !m.robber) win('tooth'); if (m.slipped) win('cash'); if (m.toppled && t[i] === lo) win('shiner');
       if (t[i] === hi && s.promises.some(q => q.kind === 'truce' && q.from === i && q.kept === false)) win('scar'); });
   }
 }

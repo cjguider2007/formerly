@@ -55,3 +55,14 @@ test('blackmail: giving in binds both sides, and leaking anyway is a broken prom
   const a = quiet(s); a[1].votes = [true, true]; a[0].move = { do: 'leak', evidence: 900 }; const t = s.players[0].trust; G.resolveTwo(s, a); assert.equal(s.stats.kept, 1); assert.equal(s.stats.broken, 1); assert.ok(s.players[0].trust < t);
 });
 test('a wiretap shows what they want, only to the listener', () => { const [s, b] = start(4); to(s, b, 'orders'); s.players[0].heard = { 1: true }; s.taps = [{ by: 0, of: 1, year: s.year }]; assert.ok(G.view(s, 0).players[1].agenda); assert.equal(G.view(s, 2).players[1].agenda, undefined); assert.equal(G.view(s, 0).players[2].agenda, undefined); assert.equal(G.view(s, 1).taps.length, 0); });
+test('backers count in full, regions and warnings move the odds', () => {
+  const s = session(4), boss = G.leader(s), [a, b, c] = s.players.filter(p => p !== boss); [a, b, c].forEach(p => { p.jailedUntil = 0; }); a.plot = 1; a.army = 50; b.army = 20; s.regions.forEach(r => { r.inf = r.inf.map(() => 1); r.inf[boss.id] = 30; });
+  assert.equal(G.coupOdds(s, a).ready, false); const alone = G.coupOdds(s, a).odds; assert.equal(G.recruit(s, a.id, b.id, 'yes'), true); const two = G.coupOdds(s, a); assert.equal(two.army, 70); assert.equal(two.ready, true); assert.ok(Math.abs(two.odds - alone - 20 / 110) < 1e-9);
+  s.regions[4].inf[a.id] = 90; assert.ok(Math.abs(G.coupOdds(s, a).odds - two.odds - 0.08) < 1e-9); s.regions[0].inf[a.id] = 90; assert.ok(Math.abs(G.coupOdds(s, a).odds - two.odds - 0.1) < 1e-9);
+  s.evidence.push({ id: 901, about: a.id, act: 'plot', strength: 50, year: s.year, known: [], public: false }); assert.equal(G.recruit(s, a.id, c.id, 'tell'), false); assert.ok(Math.abs(G.coupOdds(s, a).odds - two.odds + 0.05) < 1e-9); assert.ok(s.evidence.find(e => e.id === 901).known.includes(boss.id));
+  assert.equal(G.recruit(s, a.id, boss.id, 'yes'), false, 'nobody recruits the leader'); assert.equal(G.view(s, a.id).warned, undefined); assert.deepEqual(G.view(s, c.id).backing, {}); G.resolveTwo(s, quiet(s)); assert.deepEqual(s.backing, {});
+});
+test('getting caught stealing costs every coin, and each theft is louder', () => {
+  const [s, b] = start(4); to(s, b, 'orders'); const p = s.players.find(x => ['war', 'foreign', 'interior'].includes(x.job)); s.laws.press = 4; s.evidence = []; const steal = () => { const k = s.phase; G.resolveOne(s, { [p.id]: { move: { do: 'steal' } } }); };
+  p.fund = 0; p.stole = 3; steal(); const e = s.evidence.find(x => x.about === p.id && x.act === 'steal'); assert.equal(e.strength, 44 + 27); p.fund = 4; e.known.push(G.leader(s).id); s.laws.press = 1; s.independents = 0; const boss = G.leader(s).id; G.resolveTwo(s, { [boss]: { move: { do: 'leak', evidence: e.id }, votes: [] } }); assert.equal(p.fund, 0);
+});

@@ -86,7 +86,7 @@ export const PROGRAMS = {
 
 // needs = 'health' agendas want a working country; 'self' agendas do not.
 // Goals that count things grow with the length of the game. n = the number needed.
-export const goal = (n, years) => years === 25 ? { 4: 6, 5: 5, 6: 8 }[n] ?? n : n;
+export const goal = (n, years) => years === 25 ? { 2: 3, 4: 6, 5: 5, 6: 8 }[n] ?? n : n;
 export const agendaText = (a, years = 17) => AGENDAS[a].text.replace('#', { 4: 'four', 5: 'five', 6: 'six', 8: 'eight' }[goal(AGENDAS[a].n, years)]);
 export const AGENDAS = {
   solvent:  { needs: 'health', text: 'Leave the country with little debt.',               met: s => s.eco.debt < 44 },
@@ -95,7 +95,7 @@ export const AGENDAS = {
   calm:     { needs: 'health', text: 'Leave no region resentful.',                         met: s => s.regions.every(r => r.resent < 9) },
   liberty:  { needs: 'health', text: 'Leave voting, press, labor, policing and courts no harsher than the middle.', met: s => ['voting', 'press', 'labor', 'policing', 'courts'].every(k => s.laws[k] <= 2) },
   builder:  { needs: 'health', n: 4, text: 'See # National Programs finished.',                met: s => s.stats.programs >= goal(4, s.years) },
-  fortune:  { needs: 'self',   n: 4, text: 'Retire with # coins in your secret fund.',        met: (s, p) => p.fund >= goal(4, s.years) },
+  fortune:  { needs: 'self',   n: 2, text: 'Retire with # coins in your secret fund.',        met: (s, p) => p.fund >= goal(2, s.years) },
   ruler:    { needs: 'self',   n: 6, text: 'Hold the top job for # years or more.',              met: (s, p) => p.yearsLed >= goal(6, s.years) },
   order:    { needs: 'self',   text: 'Leave behind national wiretaps and a censored press, or worse.', met: s => s.laws.policing >= 3 && s.laws.press >= 3 },
   machine:  { needs: 'self',   text: 'End with the most seats in congress.',               met: (s, p) => s.players.every(q => q.id === p.id || q.seats < p.seats) },
@@ -104,7 +104,7 @@ export const AGENDAS = {
 export const MIXES = { statesmen: 0.8, mixed: 0.6, cutthroat: 0.3 };
 
 export const TUNE = {
-  impeachNeeds: 60, impeachProof: 22, outrage: 38, // votes to remove a president, how fresh the scandal must be, and how easily independents turn
+  impeachNeeds: 60, impeachProof: 18, outrage: 32, // votes to remove a president, how fresh the scandal must be, and how easily independents turn
   years: 17,
   independents: 9,          // influence independents hold in every region
   homeInfluence: 20,
@@ -113,7 +113,7 @@ export const TUNE = {
   freePressBreaks: 0.16,
   evidenceFade: 0.75,
   agendaLegacy: 14,
-  coinLegacy: 8,          // legacy per stolen coin still held at the end
+  coinLegacy: 5,          // legacy per stolen coin still held at the end
   strayLimit: 0.45,
   resentErupts: 62,
   promiseTrustLoss: 9,
@@ -142,4 +142,7 @@ export const TUNE = {
   courtMood: 16,
   plotArmy: 24,
   coupArmy: 40,
+  coupAlone: 65,          // army support at which generals move without anyone else on board
+  coupRegion: 0.02, coupCapital: 0.08, coupWarned: 0.15, // odds for each region you lead, for the capital, and lost if someone talks
+  thiefTrail: 9,          // how much louder each theft is than the one before
 };

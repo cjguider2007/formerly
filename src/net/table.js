@@ -1,7 +1,7 @@
 // What a screen talks to. SoloTable and OnlineTable look the same from outside:
 // match, seat, sealed, waiting, deadline, asks (offers I made), inbox (offers to me), wire (messages), and submit().
 import { Match } from '../core/match.js';
-export const REV = 4; // goes up when the rules of the game change. Older games open in old/<rev>/, so their history stays the same.
+export const REV = 5; // goes up when the rules of the game change. Older games open in old/<rev>/, so their history stays the same.
 const id = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
 export const SPEEDS = { relaxed: 1.6, normal: 1, quick: 0.65, off: 0 };
 const BASE = { join: 200, draft: 180, vote: 90, runoff: 60, propose: 120, amend: 60, cabinet: 75, spring: 200, session: 180 };
@@ -13,13 +13,15 @@ class Table { // offers work the same way for both kinds
   reset() { this.asks = []; this.inbox = []; this.agreed = []; this.sealed = false; this.mineSent = null; }
   get stage() { return this.match?.stage; }
   botOffers() { this.match.offers.forEach((o, k) => { if (o.to === this.seat) this.inbox.push({ id: 'bot' + k, a: o.from, b: this.seat, kind: o.kind, mine: o.mine, theirs: o.theirs, bot: true }); }); }
-  asked(to) { return this.asks.find(x => x.b === to && !threat(x)); }
+  asked(to) { return this.asks.find(x => x.b === to && !threat(x) && x.kind !== 'coup'); }
+  recruited(to) { return this.asks.find(x => x.b === to && x.kind === 'coup'); }
   threatened(to) { return this.asks.find(x => x.b === to && threat(x)); }
-  answer(o, yes) { this.inbox = this.inbox.filter(x => x !== o); if (yes || threat(o)) this.agreed.push(tidy(o, !yes)); this.said?.(o, yes); this.on(); }
+  answer(o, yes, tell = false) { this.inbox = this.inbox.filter(x => x !== o); if (yes && o.kind === 'coup') this.agreed = this.agreed.filter(x => !(x.kind === 'coup' && x.b === this.seat && !x.no)); // you can only back one
+    if (yes || tell || threat(o)) this.agreed.push(tidy(o, !yes, tell)); this.said?.(o, yes, tell); this.on(); }
 }
-const threat = o => o.kind.startsWith('demand:'), tidy = (o, no) => ({ a: o.a, b: o.b, kind: o.kind, mine: o.mine ?? 0, theirs: o.theirs ?? 0, ...(no ? { no: 1 } : {}) });
+const threat = o => o.kind.startsWith('demand:'), tidy = (o, no, tell) => ({ a: o.a, b: o.b, kind: o.kind, mine: o.mine ?? 0, theirs: o.theirs ?? 0, ...(no ? { no: 1 } : {}), ...(tell ? { tell: 1 } : {}) });
 
-const KEY = 'formerly-solo-5', READ = 60000; // a minute at most to read the results
+const KEY = 'formerly-solo-6', READ = 60000; // a minute at most to read the results
 export class SoloTable extends Table {
   constructor(on, cfg, turns = [], scratch = false) { super(on); this.scratch = scratch; // a scratch table is never saved
     this.solo = true; this.seat = 0; this.cfg = cfg; this.turns = turns; this.match = new Match(cfg); for (const t of turns) this.match.apply(t); this.fresh(); }
@@ -27,7 +29,7 @@ export class SoloTable extends Table {
   static clear() { try { localStorage.removeItem(KEY); } catch { /* nothing saved */ } }
   save() { if (this.scratch) return; try { localStorage.setItem(KEY, JSON.stringify({ cfg: this.cfg, turns: this.turns })); } catch { /* playing without a save is fine */ } }
   fresh() { this.reset(); this.botOffers(); this.save(); }
-  ask(o) { o = { ...o, a: 0 }; o.state = this.match.botSays(o.b, o) ? 'yes' : 'no'; this.asks.push(o); if (o.state === 'yes' || threat(o)) this.agreed.push(tidy(o, o.state !== 'yes')); this.on(); }
+  ask(o) { o = { ...o, a: 0 }; const q = this.match.botSays(o.b, o), tell = q === 'tell'; o.state = q === true || q === 'yes' ? 'yes' : 'no'; this.asks.push(o); if (o.state === 'yes' || tell || threat(o)) this.agreed.push(tidy(o, o.state !== 'yes', tell)); this.on(); }
   submit(input) { const t = JSON.parse(JSON.stringify({ inputs: { 0: input }, deals: this.agreed })); this.turns.push(t); this.match.apply(t); while (!this.match.needs().length && this.match.stage !== 'over') { const e = { inputs: {}, deals: [] }; this.turns.push(e); this.match.apply(e); } this.fresh(); this.on(); }
   close() {}
 }
@@ -72,7 +74,7 @@ export class OnlineTable extends Table {
   async take(n, t) { // returns true if this browser had to rebuild itself
     while (this.flight) await this.flight; // my own last write must be settled first, accepted or not // read everyone's sealed orders and play the turn
     const mine = print(this.match.s), l = await this.B.list(`games/${this.gid}/turns/${n}/sealed`), inputs = {}, deals = []; let odd = 0, even = 0; if (!Object.keys(t.done).every(u => l.some(x => x.id === u))) throw new Error('Some orders are still on their way.'); // never play a turn with half the orders
-    for (const x of l.sort((a, b) => a.seat - b.seat)) { if (this.uids[x.seat] !== x.id) continue; try { const j = JSON.parse(x.json); inputs[x.seat] = j.input; if (j.h !== undefined && j.h !== mine && x.seat !== this.seat) odd++; else if (j.h !== undefined && x.seat !== this.seat) even++; for (const d of j.deals || []) if (d.b === x.seat || (d.a === x.seat && this.game.seats[d.b]?.bot)) deals.push(tidy(d, d.no)); } catch { /* unreadable orders count as missing */ } }
+    for (const x of l.sort((a, b) => a.seat - b.seat)) { if (this.uids[x.seat] !== x.id) continue; try { const j = JSON.parse(x.json); inputs[x.seat] = j.input; if (j.h !== undefined && j.h !== mine && x.seat !== this.seat) odd++; else if (j.h !== undefined && x.seat !== this.seat) even++; for (const d of j.deals || []) if (d.b === x.seat || (d.a === x.seat && this.game.seats[d.b]?.bot)) deals.push(tidy(d, d.no, d.tell)); } catch { /* unreadable orders count as missing */ } }
     if (odd > even && !(this.healed ||= new Set()).has(n)) { this.healed.add(n); this.heals = (this.heals || 0) + 1; console.warn('This browser drifted from the table. Replaying.'); this.live = false; this.reset(); this.offered = null; this.build(); await this.catchUp(); return true; }
     if (this.match.n === n) { this.match.apply({ inputs, deals }); this.reset(); this.tapped(); }
   }
@@ -103,8 +105,8 @@ export class OnlineTable extends Table {
     if (!this.waiting.length || (late && Date.now() > this.deadline + 2500)) { this.opening = true; this.B.patch(`games/${this.gid}/turns/${this.match.n}`, { open: true }).catch(() => {}).finally(() => { setTimeout(() => { this.opening = false; }, 800); }); }
   }
   gotDeals() { if (!this.match) return; const n = this.match.n, keep = this.inbox.filter(x => x.bot); this.inbox = [...keep, ...(this.dealsb || []).filter(d => d.n === n && d.state === 'asked' && !this.answered?.has(d.id))]; const bots = this.asks.filter(x => !x.id); this.asks = [...bots, ...(this.dealsa || []).filter(d => d.n === n)]; this.on(); }
-  ask(o) { o = { ...o, a: this.seat, mine: o.mine ?? 0, theirs: o.theirs ?? 0 }; if (this.game.seats[o.b].bot) { o.state = this.match.botSays(o.b, o) ? 'yes' : 'no'; this.asks.push(o); if (o.state === 'yes' || threat(o)) { this.agreed.push(tidy(o, o.state !== 'yes')); this.reseal(); } this.on(); } else this.try(this.B.set(`games/${this.gid}/deals/${id()}`, { ...o, n: this.match.n, state: 'asked' })); }
-  said(o, yes) { if (!o.bot) (this.answered ||= new Set()).add(o.id); if (!o.bot) this.try(this.B.patch(`games/${this.gid}/deals/${o.id}`, { state: yes ? 'yes' : 'no' })); if (yes || threat(o)) this.reseal(); }
+  ask(o) { o = { ...o, a: this.seat, mine: o.mine ?? 0, theirs: o.theirs ?? 0 }; if (this.game.seats[o.b].bot) { const q = this.match.botSays(o.b, o), tell = q === 'tell'; o.state = q === true || q === 'yes' ? 'yes' : 'no'; this.asks.push(o); if (o.state === 'yes' || tell || threat(o)) { this.agreed.push(tidy(o, o.state !== 'yes', tell)); this.reseal(); } this.on(); } else this.try(this.B.set(`games/${this.gid}/deals/${id()}`, { ...o, n: this.match.n, state: 'asked' })); }
+  said(o, yes, tell) { if (!o.bot) (this.answered ||= new Set()).add(o.id); if (!o.bot) this.try(this.B.patch(`games/${this.gid}/deals/${o.id}`, { state: yes ? 'yes' : 'no' })); if (yes || tell || threat(o)) this.reseal(); }
   reseal() { if (this.sealed && this.mineSent) this.submit(this.mineSent); }
   submit(input) { if (this.taking || this.turn?.open) return Promise.resolve(); const n = this.match.n; this.mineSent = input; this.sealed = true; this.on(); const p = this.B.seal(this.gid, n, this.me.uid, { seat: this.seat, json: JSON.stringify({ input, deals: this.agreed, h: print(this.match.s) }) }).then(() => { this.error = null; }).catch(e => { if (this.match.n !== n || this.turn?.open) return; this.sealed = false; this.fail(e); }).finally(() => { if (this.flight === p) this.flight = null; }); this.flight = p; return p; }
   more() { return this.try(this.B.patch(`games/${this.gid}/turns/${this.match.n}`, { [`extra.${this.me.uid}`]: true })); }

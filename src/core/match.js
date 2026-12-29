@@ -40,12 +40,13 @@ export class Match {
     if (o.kind === 'joint') return this.pact[i] == null && G.dist(s.players[o.a], s.players[i]) < 0.8 && !(b.grudges[o.a] > 0.8);
     if (o.kind === 'merge') return G.partyOf(s, s.players[i]).members.every(m => this.bots[m] && b.takeMerge(v, o.a));
     if (o.kind.startsWith('demand:')) return b.giveIn(v, { want: o.kind.slice(7), bill: o.mine, evidence: o.theirs, strength: s.evidence.find(e => e.id === o.theirs)?.strength });
+    if (o.kind === 'coup') return b.joins(v, o.a);
     if (o.kind === 'trade') return b.takeTrade(v, o.a, o.mine, o.theirs);
     return false;
   }
   deal(o) { // two sides said yes
     const s = this.s, a = s.players[o.a], b = s.players[o.b]; if (!a || !b || a === b) return;
-    if (o.kind.startsWith('demand:')) { G.threaten(s, a.id, b.id, o.theirs, o.kind.slice(7), o.mine, !o.no); return; } if (o.no) return;
+    if (o.kind.startsWith('demand:')) { G.threaten(s, a.id, b.id, o.theirs, o.kind.slice(7), o.mine, !o.no); return; } if (o.kind === 'coup') { G.recruit(s, a.id, b.id, o.tell ? 'tell' : o.no ? 'no' : 'yes'); return; } if (o.no) return;
     if (o.kind === 'truce') { if (!s.promises.some(q => q.open && q.kind === 'truce' && q.from === a.id && q.to === b.id)) B.pair(s, a.id, b.id, 'truce'); }
     if (o.kind === 'joint') { this.pact[a.id] = b.id; this.pact[b.id] = a.id; }
     if (o.kind === 'merge' && s.government !== 'oneparty' && a.party !== b.party) { const A = G.partyOf(s, a), C = G.partyOf(s, b); if (A.members.length + C.members.length < s.players.length && Math.min(A.members.length, C.members.length) === 1) { G.merge(s, A.members.length >= C.members.length ? A.id : C.id, A.members.length >= C.members.length ? C.id : A.id); this.names(); } }
@@ -71,7 +72,7 @@ export class Match {
       if (s.over) { this.stage = 'over'; return; }
       if (s.phase === 'cabinet') { this.stage = 'cabinet'; const b = G.leader(s).id; if (!this.bots[b]) return; G.setCabinet(s, this.bots[b].cabinet(G.view(s, b, false))); this.stage = 'next'; continue; }
       if (s.phase === 'orders') { const t = B.springTalks(s, this.bots); this.offers = t.waiting; this.pact = t.pact; this.names(); this.stage = 'spring'; return; }
-      if (s.phase === 'session') { this.offers = B.voteTrades(s, this.bots).concat(B.squeezes(s, this.bots)); this.stage = 'session'; return; }
+      if (s.phase === 'session') { this.offers = B.voteTrades(s, this.bots).concat(B.squeezes(s, this.bots), B.recruiting(s, this.bots)); this.stage = 'session'; return; }
       return;
     }
   }
@@ -143,7 +144,7 @@ export class Match {
     const s = this.s, before = this.snap(), from = s.log.length, year = s.year, gov = s.government, boss = G.leader(s).id; deals.forEach(d => this.deal(d));
     const a = this.seats.map((_, i) => {
       const b = this.brain(i, inputs); if (b) return b.two(G.view(s, i, false)); const w = inputs[i];
-      return { move: this.legal(i, w.move, 2), votes: G.ballot(s).map((_, k) => !!w.votes?.[k]), tie: !!w.tie, veto: Number.isInteger(w.veto) ? w.veto : null, impeach: !!w.impeach, backs: Number.isInteger(w.backs) ? w.backs : null, decree: Number.isInteger(w.decree) ? w.decree : 0, decrees: Array.isArray(w.decrees) ? w.decrees.filter(Number.isInteger) : [], ask: !!w.ask && !!SLOT_OF[s.players[i].job], address: ['pledge', 'dodge', 'object'].includes(w.address) ? w.address : 'dodge', answer: ['deny', 'confess', 'accuse'].includes(w.answer) ? w.answer : 'deny', charter: w.charter || null, after: w.after || null };
+      return { move: this.legal(i, w.move, 2), votes: G.ballot(s).map((_, k) => !!w.votes?.[k]), tie: !!w.tie, veto: Number.isInteger(w.veto) ? w.veto : null, impeach: !!w.impeach, decree: Number.isInteger(w.decree) ? w.decree : 0, decrees: Array.isArray(w.decrees) ? w.decrees.filter(Number.isInteger) : [], ask: !!w.ask && !!SLOT_OF[s.players[i].job], address: ['pledge', 'dodge', 'object'].includes(w.address) ? w.address : 'dodge', answer: ['deny', 'confess', 'accuse'].includes(w.answer) ? w.answer : 'deny', charter: w.charter || null, after: w.after || null };
     });
     const jobs = s.players.map(p => p.job), held = s.players.map(p => p.jailedUntil > s.year), heir = s.heir, favor = [...s.favor], bills = s.bills.map(b => ({ ...b, now: s.laws[b.law] })), seats = s.players.map(p => p.seats), problems = s.problems.map(x => ({ ...x })), about = Object.fromEntries(s.evidence.map(e => [e.id, { about: e.about, act: e.act }])), was = s.players.map(p => p.name); s.last = [];
     const past = picture(s); G.resolveTwo(s, a); this.feats.december(past, s, a, s.log.slice(from), this.n - 1); if (!s.over) { B.botsLearn(s, this.bots); } this.names();

@@ -313,11 +313,11 @@ export const HATS = {
 };
 // Earned face items. One thing to wear on the eyes and one mark at a time; both go with any hair, beard or outfit.
 export const EYEWEAR = [
-  F('monocle', 'Monocle', 'Hide five coins in your secret fund'), F('patch', 'Eyepatch', 'Fail a coup, then win the top job anyway'),
+  F('monocle', 'Monocle', 'Hide three coins in your secret fund'), F('patch', 'Eyepatch', 'Fail a coup, then win the top job anyway'),
   F('pince', 'Pince-nez', 'Serve in all four ministries, over any number of games'), F('half', 'Half-moon glasses', 'Get six of your own bills passed in one game'),
   F('tinted', 'Tinted glasses', 'Tap three phones in one game without being caught'), F('cracked', 'Cracked glasses', 'Give in to blackmail twice in one game')];
 export const MARKS = [
-  F('scar', 'Dueling scar', 'Break a truce and still win'), F('tooth', 'Gold tooth', 'Steal three times in one game and never get caught'),
+  F('scar', 'Dueling scar', 'Break a truce and still win'), F('tooth', 'Gold tooth', 'Steal twice in one game and never get caught'),
   F('plaster', 'Bandaged nose', 'Get caught in two scandals in one game'), F('shiner', 'Black eye', 'Lose the top job and finish last'),
   F('pipe', 'Pipe', 'Help solve five crises in one game'), F('earring', 'Gold earring', 'Walk out of your party, then take the top job')];
 export const BEARDS = [

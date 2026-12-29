@@ -228,7 +228,7 @@ export function threaten(s, a, b, id, want, k, yes) {
 function leaveTrail(s, p, act, strength) { s.evidence.push({ id: s.nextId++, about: p.id, act, strength, year: s.year, known: [], public: false }); }
 function expose(s, ev, by) {
   if (ev.public) return; ev.public = true; const p = P(s, ev.about);
-  trust(s, p, -ev.strength * 0.24); for (const b in BLOCS) mood(s, b, p, -ev.strength * 0.08); legacy(p, -ev.strength * 0.04, 'scandal'); if (['steal'].includes(ev.act) && p.fund > 0) p.fund = Math.max(0, p.fund - 1);
+  trust(s, p, -ev.strength * 0.24); for (const b in BLOCS) mood(s, b, p, -ev.strength * 0.08); legacy(p, -ev.strength * 0.04, 'scandal'); if (ev.act === 'steal') p.fund = 0; // caught once, the whole fund goes back
   if (by) { trust(s, by, 4); legacy(by, 3.5, 'exposed'); }
   note(s, 'scandal', `${p.name} is caught: ${{ steal: 'stealing public money', plot: 'plotting a coup', bribe: 'bribing congress', smear: 'planting a false story', sabotage: 'making a crisis worse', blackmail: 'blackmailing a colleague' }[ev.act]}.`, { by: by?.id ?? null, about: p.id });
   if (p.job === 'leader' && by) favor(s, by, -10);
@@ -314,7 +314,7 @@ export function resolveOne(s, orders) {
     if (m.do === 'investigate' || m.do === 'spy') { const a = s.evidence.filter(e => e.about === q.id && !e.public && !e.known.includes(p.id)).sort((x, y) => y.strength - x.strength)[0]; const odds = m.do === 'spy' ? 0.45 + lv(s, 'policing') * 0.15 : TUNE.investigateBase * hit; if (a && rand(s) < odds + a.strength / 200) { a.known.push(p.id); p.found = (p.found || 0) + 1; } if (m.do === 'spy' && rand(s) < 0.5 + lv(s, 'policing') * 0.2) { s.taps.push({ by: p.id, of: q.id, year: s.year }); (p.heard ||= {})[q.id] = true; }
     if (m.do === 'spy' && rand(s) < 0.25 - lv(s, 'policing') * 0.07) { trust(s, p, -4); mood(s, 'city', p, -3); note(s, 'spy', `${q.name} finds a wiretap.`); s.taps = s.taps.filter(x => x.by !== p.id); } hostile(s, p, q); }
     if (m.do === 'audit') { for (const e of s.evidence) if (e.act === 'steal' && !e.public && rand(s) < 0.55 && e.about !== p.id) { if (!e.known.includes(p.id)) e.known.push(p.id); } legacy(p, 0.5, 'audit'); }
-    if (m.do === 'steal') { p.fund++; p.stole = (p.stole || 0) + 1; s.eco.debt += 0.8; leaveTrail(s, p, 'steal', p.job === 'treasury' ? 32 : 44); }
+    if (m.do === 'steal') { p.fund++; p.stole = (p.stole || 0) + 1; s.eco.debt += 0.8; leaveTrail(s, p, 'steal', Math.min(95, (p.job === 'treasury' ? 32 : 44) + (p.stole - 1) * TUNE.thiefTrail)); }
     if (m.do === 'joint' && orders[q.id].move.do === 'joint' && orders[q.id].move.who === p.id && p.id < q.id) { const r = pick(s, s.regions); r.living += 5; for (const a of [p, q]) { gain(r, a, 4); trust(s, a, 2); legacy(a, 2.6, 'joint project'); } s.eco.growth += 0.15; note(s, 'joint', `${p.name} and ${q.name} build together in ${r.name}.`); }
     if (m.do === 'negotiate') { const c = s.countries[m.country]; if (c.view > 45) { s.loans += 1; s.eco.debt += 1.2; c.view -= 4; legacy(p, 0.8, 'loan'); note(s, 'foreign', `${c.name} lends money.`); } }
     if (m.do === 'generals') { p.army = clamp(p.army + 11, 0, 100); mood(s, 'army', p, 4); }
@@ -382,7 +382,20 @@ export function ballot(s) { // what congress votes on this year
 }
 export const billText = b => b.repealBan ? 'repeal the ban on back-to-back terms' : `${b.law}: ${b.dir > 0 ? 'tighten' : 'loosen'}`;
 
-// acts[id] = { move, votes: [bool per ballot item], impeach: bool, tie: bool, backs: id of a coup this player supports }
+// A plotter quietly asks someone to join. They can say yes (their army support counts in full), no, or no and then tell the leader.
+export const canRecruit = (s, a, b) => { const A = P(s, a), B = P(s, b); return a !== b && !!A && !!B && s.phase === 'session' && A.job !== 'leader' && B.job !== 'leader' && A.plot >= 1 && A.army >= TUNE.coupArmy && canAct(s, A) && canAct(s, B); };
+export function recruit(s, a, b, how) {
+  if (!canRecruit(s, a, b)) return false; const B = P(s, b); s.backing ||= {}; s.warned ||= {};
+  if (how === 'yes') { if (s.backing[a] !== b) s.backing[b] = a; return true; } if (how !== 'tell') return false;
+  const e = s.evidence.filter(x => x.about === a && x.act === 'plot' && !x.public).sort((x, y) => y.strength - x.strength)[0]; if (e) for (const q of [leader(s), B, holder(s, 'interior')]) if (q && q.id !== a && !e.known.includes(q.id)) e.known.push(q.id);
+  if (s.warned[a] == null) { s.warned[a] = b; favor(s, B, 12); trust(s, B, 2); legacy(B, 1.5, 'loyal'); } return false;
+}
+export function coupOdds(s, p) { // what the plotter would be walking into
+  const ally = s.players.filter(q => q.id !== p.id && (s.backing || {})[q.id] === p.id && canAct(s, q)), army = p.army + sum(ally.map(a => a.army)), boss = leader(s), unrest = mean(s.regions.map(r => r.resent + r.buried));
+  const lead = s.regions.flatMap((r, i) => r.inf.every((x, k) => k === p.id || x < r.inf[p.id]) ? [i] : []), capital = REGIONS.findIndex(r => r.kind === 'capital'), land = sum(lead.map(i => i === capital ? TUNE.coupCapital : TUNE.coupRegion));
+  return { ally, army, lead, land, ready: ally.length > 0 || p.army >= TUNE.coupAlone, odds: clamp((army - 30) / 110 + unrest / 300 + land - (boss ? (boss.trust + boss.army - 60) / 300 : 0) - ((s.warned || {})[p.id] != null ? TUNE.coupWarned : 0), 0.05, 0.85) };
+}
+// acts[id] = { move, votes: [bool per ballot item], impeach: bool, tie: bool }
 export function resolveTwo(s, acts) {
   if (s.phase !== 'session') throw new Error(`Not the Session: ${s.phase}`);
   const boss0 = leader(s), items = ballot(s), swing = s.bills.map(() => 0); let impeach = null, coup = null, decree = null;
@@ -431,14 +444,14 @@ export function resolveTwo(s, acts) {
   }
   if (!decree) s.emergency = Math.max(0, s.emergency - 1);
   if (coup) {
-    const ally = s.players.filter(q => q.id !== coup.id && acts[q.id].backs === coup.id && canAct(s, q)), general = coup.army >= 65, unrest = mean(s.regions.map(r => r.resent + r.buried));
-    const odds = clamp((coup.army + sum(ally.map(a => a.army * 0.5)) - 30) / 110 + unrest / 300 - (boss0 ? (boss0.trust + boss0.army - 60) / 300 : 0), 0.05, 0.85);
-    s.stats.coups++;
-    if ((ally.length || general) && rand(s) < odds) { const was = s.government, want = acts[coup.id].after, gov = ['dictatorship', 'monarchy', ...(was === 'republic' ? [] : ['republic'])].includes(want) ? want : 'dictatorship';
+    const { ally, ready, odds } = coupOdds(s, coup), told = (s.warned || {})[coup.id];
+    s.stats.coups++; s.helped = ally.map(a => a.id);
+    if (ready && rand(s) < odds) { const was = s.government, want = acts[coup.id].after, gov = ['dictatorship', 'monarchy', ...(was === 'republic' ? [] : ['republic'])].includes(want) ? want : 'dictatorship';
       legacy(coup, 5 + clamp((55 - (boss0?.trust ?? 50)) * 0.2, -4, 6) + (gov === 'republic' ? 6 : 0), gov === 'republic' ? 'liberator' : 'coup'); if (boss0) { jail(s, boss0, 2); legacy(boss0, -2, 'overthrown'); } coup.plot = 0; coup.army = clamp(coup.army - 15, 0, 100); ally.forEach(a => legacy(a, 1.5, 'coup'));
-      note(s, 'coup', `${coup.name} seizes power.${was === 'republic' ? ` ${s.country} is formerly a republic.` : gov === 'republic' ? ' The first order is an election.' : ''}`); s.usurper = coup.id; s.takeover = { id: coup.id, gov }; s.asks = []; s.last = []; return yearEnd(s); }
-    note(s, 'coup', `${coup.name}'s coup fails.`); legacy(coup, -4, 'failed coup'); trust(s, coup, -25); coup.jailedUntil = s.year + 2; coup.plot = 0; coup.army = 5; if (coup.job !== 'opposition') coup.lostJob = true;
+      note(s, 'coup', `${coup.name} seizes power.${was === 'republic' ? ` ${s.country} is formerly a republic.` : gov === 'republic' ? ' The first order is an election.' : ''}`); s.backing = {}; s.warned = {}; s.usurper = coup.id; s.takeover = { id: coup.id, gov }; s.asks = []; s.last = []; return yearEnd(s); }
+    note(s, 'coup', `${coup.name}'s coup fails.${told != null ? ' The leader had been warned.' : ''}`); ally.forEach(a => { leaveTrail(s, a, 'plot', 45); favor(s, a, -12); }); legacy(coup, -4, 'failed coup'); trust(s, coup, -25); coup.jailedUntil = s.year + 2; coup.plot = 0; coup.army = 5; if (coup.job !== 'opposition') coup.lostJob = true;
   }
+  s.backing = {}; s.warned = {};
   if (s.problems.length) settleTrouble(s, effort, helpers);
   // votes: a player votes all of their members; the president breaks ties
   const sits = p => !(jailed.has(p.id) || p.jailedUntil > s.year) || s.laws.courts < 3, filled = sum(s.players.filter(sits).map(p => p.seats)) + s.independents;
@@ -615,6 +628,7 @@ export function view(s, id, log = true) { // log = false skips the history, whic
   if (me.job !== 'foreign') v.countries.forEach(c => { delete c.view; });
   const tapped = (s.taps || []).filter(x => x.by === id).map(x => x.of); v.taps = (s.taps || []).filter(x => x.by === id);
   v.promises = v.promises.filter(q => q.from === id || q.to === id || q.kept === false || (q.open && (tapped.includes(q.from) || tapped.includes(q.to))));
+  if (v.backing) v.backing = Object.fromEntries(Object.entries(v.backing).filter(([k, a]) => +k === id || a === id)); delete v.warned; delete v.helped;
   delete v.stats.moves1; delete v.stats.moves2; v.me = id;
   return v;
 }
