@@ -32,6 +32,8 @@ export const WARDROBE = {
     F('officer', 'Officer\'s uniform', '', { t: 'dress', c: '#4a5668', tab: '#d9ae44', medals: 1, hat: 'peaked', hc: '#4a5668' }, 1),
     F('parade', 'Parade uniform', 'Keep every officer loyal for three years', { t: 'dress', c: '#33507a', medals: 8, add: ['frogging'], hat: 'plume' }, 1),
     F('centurion', 'Crested helmet and mail shirt', 'Hold the promised elections on time', { t: 'mail', hat: 'galea' }, 1),
+    F('collar', 'High gold collar', 'Win a showdown when an officer demands your job', { t: 'marshal' }, 1),
+    F('slouch', 'Slouch hat and silver cords', 'Demand the top job and overpower the officer who has it', { t: 'slouchcoat', hat: 'slouch' }, 1),
     F('toomany', 'Way too many medals', 'Delay the elections three times', { t: 'toomany' }, 1),
     F('buttons', 'Uniform missing its buttons', 'Be ousted by your own officers', { t: 'open', c: '#4a5668' }, 1)],
   cleric: [
@@ -58,6 +60,7 @@ export const WARDROBE = {
     F('field', 'Field uniform', '', { t: 'field', c: '#97887a' }),
     F('pot', 'Cooking pot helmet', 'Let the army go a year without the money it needs', { t: 'field', c: '#8a7a68', add: ['patched'], hat: 'pot' }),
     F('crushed', 'Crushed cap and open collar', 'Win a war as the War minister', { t: 'khaki', hat: 'crushed' }),
+    F('furhat', 'Tall fur hat and gold cords', 'Win a foreign war as the War minister and take land', { t: 'hussar', hat: 'busby' }),
     F('steel', 'Steel helmet and field jacket', 'Take a region when the odds are against you', { t: 'zipper', hat: 'steel', front: 'oak', chin: 'brim', net: false }),
     F('buffblue', 'Blue and buff coat with powdered hair', 'Be in the job when a National Program is finished', { t: 'buffblue', hat: 'powdered' }),
     F('flag', 'Gold-leaf cap and a white flag', 'Lose a war you started', { t: 'lapels', hat: 'kepi', over: ['flag'] })],
@@ -79,7 +82,7 @@ export const WARDROBE = {
     F('trash', 'Trash-can disguise', 'Be taken away while hiding', { t: 'can', hat: 'lid' })],
 };
 // How hard each one is to earn. A guess until achievements are measured in test games.
-const HARD = { easy: 'stovepipe ermine grinning bath buttons torn ink barrel kick flag pot plant egg trash', medium: 'centurion toomany bandage vest sunking tudor hugecap tassel bicorne roman vestments pajamas cravat cash redcape paper buffblue crushed gman deerstalker march printer disguise', rare: 'signs tricorne garden medals train parade redlining spike steel chalk rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
+const HARD = { easy: 'stovepipe ermine grinning bath buttons torn ink barrel kick flag pot plant egg trash', medium: 'centurion toomany slouch collar bandage vest sunking tudor hugecap tassel bicorne roman vestments pajamas cravat cash redcape paper buffblue crushed gman deerstalker march printer disguise', rare: 'furhat signs tricorne garden medals train parade redlining spike steel chalk rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
 for (const j in WARDROBE) { for (const w of WARDROBE[j]) w.level = !w.how ? 'free' : Object.keys(HARD).find(k => HARD[k].split(' ').includes(w.id)); WARDROBE[j].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level)); }
 export const EXTRA = [F('prison', 'Prisoner', 'Automatic in prison', { t: 'prison' }), F('exile', 'Exile', 'Automatic in exile', { t: 'overcoat', c: '#5a5048', tie: '#4a4a50', over: ['tag', 'suitcase'] }, 1)];
 
@@ -90,6 +93,14 @@ const hand = (q, x, y, c, S) => { q.ell(x, y, 5, 4.4, c); for (const i of [-2, 1
 const SEAL = (q, h, X, Y, c, mid) => { ['.###.', '#####', '#####', '#####', '.###.'].forEach((w, j) => [...w].forEach((ch, i) => { if (ch !== '.') q.p(X - 2 + i, Y - 2 + j, h.S(c, .92 - .06 * (i + j))); })); q.r(X - 1, Y - 1, 3, 3, h.S(mid, .6)); }; // a plain round badge
 const tweed = (h, x, y, l) => l - (x % 5 === 0 || y % 5 === 0 ? .15 : 0) - (x % 5 === 0 && y % 5 === 0 ? .12 : 0);
 export const BASE = {
+  marshal(q, o, h) { // from a painting Chris sent, clothes only: dark green coat, tall embroidered collar, red piping, medals in neat rows. No Soviet stars or real medals
+    const k = '#34523f', B = '#e6bc50', RD = '#b8322e', S = '#dfe3e6', b = h.body(58, 31); q.m(b, k, h.lit);
+    for (const a of [-1, 1]) { const at = (x, y) => { const d = (x + .5 - 32) * a, c = 60.5 + (d - 12) * .33; return [d, y + .5 - c]; }; q.m((x, y) => { const [d, v] = at(x, y); return d > 10 && d < 29.5 && Math.abs(v - 1.4) < 3.3 && b(x, y + 3); }, RD, () => a < 0 ? .7 : .5); q.m((x, y) => { const [d, v] = at(x, y); return d > 11 && d < 28.5 && Math.abs(v - 1.4) < 2.4 && b(x, y + 2); }, B, (x, y) => (a < 0 ? .84 : .6) - ((x * 2 + y) % 5 === 0 ? .2 : 0)); q.m((x, y) => { const [d, v] = at(x, y); return Math.abs(d - 23) + Math.abs(v - 1.4) < 1.9; }, S, () => a < 0 ? .94 : .76); }
+    // the collar: gold leaves climbing each side, red edge, open in a small V
+    const C = (g) => (x, y) => { const d = Math.abs(x + .5 - 32); return d < 12.4 + g - (y - 50) * .06 && y >= 51.4 - g + (12 - d) * .22 && y < 67 + g - d * .42 && d > 1.2 - g + Math.max(0, 58 - y) * .5; }; q.m(C(1), RD, x => x < 32 ? .74 : .54); q.m(C(0), '#3c4a2c', x => x < 32 ? .5 : .36);
+    for (const a of [-1, 1]) for (let i = 0; i < 6; i++) { const X = 32 + a * (2.6 + i * 1.75), Y = 64.4 - i * 1.5; for (const [dx, dy, L] of [[0, 0, .9], [a, -1, .9], [a, -2, .8], [-a * .2, -3, .7], [a * 1.2, 1, .66], [0, -5, .84], [a, -6, .76], [0, -7, .62]]) if (C(0)(Math.round(X + dx), Math.round(Y + dy))) q.p(X + dx, Y + dy, h.S(B, L - (a > 0 ? .16 : 0))); }
+    line(q, 32, 66, 32, 80, 1, h.S(k, .3)); line(q, 21, 66, 24, 80, 1, h.S(RD, .66)); line(q, 21, 66, 30, 66, 1, h.S(RD, .7)); // red piping, off to one side
+    const RB = ['#b8322e', '#b8322e', '#d07a30', '#3f6a94', '#ece5d2', '#e6c040']; for (let i = 0; i < 6; i++) { const x = 37 + i * 3; q.r(x, 68, 3, 2, h.S(RB[i], .74)); q.r(x + 1, 68, 1, 2, h.S(RB[(i + 4) % 6], .7)); q.r(x, 70, 2, 2, h.S(B, .84)); q.p(x + 1, 71, h.S(B, .46)); } const st = (X, Y, c, m) => ['#.#.#', '.###.', '##o##', '.###.', '#.#.#'].forEach((w, j) => [...w].forEach((z, i) => { if (z === '.') return; q.p(X - 1 + i, Y - 1 + j, '#141c18'); })) || ['#.#.#', '.###.', '##o##', '.###.', '#.#.#'].forEach((w, j) => [...w].forEach((z, i) => { if (z !== '.') q.p(X - 2 + i, Y - 2 + j, z === 'o' ? h.S(m, .66) : h.S(c, .92 - .05 * (i + j))); })); st(39, 76, S, RD); st(46, 76, B, '#3f6a94'); st(53, 76, S, '#4e8a4a'); st(12, 72, S, '#3f6a94'); st(12, 78, B, RD); SEAL(q, h, 32, 68, B, RD); },
   slouchcoat(q, o, h) { // from a photo Chris sent, clothes only: tan coat, tall white collar, silver cords. No real rank marks
     const k = '#b3937c', N = '#2c3046', W = '#f2eee4', S = '#cfd4da'; q.m(h.body(58, 30), k, (x, y) => h.lit(x, y) + .04 + (Math.sin((x < 32 ? x - y : x + y) * .42) > .93 ? -.14 : 0));
     line(q, 32, 65, 32, 80, 1, h.S(k, .26)); for (const y of [68, 74]) { q.r(33, y, 2, 2, h.S(S, .84)); q.p(34, y + 1, h.S(S, .4)); }
