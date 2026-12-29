@@ -53,7 +53,7 @@ export const MOVE = {
   purge: ['Have someone taken away', 'Prison, no evidence needed. If they were innocent, people notice.', 1],
   abdicate: ['Give up the throne', 'Keep everything but the crown. Die on the throne and you start over.', 1],
   convention: ['Call a convention', 'Two-thirds of players can agree on a new kind of government.', 1],
-  impeach: ['Move to impeach', 'Needs 67 votes and a public scandal.', 1],
+  impeach: ['Move to impeach', 'Needs 60 votes and a public scandal. The worse the scandal, the more independents join in.', 1],
   coup: ['Launch the coup', 'Win and you decide what kind of country this is. Fail and you go to prison.', 3],
   rest: ['Sit in a cell', 'You are in prison this year.', 1],
 };

@@ -1,6 +1,6 @@
 // Computer players. They only ever see view(state, id), the same as a person would.
 // style: honest (never plays dirty), schemer (dirty whenever it pays), mixed.
-import { JOBS, BLOCS, REGIONS, LAWS, PROGRAMS, AGENDAS, ARTICLES, SLOTS, SLOT_OF, BACKERS } from './data.js';
+import { JOBS, BLOCS, REGIONS, LAWS, PROGRAMS, AGENDAS, ARTICLES, SLOTS, SLOT_OF, BACKERS, TUNE } from './data.js';
 import * as G from './engine.js';
 const V = (s, i) => G.view(s, i, false);
 
@@ -121,7 +121,7 @@ export function makeBot(style, seed, lean = null) { // lean = {move, by}: a habi
       if (m.do === 'purge') return (v.reports || []).includes(q.id) ? 3.4 + greed : -2 + greed;
       if (m.do === 'abdicate') { const h = G.health4(v); return h === 'failing' ? 3.8 : h === 'frail' ? (me.legacy > 25 ? 2.4 : 0) : -5; }
       if (m.do === 'convention') return likes(m.gov) ? 1.6 + (boss.trust < 40 ? 2 : 0) + (m.gov === 'republic' ? 0.8 : 0) : -6;
-      if (m.do === 'impeach') return scandal > 28 ? 4.8 : -2;
+      if (m.do === 'impeach') return scandal > TUNE.impeachProof ? 9 : -2;
       if (m.do === 'emergency') return -2.4 + greed * 2 + me.p * 2 + (me.agenda === 'order' ? 2 : 0) + (v.bills.some(z => b.wantsBill(v, z) > 5) ? 1.4 : 0) - v.emergency;
       if (m.do === 'fire') { const bad = Math.max(0, ...v.evidence.filter(e => e.about === q.id).map(e => e.strength)); return -3 + bad / 7 + (q.trust < 25 ? 2 : 0) - (q.party === me.party ? 1.5 : 0); }
       if (m.do === 'coup') return greed || v.government !== 'republic' ? -3 - (greed ? 0 : 1) + me.army / 8 + me.plot * 0.8 + (boss && boss.trust < 35 ? 1.6 : 0) + (me.agenda === 'ruler' ? 1 : 0) : -9;
@@ -133,7 +133,7 @@ export function makeBot(style, seed, lean = null) { // lean = {move, by}: a habi
     const hate = v.bills.map((z, i) => [i, z.repealBan ? 9 : b.wantsBill(v, z)]).sort((a, c) => a[1] - c[1])[0];
     const pal = v.favor?.[v.me] ?? 50, ask = mine && (v.nextNeeds.some(n => n.slot === mine) || r() < 0.2);
     if (move.do === 'challenge') b.lostChallenge = true;
-    return { move, ask: !!ask, votes, tie: true, decrees: me.job === 'leader' ? v.bills.map((z, i) => i).filter(i => b.wantsBill(v, v.bills[i]) > 0 || v.bills[i].author === v.me) : [], address: (me.p < -0.1 && me.trust > 45 && greed < 1 && r() < 0.35) || pal > 75 && r() < 0.2 ? 'object' : pal < 60 || greed ? 'pledge' : 'dodge', answer: me.plot ? (greed ? 'deny' : 'confess') : r() < 0.2 ? 'accuse' : 'deny', charter: ['republic', 'monarchy', 'oneparty', 'dictatorship'].find(likes) || null, after: v.government !== 'republic' && me.p < 0.15 ? 'republic' : me.e > 0.2 && r() < 0.5 ? 'monarchy' : 'dictatorship', veto: v.government === 'republic' && hate && hate[1] < -4 ? hate[0] : null, impeach: v.government === 'oneparty' ? boss.trust < 40 + r() * 20 || pal < 35 : boss && boss.party !== me.party && scandal > 20 + (r() * 14), decree: fav ? fav[0] : null, backs: greed > 0.4 ? v.players.filter(p => p.id !== v.me && G.dist(p, me) < 0.5 && boss && boss.trust < 40 && boss.id !== v.me).map(p => p.id)[0] : undefined };
+    return { move, ask: !!ask, votes, tie: true, decrees: me.job === 'leader' ? v.bills.map((z, i) => i).filter(i => b.wantsBill(v, v.bills[i]) > 0 || v.bills[i].author === v.me) : [], address: (me.p < -0.1 && me.trust > 45 && greed < 1 && r() < 0.35) || pal > 75 && r() < 0.2 ? 'object' : pal < 60 || greed ? 'pledge' : 'dodge', answer: me.plot ? (greed ? 'deny' : 'confess') : r() < 0.2 ? 'accuse' : 'deny', charter: ['republic', 'monarchy', 'oneparty', 'dictatorship'].find(likes) || null, after: v.government !== 'republic' && me.p < 0.15 ? 'republic' : me.e > 0.2 && r() < 0.5 ? 'monarchy' : 'dictatorship', veto: v.government === 'republic' && hate && hate[1] < -4 ? hate[0] : null, impeach: v.government === 'oneparty' ? boss.trust < 40 + r() * 20 || pal < 35 : boss && boss.party !== me.party && scandal > 16 + (r() * 14), decree: fav ? fav[0] : null, backs: greed > 0.4 ? v.players.filter(p => p.id !== v.me && G.dist(p, me) < 0.5 && boss && boss.trust < 40 && boss.id !== v.me).map(p => p.id)[0] : undefined };
   };
   b.learn = v => { for (const e of v.log.filter(l => l.year === v.year - 1)) if (e.kind === 'scandal' && e.by != null && e.about === v.me) b.grudges[e.by] = (b.grudges[e.by] || 0) + 1; for (const k in b.grudges) b.grudges[k] *= 0.85; };
   return b;

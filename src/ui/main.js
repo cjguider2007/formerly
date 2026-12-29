@@ -204,7 +204,7 @@ function session(r) { // the December results, as a show for the room
   const s = m.s, yrs = i => r.year - (s.players[i].since ?? s.start), people = r.names.map((name, i) => ({ name, seats: r.seats[i], color: COLORS[i % 6], jailed: r.held[i], favor: r.gov === 'republic' ? null : i === T.seat ? r.favor[i] : Math.round(r.favor[i] / 20) * 20, said: r.address[i], job: { foreign: 'Foreign', opposition: r.gov === 'monarchy' ? 'Out of office' : 'Opposition' }[r.jobs[i]] || JOB[r.jobs[i]] || '', look: Art.dressed(faceOf(i), { job: r.jobs[i], gov: r.gov, prison: r.held[i], age: yrs(i) >= 14 ? 2 : yrs(i) >= 8 ? 1 : 0, seat: i }) }));
   const out = q => q.vetoed ? 'VETOED' : q.delayed ? 'THE COUNCIL DELAYS IT A YEAR' : q.ignored ? 'THE CROWN IGNORES IT' : r.gov === 'dictatorship' && q.decree ? (q.pass ? 'DECREED' : 'LEFT ON THE DESK') : r.gov === 'monarchy' ? (q.pass ? 'DECREED' : 'NOT SIGNED') : q.forced ? 'PASSED BY DECREE' : q.pass ? 'PASSED' : 'FAILED', vote = !['dictatorship'].includes(r.gov);
   const items = r.last.map((q, k) => { const away = i => r.held[i] && q.y + q.n < 100, py = r.votes.reduce((a, x, i) => a + (x[k] && !away(i) ? r.seats[i] : 0), 0), pn = r.votes.reduce((a, x, i) => a + (!x[k] && !away(i) ? r.seats[i] : 0), 0); return { budget: !k, ind: [Math.max(0, q.y - py), Math.max(0, q.y - py) + Math.max(0, q.n - pn)], people: people.map((p, i) => ({ ...p, vote: away(i) ? null : !!r.votes[i][k] })), item: { title: k ? billName(s, r.bills[k - 1]) : 'The budget', y: q.y, n: q.n, tie: q.y === q.n && r.gov === 'republic', good: q.pass, result: (vote && r.gov !== 'monarchy' ? `${q.y} TO ${q.n}${q.need ? ', NEEDED 67' : ''}. ` : '') + (q.y === q.n && r.gov === 'republic' && !q.vetoed ? 'THE PRESIDENT BREAKS THE TIE. ' : '') + out(q), wait: vote ? 'THE COUNT IS ON' : 'EVERYONE WAITS' } }; });
-  return { room: { gov: r.gov, leader: r.boss, heir: r.heir, lead: r.gov === 'monarchy' ? crown(r.boss) : { republic: 'PRESIDENT', oneparty: 'CHAIRMAN', dictatorship: 'DICTATOR' }[r.gov] }, items };
+  return { room: { gov: r.gov, hall: true, leader: r.boss, heir: r.heir, lead: r.gov === 'monarchy' ? crown(r.boss) : { republic: 'PRESIDENT', oneparty: 'CHAIRMAN', dictatorship: 'DICTATOR' }[r.gov] }, items };
 }
 const TOP = ['fall', 'coup', 'death', 'convention', 'government', 'challenge', 'president', 'arrest', 'scandal', 'impeach', 'fired', 'accuse', 'abdicate', 'address', 'emergency', 'promise', 'veto', 'smear', 'law', 'program', 'solved', 'joint', 'heir'];
 const lead = r => TOP.map(k => m.s.log.slice(r.from, r.to).find(x => x.kind === k)).find(Boolean);
@@ -277,7 +277,7 @@ const options = () => `<details id="opts" ${ui.optsOpen ? 'open' : ''}><summary>
 const m0 = t => Math.max(0, t.match.reports.length - (t.match.stage === 'over' ? 0 : 1));
 
 function screen() {
-  if (ui.page !== 'table') { SoloTable.saved = (() => { try { return !!localStorage.getItem('formerly-solo-4'); } catch { return false; } })(); return page[ui.page](); }
+  if (ui.page !== 'table') { SoloTable.saved = (() => { try { return !!localStorage.getItem('formerly-solo-5'); } catch { return false; } })(); return page[ui.page](); }
   m = T.match; if (!m) return page.lobby(); shelf.earn(m.feats.won[T.seat], gameKey()); if (!T.solo && !T.live && m.stage !== 'over') return one(`<p>${T.error || 'Catching up on the story so far…'}</p>`);
   if (!T.solo && !T.caught) { T.caught = true; ui.seen = m0(T); }
   v = m.view(T.seat); me = v?.players[T.seat]; if (ui.turn !== m.n) begin();

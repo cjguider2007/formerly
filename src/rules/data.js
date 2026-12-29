@@ -104,6 +104,7 @@ export const AGENDAS = {
 export const MIXES = { statesmen: 0.8, mixed: 0.6, cutthroat: 0.3 };
 
 export const TUNE = {
+  impeachNeeds: 60, impeachProof: 22, outrage: 38, // votes to remove a president, how fresh the scandal must be, and how easily independents turn
   years: 17,
   independents: 9,          // influence independents hold in every region
   homeInfluence: 20,

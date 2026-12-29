@@ -1,7 +1,7 @@
 // What a screen talks to. SoloTable and OnlineTable look the same from outside:
 // match, seat, sealed, waiting, deadline, asks (offers I made), inbox (offers to me), wire (messages), and submit().
 import { Match } from '../core/match.js';
-export const REV = 3; // goes up when the rules of the game change. Older games open in old/<rev>/, so their history stays the same.
+export const REV = 4; // goes up when the rules of the game change. Older games open in old/<rev>/, so their history stays the same.
 const id = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
 export const SPEEDS = { relaxed: 1.6, normal: 1, quick: 0.65, off: 0 };
 const BASE = { join: 200, draft: 180, vote: 90, runoff: 60, propose: 120, amend: 60, cabinet: 75, spring: 200, session: 180 };
@@ -19,7 +19,7 @@ class Table { // offers work the same way for both kinds
 }
 const threat = o => o.kind.startsWith('demand:'), tidy = (o, no) => ({ a: o.a, b: o.b, kind: o.kind, mine: o.mine ?? 0, theirs: o.theirs ?? 0, ...(no ? { no: 1 } : {}) });
 
-const KEY = 'formerly-solo-4', READ = 60000; // a minute at most to read the results
+const KEY = 'formerly-solo-5', READ = 60000; // a minute at most to read the results
 export class SoloTable extends Table {
   constructor(on, cfg, turns = []) { super(on); this.solo = true; this.seat = 0; this.cfg = cfg; this.turns = turns; this.match = new Match(cfg); for (const t of turns) this.match.apply(t); this.fresh(); }
   static load(on) { try { const d = JSON.parse(localStorage.getItem(KEY)); return d ? new SoloTable(on, d.cfg, d.turns) : null; } catch { return null; } }

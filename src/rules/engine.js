@@ -369,7 +369,7 @@ export function movesTwo(s, p) {
   s.problems.forEach((x, i) => { m.push({ do: 'help', problem: i }); m.push({ do: 'sabotage', problem: i }); });
   if (p.job === 'interior') others.filter(q => canAct(s, q) && s.year - q.arrestedIn > 1 && (g === 'republic' || q.job !== 'leader')).forEach(q => m.push({ do: 'arrest', who: q.id }));
   if (p.job === 'leader') { if (g === 'republic') m.push({ do: 'emergency' }); if (g === 'monarchy') m.push({ do: 'abdicate' }); if (g === 'dictatorship') others.filter(q => canAct(s, q) && s.year - q.arrestedIn > 1).forEach(q => m.push({ do: 'purge', who: q.id })); others.filter(q => JOBS.includes(q.job)).forEach(q => m.push({ do: 'fire', who: q.id })); }
-  if (p.job === 'opposition') { if (p.powerUsed < s.year) { others.filter(q => q.job !== 'opposition').forEach(q => m.push({ do: 'force answer', who: q.id })); s.regions.forEach((_, i) => m.push({ do: 'protest', region: i })); m.push({ do: 'counterplan' }); JOBS.filter(j => p.shadow !== j).forEach(j => m.push({ do: 'shadow', job: j })); } if (g === 'republic' && s.evidence.some(e => e.public && e.about === leader(s)?.id && e.strength > 25)) m.push({ do: 'impeach' }); }
+  if (p.job === 'opposition') { if (p.powerUsed < s.year) { others.filter(q => q.job !== 'opposition').forEach(q => m.push({ do: 'force answer', who: q.id })); s.regions.forEach((_, i) => m.push({ do: 'protest', region: i })); m.push({ do: 'counterplan' }); JOBS.filter(j => p.shadow !== j).forEach(j => m.push({ do: 'shadow', job: j })); } if (g === 'republic' && s.evidence.some(e => e.public && e.about === leader(s)?.id && e.strength > TUNE.impeachProof)) m.push({ do: 'impeach' }); }
   if (g === 'oneparty' && p.job !== 'leader' && s.year > s.changed) m.push({ do: 'challenge' });
   if (g === 'dictatorship' && p.job !== 'leader') others.filter(q => q.job !== 'leader' && canAct(s, q)).forEach(q => m.push({ do: 'accuse', who: q.id }));
   if (s.year - s.start >= 3 && s.year - s.changed >= 3) GOVERNMENTS.filter(x => x !== g).forEach(x => m.push({ do: 'convention', gov: x }));
@@ -476,7 +476,7 @@ export function resolveTwo(s, acts) {
     else { trust(s, convention.by, -3); favor(s, convention.by, -8); note(s, 'convention', `${convention.by.name} calls a convention. Only ${yes.length} of ${who.length} want it.`); }
   }
   if (impeach && boss0 && filled >= 67) {
-    const hurt = Math.max(0, ...s.evidence.filter(e => e.public && e.about === boss0.id).map(e => e.strength)), ind = Math.round(clamp(s.independents * hurt / 50, 0, s.independents)), r = tally(p => p.id !== boss0.id && acts[p.id].impeach, ind, 67);
+    const hurt = Math.max(0, ...s.evidence.filter(e => e.public && e.about === boss0.id).map(e => e.strength)), ind = Math.round(clamp(s.independents * hurt / TUNE.outrage, 0, s.independents)), r = tally(p => p.id !== boss0.id && acts[p.id].impeach, ind, TUNE.impeachNeeds);
     if (r.pass) { s.stats.impeached++; legacy(boss0, -6, 'impeached'); legacy(impeach, 4, 'impeachment'); trust(s, boss0, -15); boss0.lostJob = true; note(s, 'impeach', `${boss0.name} is removed.`); } else { trust(s, impeach, -4); note(s, 'impeach', 'Impeachment fails.'); }
   }
   s.promises.filter(q => q.open && q.due <= s.year).forEach(q => { if (q.kind === 'truce' || q.kind === 'silence') settle(s, q, true); else { q.open = false; q.lapsed = true; } });
