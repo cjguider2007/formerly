@@ -32,6 +32,7 @@ export const WARDROBE = {
     F('officer', 'Officer\'s uniform', '', { t: 'dress', c: '#4a5668', tab: '#d9ae44', medals: 1, hat: 'peaked', hc: '#4a5668' }, 1),
     F('parade', 'Parade uniform', 'Keep every officer loyal for three years', { t: 'dress', c: '#33507a', medals: 8, add: ['frogging'], hat: 'plume' }, 1),
     F('centurion', 'Crested helmet and mail shirt', 'Hold the promised elections on time', { t: 'mail', hat: 'galea' }, 1),
+    F('toomany', 'Way too many medals', 'Delay the elections three times', { t: 'toomany' }, 1),
     F('buttons', 'Uniform missing its buttons', 'Be ousted by your own officers', { t: 'open', c: '#4a5668' }, 1)],
   cleric: [
     F('robe', 'Simple robe', '', { t: 'cassock', c: '#4c4238', add: ['sun'] }, 1),
@@ -78,7 +79,7 @@ export const WARDROBE = {
     F('trash', 'Trash-can disguise', 'Be taken away while hiding', { t: 'can', hat: 'lid' })],
 };
 // How hard each one is to earn. A guess until achievements are measured in test games.
-const HARD = { easy: 'stovepipe ermine grinning bath buttons torn ink barrel kick flag pot plant egg trash', medium: 'centurion bandage vest sunking tudor hugecap tassel bicorne roman vestments pajamas cravat cash redcape paper buffblue crushed gman deerstalker march printer disguise', rare: 'signs tricorne garden medals train parade redlining spike steel chalk rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
+const HARD = { easy: 'stovepipe ermine grinning bath buttons torn ink barrel kick flag pot plant egg trash', medium: 'centurion toomany bandage vest sunking tudor hugecap tassel bicorne roman vestments pajamas cravat cash redcape paper buffblue crushed gman deerstalker march printer disguise', rare: 'signs tricorne garden medals train parade redlining spike steel chalk rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
 for (const j in WARDROBE) { for (const w of WARDROBE[j]) w.level = !w.how ? 'free' : Object.keys(HARD).find(k => HARD[k].split(' ').includes(w.id)); WARDROBE[j].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level)); }
 export const EXTRA = [F('prison', 'Prisoner', 'Automatic in prison', { t: 'prison' }), F('exile', 'Exile', 'Automatic in exile', { t: 'overcoat', c: '#5a5048', tie: '#4a4a50', over: ['tag', 'suitcase'] }, 1)];
 
@@ -88,8 +89,20 @@ const line = (q, x0, y0, x1, y1, w, c) => { const n = Math.max(Math.abs(x1 - x0)
 const hand = (q, x, y, c, S) => { q.ell(x, y, 5, 4.4, c); for (const i of [-2, 1]) q.r(Math.round(x + i), Math.round(y - 3), 1, 5, S(c, .36)); };
 const tweed = (h, x, y, l) => l - (x % 5 === 0 || y % 5 === 0 ? .15 : 0) - (x % 5 === 0 && y % 5 === 0 ? .12 : 0);
 export const BASE = {
+  toomany(q, o, h) { // from a photo Chris sent, clothes only: dark green jacket, red collar tabs, gold braid. Every medal is made up, and there are far too many
+    const k = '#3f5148', B = '#e2b84e', RD = '#b8322e', RB = ['#b8322e', '#3f6a94', '#e6c040', '#4e8a4a', '#ece5d2', '#7a4a86', '#d07a30'], b30 = h.body(58, 31);
+    q.m(b30, k, h.lit); q.poly([[24, 57], [40, 57], [34, 70], [30, 70]], '#f4efe2', x => x < 32 ? .9 : .7); q.poly([[30, 61], [34, 61], [35, 69], [32, 72], [29, 69]], '#2a2630', (x, y) => ((x - y) % 5 + 5) % 5 < 2 ? .94 : .5); q.r(32, 71, 1, 9, h.S(k, .22));
+    for (const a of [-1, 1]) { const L = a < 0 ? .74 : .5; for (const [x, y] of [[4, 57], [5, 58], [4, 59]]) q.r(32 + a * x, y, 2, 1, h.S('#f4efe2', a < 0 ? .97 : .8)); q.poly([[32 + a * 8, 55], [32 + a * 13, 58], [32 + a * 14, 65], [32 + a * 10, 66], [32 + a * 1, 74], [32 + a * 6, 63]], h.mixHex(k, '#ffffff', .1), () => L); q.poly([[32 + a * 8.5, 56], [32 + a * 12.5, 58], [32 + a * 13, 64], [32 + a * 9.5, 63]], RD, () => L + .06); line(q, 32 + a * 10.5, 58, 32 + a * 11, 62, 1, h.S(B, L + .14));
+      q.poly([[32 + a * 13, 58], [32 + a * 25, 61], [32 + a * 31, 65], [32 + a * 30, 69], [32 + a * 14, 63]], B, (x, y) => (a < 0 ? .8 : .58) + ((x + y) % 3 === 0 ? -.24 : (x - y + 60) % 4 === 0 ? .14 : 0)); }
+    const SH = { burst: ['...#...', '.#.#.#.', '..###..', '###o###', '..###..', '.#.#.#.', '...#...'], round: ['..###..', '.#+++#.', '#+ooo+#', '#+ooo+#', '#+ooo+#', '.#+++#.', '..###..'], star: ['...#...', '..###..', '#######', '.##o##.', '..###..', '.##.##.', '.#...#.'], small: ['..#..', '.###.', '##o##', '.###.', '..#..'] };
+    const pin = (id, X, Y, c, mid) => { const P = SH[id], n = P.length >> 1, each = f => P.forEach((row, j) => [...row].forEach((ch, i) => ch !== '.' && f(X - n + i, Y - n + j, ch, i, j))); each((x, y) => { q.p(x + 1, y + 1, '#17201c'); q.p(x, y + 1, '#17201c'); }); each((x, y, ch, i, j) => q.p(x, y, ch === 'o' ? h.S(mid, i + j < 2 * n ? .8 : .6) : h.S(c, (ch === '+' ? .5 : .9 - .05 * (i + j)) - (X > 40 ? .06 : 0)))); };
+    const drop = (x, y, i) => { q.r(x, y, 2, 3, h.S(RB[i % 7], x < 32 ? .76 : .6)); q.p(x + 1, y + 1, h.S(RB[(i + 3) % 7], .7)); q.r(x, y + 3, 2, 2, h.S(i % 3 ? B : '#c8ccd0', .82)); q.p(x + 1, y + 4, h.S(B, .42)); };
+    // a ribbon bar, a row of hanging medals and a row of big ones, on both sides and running off onto the sleeves; then the shoulders, lapels and tie
+    for (const a of [-1, 1]) for (let i = 0; i < 6; i++) q.r(a < 0 ? 18 - i * 3 : 44 + i * 3, 65 + (i > 3 ? 1 : 0), 3, 2, h.S(RB[(i * 3 + (a > 0 ? 1 : 0)) % 7], a < 0 ? .78 : .6));
+    for (let i = 0; i < 7; i++) { drop(19 - i * 3, 68 + (i > 4 ? 1 : 0), i); drop(43 + i * 3, 68 + (i > 4 ? 1 : 0), i + 4); }
+    const S = '#dfe3e6'; for (const [id, x, y, c, m] of [['round', 3, 76, S, RD], ['burst', 11, 76, B, '#3f6a94'], ['star', 19, 76, S, RD], ['round', 27, 77, B, '#4e8a4a'], ['burst', 36, 76, S, RD], ['round', 44, 76, S, '#3f6a94'], ['star', 52, 76, B, RD], ['burst', 60, 76, S, '#3f6a94'], ['small', 25, 69, S, RD], ['small', 39, 69, B, '#3f6a94'], ['small', 32, 69, B, RD], ['small', 7, 62, S, RD], ['small', 14, 60, B, '#3f6a94'], ['small', 56, 62, B, RD], ['small', 49, 60, S, '#4e8a4a']]) pin(id, x, y, c, m); },
   mail(q, o, h) { // from Chris's photo of a centurion: mail shirt, leather shoulder flaps, a harness of plain discs
-    const M = '#8d949a', L = '#a8643a', W = '#f0e9d8', R = '#8a2436'; q.m(h.body(59, 31), W, h.lit); for (const a of [-1, 1]) q.m((x, y) => h.body(59, 31)(x, y) && Math.abs((x + .5 - 32) * a - 27.5 + (y - 70) * .1) < .9, R, () => a < 0 ? .7 : .5);
+    const M = '#8d949a', L = '#a8643a', W = '#f0e9d8', R = '#b3302c'; q.m(h.body(59, 31), R, h.lit); for (const a of [-1, 1]) q.m((x, y) => h.body(59, 31)(x, y) && Math.abs((x + .5 - 32) * a - 27.5 + (y - 70) * .1) < .9, G, () => a < 0 ? .8 : .6);
     const In = (x, y) => h.body(59, 31)(x, y) && Math.abs(x + .5 - 32) < 23 + (y - 62) * .1; q.m(In, M, (x, y) => h.lit(x, y) - .02 + ((x + (y >> 1) % 2) % 2 ? .13 : -.13) - (y % 2 ? .08 : 0));
     for (const a of [-1, 1]) { const b = a < 0 ? .78 : .54; q.poly([[32 + a * 9, 57], [32 + a * 21, 61], [32 + a * 19, 74], [32 + a * 13, 74], [32 + a * 11, 63]], M, (x, y) => b - .04 + ((x + (y >> 1) % 2) % 2 ? .12 : -.12)); line(q, 32 + a * 9, 58, 32 + a * 12, 74, 1, h.S(L, b)); line(q, 32 + a * 21, 62, 32 + a * 19, 74, 1, h.S(L, b)); line(q, 32 + a * 12, 74, 32 + a * 19, 74, 1, h.S(L, b - .1)); }
     q.poly([[23, 54], [41, 54], [40, 60], [32, 64], [24, 60]], W, (x, y) => (x < 32 ? .9 : .7) - (Math.abs((y - 58) - Math.abs(x - 31) * -.35 - 1.6) < .6 || Math.abs((y - 58) - Math.abs(x - 31) * -.35 - 4.4) < .6 ? .3 : 0)); // neck scarf
@@ -244,9 +257,10 @@ export const BACKHAT = { steel(q, fw) { const W = fw + 4.6; q.m((x, y) => { cons
 export const HATS = {
   galea(q, o, h) { // the centurion's helmet: crest worn sideways, gold brow band, cheek guards that stay clear of the eyes
     const M = '#aab2b8', C = '#f2e8d0', R = '#7a1f34', W = h.fw + 2.6, u = x => x + .5 - 32, Y0 = 17.5;
-    const fan = (x, y) => { const X = u(x), Y = Y0 - y - .5, t = Math.atan2(Y, X), r = Math.hypot(X / 22.5, Y / 17.5); return { t, r }; };
-    q.m((x, y) => { const { t, r } = fan(x, y); return y < 22 && r > .6 && r < .93 + .07 * Math.sin(t * 25) + (h.hash(x, y) - .5) * .05; }, C, (x, y) => { const { t, r } = fan(x, y); return .84 - .14 * u(x) / 22 - (Math.sin(t * 25) < -.72 ? .24 : 0) - (r < .68 ? .2 : 0) + (h.hash(x, y) - .5) * .12; });
-    q.m((x, y) => { const { t, r } = fan(x, y), e = Math.min(Math.abs(t - Math.PI / 2), 9), side = t < .36 || t > 2.78; return y < 22 && (side || e < .27 + .05 * Math.sin(r * 20)) && r > .6 && r < .95 + .07 * Math.sin(t * 25); }, R, (x, y) => { const { t, r } = fan(x, y); return .7 - .16 * u(x) / 22 - (Math.sin(t * 25) < -.6 ? .26 : 0) + (h.hash(x, y) - .5) * .16 - (r < .68 ? .14 : 0); });
+    const fan = (x, y) => { const X = u(x), Y = Y0 - y - .5, t = Math.atan2(Y, X); return { t, r: Math.hypot(X / 22.5, Y / 17.5), R: Math.hypot(X / 29.5, Y / 20.2) }; };
+    const tip = t => .92 + .08 * Math.sin(t * 27), crest = (x, y) => { const { t, r, R } = fan(x, y); return y < 25 && r > .6 && R < tip(t) + (h.hash(x, y) - .5) * .04; }, vane = t => Math.sin(t * 27) < -.62;
+    q.m(crest, C, (x, y) => { const { t, r, R } = fan(x, y); return .84 - .12 * u(x) / 29 - (vane(t) ? .26 : 0) - (r < .7 ? .22 : 0) + (R > .84 ? .08 : 0) + (h.hash(x, y) - .5) * .08; });
+    q.m((x, y) => { const { t, R } = fan(x, y); return crest(x, y) && (t < .42 || t > Math.PI - .42 || Math.abs(t - Math.PI / 2) < .2 + .1 * R); }, R, (x, y) => { const { t, r } = fan(x, y); return .7 - .14 * u(x) / 29 - (vane(t) ? .28 : 0) - (r < .7 ? .16 : 0) + (h.hash(x, y) - .5) * .12; });
     q.m((x, y) => { const { r } = fan(x, y); return y < 19 && r > .5 && r < .63; }, G, (x, y) => .74 - .24 * u(x) / 14 - (fan(x, y).r > .59 ? .26 : 0) + ((x + y) % 4 === 0 ? .1 : 0));
     q.r(31, 7, 2, 5, h.S(G, .6));
     q.m((x, y) => y < 25 && (Math.abs(u(x)) / W) ** 2.2 + (Math.max(0, 25 - y) / 14.5) ** 2.2 < 1, M, (x, y) => { const X = u(x) / W; return .74 - .28 * X - .12 * X * X + ((X + .42) ** 2 * 2 + ((y - 16) / 9) ** 2 < .16 ? .24 : 0) - (y > 21 ? .08 : 0); });
