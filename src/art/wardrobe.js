@@ -13,20 +13,20 @@ export const WARDROBE = {
     F('crown', 'Simple crown', '', { t: 'suit', c: '#4a2434', tie: '#d9ae44', hat: 'crown' }),
     F('sunking', 'Great curly wig and sun robe', 'Reign for ten years', { t: 'sunking', hat: 'greatwig' }),
     F('tricorne', 'Three-cornered hat and red collar', 'Win a civil war', { t: 'prussian', hat: 'tricorne' }, 1),
-    F('garden', 'Garden suit', 'Go five years without a strike or uprising', { t: 'suit', c: '#cbbb92', tie: '#7a9a6a', hat: 'straw', add: ['flower'] }),
+    F('garden', 'Garden suit', 'Reign five years in a row without a strike or uprising', { t: 'suit', c: '#cbbb92', tie: '#7a9a6a', hat: 'straw', add: ['flower'] }),
     F('ermine', 'Dunce crown and ermine cape', 'Lose the throne', { t: 'ermine', hat: 'dunce' }),
     F('tudor', 'Feathered hat and huge shoulders', 'Inherit the crown as the named heir', { t: 'tudor', hat: 'feathered' })],
   chairman: [
     F('jacket', 'Plain buttoned jacket', '', { t: 'tunic', c: '#7a7a6e', tab: '#7a7a6e' }),
-    F('hugecap', 'Powder blue uniform and a huge cap', 'Beat a challenge from your own wing', { t: 'powderblue', hat: 'hugecap' }),
+    F('hugecap', 'Powder blue uniform and a huge cap', 'Survive an attempt to throw you out', { t: 'powderblue', hat: 'hugecap' }),
     F('medals', 'Wall of ribbons and huge eyebrows', 'Finish a National Program', { t: 'ribbons', brows: 1 }),
     F('grinning', 'Silver tie and a big smile', 'Get thrown out by your own party', { t: 'silvertie', grin: 1 })],
   dictator: [
-    F('cap', 'Peaked cap and tunic', '', { t: 'tunic', c: '#b5ad92', hc: '#a39b80', strap: 1, hat: 'peaked' }),
+    F('tunic', 'Peaked cap and tunic', '', { t: 'tunic', c: '#b5ad92', hc: '#a39b80', strap: 1, hat: 'peaked' }),
     F('bicorne', 'Hand in the coat', 'Crush a coup', { t: 'tucked', hat: 'bicorne' }),
     F('roman', 'Red cloak and grass crown', 'Hand power back willingly', { t: 'roman', hat: 'grass' }),
     F('bath', 'Bathrobe and medals', 'Be overthrown', { t: 'bath', over: ['mug'] }),
-    F('tassel', 'Tasseled cap and sash', 'Rule by decree for five years', { t: 'dress', c: '#5a6a66', tab: '#d9ae44', sash: '#8f2b27', medals: 3, add: ['sash', 'furCollar'], hat: 'tassel' }),
+    F('tassel', 'Tasseled cap and sash', 'Rule by decree for five years in a row', { t: 'dress', c: '#5a6a66', tab: '#d9ae44', sash: '#8f2b27', medals: 3, add: ['sash', 'furCollar'], hat: 'tassel' }),
     F('train', 'Tall cap and pocket watch', 'Finish a National Program', { t: 'punctual', hat: 'tallcap', over: ['watch'] })],
   junta: [
     F('officer', 'Officer\'s uniform', '', { t: 'dress', c: '#4a5668', tab: '#d9ae44', medals: 1, hat: 'peaked', hc: '#4a5668' }, 1),
@@ -42,9 +42,9 @@ export const WARDROBE = {
     F('ink', 'Ink-stained shirt', 'Have every vote fail in your year', { t: 'shirt', tie: '#5a5a62', add: ['ink'], over: ['pen'] }, 1)],
   treasury: [
     F('gray', 'Gray suit', '', { t: 'suit', c: '#6e7076', tie: '#3f5a44' }),
-    F('cravat', 'High collar and white cravat', 'Hold the job for five years', { t: 'cravat' }),
-    F('cash', 'Straw hat and a jacket full of cash', 'Steal, then get past an audit', { t: 'swindler', hat: 'boater' }),
-    F('redlining', 'Black cloak with a red lining', 'Pay off the national debt', { t: 'redlining' }),
+    F('cravat', 'High collar and white cravat', 'Hold the job for five years in a row', { t: 'cravat' }),
+    F('cash', 'Straw hat and a jacket full of cash', 'Steal while in the job, then slip past someone looking for it', { t: 'swindler', hat: 'boater' }),
+    F('redlining', 'Black cloak with a red lining', 'Get the national debt down to 25% while in the job', { t: 'redlining' }),
     F('barrel', 'Barrel and suspenders', 'Let a bank run turn into a crash', { t: 'barrel' })],
   foreign: [
     F('travel', 'Traveling coat', '', { t: 'overcoat', c: '#6a5a44', tie: '#3f6a94' }),
@@ -54,24 +54,24 @@ export const WARDROBE = {
     F('kick', 'Suit with a "kick me" note', 'Ignore a foreign demand and pay for it', { t: 'suit', c: '#4a5a6a', tie: '#d0a03a', over: ['note'] })],
   war: [
     F('field', 'Field uniform', '', { t: 'field', c: '#97887a' }),
-    F('pot', 'Cooking pot helmet', 'Leave the army with no money for a year', { t: 'field', c: '#8a7a68', add: ['patched'], hat: 'pot' }),
+    F('pot', 'Cooking pot helmet', 'Let the army go a year without the money it needs', { t: 'field', c: '#8a7a68', add: ['patched'], hat: 'pot' }),
     F('crushed', 'Crushed cap and open collar', 'Win a war', { t: 'khaki', hat: 'crushed' }, 1),
     F('steel', 'Steel helmet and field jacket', 'Win a battle at long odds', { t: 'zipper', hat: 'steel', front: 'oak', chin: 'brim', net: false }, 1),
-    F('buffblue', 'Blue and buff coat with powdered hair', 'Finish a National Program while in the job', { t: 'buffblue', hat: 'powdered' }),
+    F('buffblue', 'Blue and buff coat with powdered hair', 'Be in the job when a National Program is finished', { t: 'buffblue', hat: 'powdered' }),
     F('flag', 'Gold-leaf cap and a white flag', 'Lose a war you started', { t: 'lapels', hat: 'kepi', over: ['flag'] }, 1)],
   interior: [
     F('overcoat', 'Dark overcoat', '', { t: 'overcoat', c: '#33343a' }),
     F('gman', 'Pinstripe suit and gray fedora', 'Run a crackdown for three years', { t: 'pinstripe', hat: 'snapbrim' }),
-    F('deerstalker', 'Deerstalker cap and cape', 'Uncover a real plot', { t: 'inverness', hat: 'deerstalker', over: ['magnifier'] }),
-    F('chalk', 'Chalk-stripe suit and striped tie', 'Three calm years without a crackdown', { t: 'chalk' }),
+    F('deerstalker', 'Deerstalker cap and cape', 'Find proof of a real plot, or arrest a real plotter', { t: 'inverness', hat: 'deerstalker', over: ['magnifier'] }),
+    F('chalk', 'Chalk-stripe suit and striped tie', 'Five calm years in a row without a crackdown', { t: 'chalk' }),
     F('plant', 'Disguised as a houseplant', 'Get caught tapping a phone', { t: 'pot', hat: 'leaves' })],
   opposition: [
     F('tweed', 'Tweed jacket', '', { t: 'cardi', c: '#7a6a48' }),
     F('march', 'Dark overcoat and a white flower garland', 'Lead five protests', { t: 'march' }),
-    F('egg', 'Egg-stained suit', 'Lose three elections in a row', { t: 'suit', c: '#5a4a3a', tie: '#3f6a94', over: ['egg'] })],
+    F('egg', 'Egg-stained suit', 'Lose seats in three elections in a row', { t: 'suit', c: '#5a4a3a', tie: '#3f6a94', over: ['egg'] })],
   underground: [
     F('cap', 'Flat cap and scarf', '', { t: 'cardi', c: '#4a4a3e', scarf: '#5a6a7a', hat: 'flat' }),
-    F('printer', 'Printer\'s apron', 'Last three years underground', { t: 'shirt', tie: '#5a5a50', add: ['apron', 'ink'], hat: 'paper' }),
+    F('printer', 'Printer\'s apron and small spectacles', 'Last three years underground', { t: 'printer', add: ['apron', 'ink'], hat: 'franklin' }),
     F('disguise', 'False mustache and glasses', 'Be accused of plotting and get away with it', { t: 'overcoat', c: '#6a5a44', tie: '#4a7a5a', hat: 'bowler', over: ['fakeface'] }),
     F('rebel', 'Rebel jacket and a netted helmet', 'Bring down a dictator', { t: 'rebel', hat: 'steel', hc: '#8f9a9c', front: 'none', chin: 'brim' }),
     F('trash', 'Trash-can disguise', 'Be taken away while hiding', { t: 'can', hat: 'lid' })],
@@ -105,6 +105,7 @@ export const BASE = {
     for (let i = 0; i < 21; i++) { const [x, y] = B(i / 20), [x1, y1] = B(Math.min(1, i / 20 + .02)), [x0, y0] = B(Math.max(0, i / 20 - .02)), n = Math.hypot(x1 - x0, y1 - y0), z = i % 2 ? 1.7 : -1.5; for (const a of [-1, 1]) D.push([32 + a * (x + (y1 - y0) / n * z), y - (x1 - x0) / n * z, a, i, 32 + a * x, y]); }
     for (const [, , a, , x, y] of D) q.ell(x, y, 3.1, 3.1, '#6e6976', () => a < 0 ? .5 : .34);
     for (const [X, Y, a, i] of D) { const x = Math.round(X) - 1, y = Math.round(Y) - 1, L = a < 0 ? .96 : .8; q.r(x, y, 3, 2, h.S(P, L)); q.r(x + (i % 3 ? 0 : 1), y - 1, 2, 1, h.S(P, L)); q.p(x + 2, y + 1, h.S(P, L - .32)); if (i % 4 === 1) q.p(x, y + 1, h.S(P, L - .24)); } },
+  printer(q, o, h) { const k = '#8a5a3a', W = '#f4efe2'; q.m(h.body(59, 30), k, h.lit); q.poly([[24, 56], [40, 56], [38, 68], [26, 68]], W, x => x < 32 ? .9 : .7); line(q, 26, 59, 38, 59, 1, h.S(W, .5)); q.m((x, y) => y > 60 && y < 70 && Math.abs(x + .5 - 32) < 4 + Math.sin(y * 1.8) * .9, W, (x, y) => .9 - (x > 32 ? .16 : 0) - (Math.round(y + Math.abs(x - 32) * .4) % 3 === 0 ? .22 : 0)); for (const a of [-1, 1]) { const L = a < 0 ? .72 : .48; q.poly([[32 + a * 7, 53], [32 + a * 12, 57], [32 + a * 15, 68], [32 + a * 8, 68], [32 + a * 6, 61]], h.mixHex(k, '#ffffff', .08), () => L); line(q, 32 + a * 15, 68, 32 + a * 12, 57, 1, h.S(k, .22)); } },
   pinstripe(q, o, h) { const k = '#4b5168'; q.m(h.body(59, 30), k, (x, y) => h.lit(x, y) + ((x + (x < 32 ? 0 : 1)) % 4 === 0 ? .2 : 0)); q.poly([[22, 57], [42, 57], [33, 77], [31, 77]], LINEN, x => x < 32 ? .86 : .66); q.poly([[29, 60], [35, 60], [36, 64], [38, 74], [34, 80], [30, 80], [27, 74], [28, 64]], '#8f3038', (x, y) => (x < 32 ? .74 : .52) + (((x + y) % 6 + 6) % 6 < 1.5 ? .24 : 0)); line(q, 29, 64, 35, 64, 1, h.S('#8f3038', .22));
     for (const a of [-1, 1]) { const L = a < 0 ? .72 : .48; q.poly([[32 + a * 7, 54], [32 + a * 11, 57], [32 + a * 18, 63], [32 + a * 20, 67], [32 + a * 13, 69], [32 + a * 2, 80], [32 + a * 6, 68]], h.mixHex(k, '#ffffff', .1), () => L); line(q, 32 + a * 20, 67, 32 + a * 13, 69, 1, h.S(k, .2)); line(q, 32 + a * 13, 69, 32 + a * 4, 79, 1, h.S(k, .2)); q.poly([[32 + a * 5, 56], [32 + a * 9, 56], [32 + a * 9, 64], [32 + a * 3, 61]], LINEN, () => a < 0 ? .94 : .72); }
     q.poly([[45, 73], [47, 69], [49, 72], [51, 69], [53, 73]], LINEN, () => .82); q.r(44, 73, 10, 1, h.S(k, .24)); },
@@ -237,6 +238,9 @@ export const HATS = {
     q.m((x, y) => { const d = Math.abs(u(x)); return y < 44 && d < out(y) && (y < 22 + (d < 3 ? (3 - d) * .5 : 0) + Math.sin(d * 1.1) * .5 || d > h.fw - 1.2 - Math.max(0, 33 - y) * .32); }, k, (x, y) => .74 - .22 * u(x) / W - (Math.abs(Math.sin(u(x) * .42 + (u(x) < 0 ? -1 : 1) * (24 - y) * .16)) < .22 ? .2 : 0) - (y > 34 ? .06 : 0));
     for (const a of [-1, 1]) for (const y of [36, 41]) { const X = 32 + a * (h.fw + 2.2); q.ell(X, y + .5, 3.6, 2.8, k, (x, Y) => (a < 0 ? .82 : .58) - (Y > y + 1 ? .22 : 0)); q.r(Math.round(X) - 1, y, 2, 1, h.S(k, a < 0 ? .46 : .32)); }
     { const X = Math.round(32 + h.fw); q.m((x, y) => y > 44 && y < 53 && x > X - 2 && x < X + 3.5 - (y - 44) * .2, k, x => .5 - (x > X ? .1 : 0)); q.poly([[X - 1, 46], [X + 5, 44], [X + 6, 49], [X, 50]], '#26222a', () => .6); q.poly([[X + 1, 49], [X + 4, 49], [X + 5, 54], [X + 2, 54]], '#26222a', () => .42); } },
+  franklin(q, o, h) { const k = '#aaa093', u = x => x + .5 - 32, head = y => y < 35 ? h.fw * Math.sqrt(Math.max(0, 1 - ((35 - y) / 18) ** 2)) : h.fw - Math.max(0, y - 46) * .5, out = y => (y < 35 ? head(y) : h.fw) + Math.min(4.4, Math.max(0, y - 19) * .32) + Math.sin(y * .6) * .5; // bald on top, long and loose at the sides
+    q.m((x, y) => { const d = Math.abs(u(x)); return y >= 21 && y < 60 + Math.sin(x * 1.4) * 1.5 - Math.max(0, h.fw - d) * 1.2 && d < out(y) && d > head(y) - (y < 32 ? 2.4 : y < 42 ? -.2 : 1.2); }, k, (x, y) => .68 - .2 * u(x) / h.fw + Math.sin(u(x) * 1.4 + Math.sin(y * .28) * 1.6) * .14 - (y > 54 ? .1 : 0));
+    if (!h.own) { const g = '#c9a24a'; for (const a of [-1, 1]) q.m((x, y) => { const d = Math.hypot((x + .5 - 32 - a * 5.4) / 1.2, y + .5 - 42.6); return d < 2.9 && d > 1.9; }, g, () => a < 0 ? .84 : .64); q.r(31, 41, 3, 1, h.S(g, .74)); } },
   snapbrim(q, o, h) { const k = o.hc || '#a3a0a0', W = h.fw + 2.4, u = x => (x + .5 - 32), brim = x => 21.6 - (u(x) / 23) ** 2 * 3.4; q.m((x, y) => { const w = W - Math.max(0, 16 - y) * .2, tp = 4 + (Math.abs(u(x)) < 4 ? (4 - Math.abs(u(x))) * .7 : 0) + Math.max(0, Math.abs(u(x)) - 7) ** 1.7 * .28; return Math.abs(u(x)) < w && y >= tp && y < 21; }, k, (x, y) => .74 - .3 * u(x) / W - (Math.abs(u(x) + 7 - (y - 5) * .2) < 1.2 && y < 13 && y > 6 ? .18 : 0) - (Math.abs(u(x) - 7 + (y - 5) * .2) < 1.2 && y < 13 && y > 6 ? .16 : 0));
     q.m((x, y) => Math.abs(u(x)) < W && y >= 15 - (u(x) / W) ** 2 && y < 20, '#2f2c33', h.hl); q.r(Math.round(32 + W) - 4, 15, 3, 4, h.S('#2f2c33', .7)); q.m((x, y) => Math.abs(u(x)) < 23 && y >= brim(x) - 2.2 && y < brim(x) + 2.6 - (u(x) / 23) ** 2 * 2.2, k, (x, y) => (y < brim(x) - 1.1 ? .92 : y < brim(x) + 1.2 ? .7 : .2) - .22 * u(x) / 23); },
   deerstalker(q, o, h) { const k = '#a5845a', W = h.fw + 2.6, u = x => x + .5 - 32, R = '#5b4030'; q.m((x, y) => y < 22 && (Math.abs(u(x)) / W) ** 2.2 + (Math.max(0, 21 - y) / 16.5) ** 2.2 < 1, k, (x, y) => tweed(h, x, y, .74 - .28 * u(x) / W + (Math.abs(u(x)) < .6 ? -.16 : 0)));
@@ -317,7 +321,7 @@ export const MARKS = [
   F('plaster', 'Bandaged nose', 'Get caught in two scandals in one game'), F('shiner', 'Black eye', 'Lose the top job and finish last'),
   F('pipe', 'Pipe', 'Help solve five crises in one game'), F('earring', 'Gold earring', 'Walk out of your party, then take the top job')];
 export const BEARDS = [
-  F('walrus', 'Walrus', 'Hold the same job for eight years'), F('toothbrush', 'Toothbrush', 'Get thrown out of power'), F('imperial', 'Imperial', 'Reign as monarch for eight years'),
+  F('walrus', 'Walrus', 'Hold the same post for twelve years. Opposition doesn\'t count'), F('toothbrush', 'Toothbrush', 'Get thrown out of power'), F('imperial', 'Imperial', 'Reign as monarch for eight years'),
   F('forked', 'Forked', 'Break three promises in one game'), F('long', 'Long beard', 'Spend three years in prison')];
 export const WEAR = { // h: { S, skin, mixHex, fw }
   monocle(q, h) { q.m((x, y) => { const d = Math.hypot(x + .5 - 38.2, y + .5 - 38.4); return d < 5.9 && d > 4.5; }, G, (x, y) => .78 - .3 * (x - 38) / 6 - .1 * (y - 38) / 6); q.p(35, 35, '#ffffff'); q.p(36, 34, '#ffffff'); for (let i = 0; i < 17; i++) q.p(43 + Math.round(Math.sin(i / 16 * 3.14) * 3), 41 + i, h.S(G, i % 2 ? .8 : .45)); },

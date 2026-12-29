@@ -5,6 +5,7 @@ import * as G from '../rules/engine.js';
 import * as B from '../rules/bots.js';
 import { ARTICLES, JOBS, SLOTS, SLOT_OF } from '../rules/data.js';
 import { NAMES, namesFor } from '../ui/text.js';
+import { Feats, picture } from './feats.js';
 
 const PLACES = [['Halvoria', 'Halvorian'], ['Umbravia', 'Umbravian'], ['Costalotta', 'Costalottan'], ['Lower Splendor', 'Splendorite'], ['Pomposia', 'Pomposian'], ['Dullmark', 'Dullmarker']];
 const clean = (x, n) => String(x ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
@@ -18,7 +19,7 @@ export class Match {
     Object.assign(this, { seats, seed: seed | 0, mix, all, years, rule: ARTICLES.rule.includes(rule) ? rule : null, n: 0, stage: 'join', s: null, report: null, reports: [], offers: [], pact: {}, lines: [] });
     this.bots = seats.map((p, i) => p.bot ? B.makeBot(p.bot, (seed % 1e6) + i * 97 + 5) : null);
     this.standin = seats.map((p, i) => p.bot ? null : B.makeBot('honest', (seed % 1e6) + i * 131 + 11)); // plays a turn for someone who is missing
-    this.home = this.pre();
+    this.home = this.pre(); this.feats = new Feats(seats.length);
   }
   // Before the country exists, players still need to know their secret agenda and home. Same seed, same answer.
   pre() { return G.createGame({ names: this.seats.map(p => p.name), seed: this.seed, mix: this.mix }); }
@@ -135,7 +136,7 @@ export class Match {
       if (Number.isInteger(d.heir)) duty.heir = d.heir; if (d.pay) duty.pay = String(d.pay);
       return { duty, move: this.legal(i, w.move, 1), bill: G.legalBills(s).find(x => w.bill && x.law === w.bill.law && x.dir === w.bill.dir && !!x.repealBan === !!w.bill.repealBan) || null };
     });
-    const moves = o.map(x => x.move), was = s; G.resolveOne(was, o); this.names();
+    const moves = o.map(x => x.move), was = picture(s); G.resolveOne(s, o); this.feats.spring(was, s, moves, s.log.slice(from), this.n - 1); this.names();
     this.report = { type: 'july', year, from, to: s.log.length, before, after: this.snap(), moves, missing: this.humans().filter(i => !inputs[i]) }; this.stage = 'next';
   }
   do_session(inputs, deals) {
@@ -145,7 +146,7 @@ export class Match {
       return { move: this.legal(i, w.move, 2), votes: G.ballot(s).map((_, k) => !!w.votes?.[k]), tie: !!w.tie, veto: Number.isInteger(w.veto) ? w.veto : null, impeach: !!w.impeach, backs: Number.isInteger(w.backs) ? w.backs : null, decree: Number.isInteger(w.decree) ? w.decree : 0, decrees: Array.isArray(w.decrees) ? w.decrees.filter(Number.isInteger) : [], ask: !!w.ask && !!SLOT_OF[s.players[i].job], address: ['pledge', 'dodge', 'object'].includes(w.address) ? w.address : 'dodge', answer: ['deny', 'confess', 'accuse'].includes(w.answer) ? w.answer : 'deny', charter: w.charter || null, after: w.after || null };
     });
     const jobs = s.players.map(p => p.job), held = s.players.map(p => p.jailedUntil > s.year), heir = s.heir, favor = [...s.favor], bills = s.bills.map(b => ({ ...b, now: s.laws[b.law] })), seats = s.players.map(p => p.seats), problems = s.problems.map(x => ({ ...x })), about = Object.fromEntries(s.evidence.map(e => [e.id, { about: e.about, act: e.act }])), was = s.players.map(p => p.name); s.last = [];
-    G.resolveTwo(s, a); if (!s.over) { B.botsLearn(s, this.bots); } this.names();
+    const past = picture(s); G.resolveTwo(s, a); this.feats.december(past, s, a, s.log.slice(from), this.n - 1); if (!s.over) { B.botsLearn(s, this.bots); } this.names();
     this.report = { type: 'december', year, gov, boss, from, to: s.log.length, before, after: this.snap(), moves: a.map(x => x.move), votes: a.map(x => x.votes), address: a.map(x => x.address), jobs, held, heir, favor, bills, seats, problems, about, names: was, last: s.last, missing: this.humans().filter(i => !inputs[i]) }; this.stage = 'next';
   }
   do_next() {}

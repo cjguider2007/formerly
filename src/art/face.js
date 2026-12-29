@@ -1,6 +1,6 @@
 // Portraits: 64 by 80 pixels, built in layers, in the same style as Basis Points. No canvas needed to work one out,
 // so tests can check them. png() turns one into an image for the page and remembers it.
-import { BASE, ADD, OVER, HATS, BACKHAT, WEAR, MARK, grin, CLOSED } from './wardrobe.js';
+import { WARDROBE, EYEWEAR, MARKS, BEARDS, BASE, ADD, OVER, HATS, BACKHAT, WEAR, MARK, grin, CLOSED } from './wardrobe.js';
 const HX={}; const C=h=>HX[h]||(HX[h]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
@@ -29,7 +29,7 @@ export function portrait(s){ const q=new Pic(s.bg||'#4a5a52'), skin=SK[s.skin], 
   let hc=HAIRC[s.hc||'brown']; const age=s.age||0; // 0 young, 1 mid, 2 old
   const gray=(x,y)=>{ if(!age||s.hc==='white') return null; const side=Math.abs(x-cx)/14; if(s.hc==='gray') return age>1||hash(x,y)<.5?'#e6e2d6':null; const lim=age===1?(side>.72?.45:.05):(side>.6?.72:.36); return hash(x*3+1,(y>>1)+x)<lim?'#a9a49a':null; };
   const lid=CLOSED.includes(s.outfit?.hat)?({snapbrim:23,deerstalker:23,steel:25,kepi:24,pot:25,crushed:22,spike:22,redcap:20,dunce:23,boater:24,hugecap:23,stovepipe:25,straw:21,top:20}[s.outfit.hat]||17):0; const hair=(f,k=.55)=>{ for(let y=lid;y<PH;y++) for(let x=0;x<PW;x++) if(f(x,y)){ const n=(x-cx)/15, b=k+.12-.26*n+.13*Math.sin(x*1.1+y*.55)-.1*(y-20)/20; const g=gray(x,y); q.p(x,y,shade(g||hc,Math.max(.15,Math.min(.9,b+(BAY[(y&3)*4+(x&3)]-.5)*.1)))); } };
-  const st=['greatwig','powdered'].includes(s.outfit?.hat)?'bald':s.hair||'side'; // your own hair stays tucked under a wig
+  const st=['greatwig','powdered','franklin'].includes(s.outfit?.hat)?'bald':s.hair||'side'; // your own hair stays tucked under a wig
   BACKHAT[s.outfit?.hat]?.(q,fw);
   if(st==='long') hair((x,y)=>y>18&&((x+.5-cx)/16)**2+((Math.min(y,33)-33)/17)**2<1&&y<66&&Math.abs(x+.5-cx)<15.5+Math.sin(y*.35)*1.2-(y>58?(y-58)*.5:0),.36);
   if(st==='bob') hair((x,y)=>y>16&&((x+.5-cx)/16.4)**2+((Math.min(y,33)-33)/18)**2<1&&y<51&&Math.abs(x+.5-cx)<16.2-(y>46?(y-46)*.9:0),.38);
@@ -116,7 +116,7 @@ export function portrait(s){ const q=new Pic(s.bg||'#4a5a52'), skin=SK[s.skin], 
   if(B==='friendly') fh((x,y)=>(inHead(x,y,1.6)&&D2(x)>chopIn(y)&&y>34&&y<52)||(y>=45&&y<=48.4&&D2(x)<fw-1));
   const fh2={S:shade,skin,hex:skin,mixHex,fw}; MARK[s.mark]?.(q,fh2); WEAR[s.wear]?.(q,fh2);
   if(s.glasses&&!s.wear){ const g=s.glasses==='dark'?'#1a1a20':'#b8913e'; for(const a of [-1,1]){ const X=cx+a*5.8; for(let y=33;y<43;y++) for(let x=20;x<46;x++){ const d=Math.hypot(x+.5-X,(y+.5-38)); if(s.glasses==='dark'?d<4.7:(d<4.8&&d>3.7)) q.p(x,y,s.glasses==='dark'&&x-X<-.5&&y<37?'#5a5a6a':g); } } q.r(31,37,3,1,g); q.r(19,37,3,1,g); q.r(43,37,3,1,g); }
-  if(HATS[o.hat]) HATS[o.hat](q,o,extra); else hat(q,o,cx,fw); for(const k of o.over||[]) OVER[k](q,o,extra); return q; }
+  if(HATS[o.hat]) HATS[o.hat](q,o,{...extra,own:s.glasses||s.wear}); else hat(q,o,cx,fw); for(const k of o.over||[]) OVER[k](q,o,extra); return q; }
 function clothes(q,o,body,bw,lit,cx,skin,fw){ if(o.t==='prison'){ q.m(body(59,bw),'#d8d0b8',lit); q.m((x,y)=>body(59,bw)(x,y)&&Math.floor((y-59+Math.abs(x-32)*.25)/4)%2===0,'#4a4a50',lit); q.r(22,70,9,5,'#efe9da'); q.r(23,72,7,1,'#2a2024'); return {S:shade,mixHex,hash,skin,fw}; } const V2=(col,w=7,d=80)=>q.m((x,y)=>y>=60&&y<d&&Math.abs(x+.5-cx)<w-(y-60)*w/22,col,(x,y)=>.72-.1*(x-cx)/7); const tie=(col)=>{ q.r(30,62,5,3,shade(col,.5)); q.m((x,y)=>y>=65&&y<80&&Math.abs(x+.5-32.5)<1.6+(y-65)*.12,col,(x)=>x<32?.66:.46); };
   const lap=(col)=>{ for(const a of [-1,1]) q.poly([[cx+a*7,58],[cx+a*14,63],[cx+a*11,68],[cx+a*13,70],[cx+a*1,80],[cx+a*3,74]],col,()=>a<0?.72:.42); }; const collar=()=>{ for(const a of [-1,1]) q.poly([[cx+a*6.5,57],[cx+a*9,61],[cx+a*4,66],[cx+a*1,62]],'#ece5d2',()=>a<0?.76:.56); };
   const btn=(c,ys,xs)=>{ for(const y of ys) for(const x of xs){ q.r(x,y,2,2,shade(c,.75)); q.p(x+1,y+1,shade(c,.35)); } };
@@ -150,12 +150,15 @@ export const EARNED = ['walrus', 'toothbrush', 'imperial', 'forked', 'long'];
 export const BROW = [['flat', 'Plain'], ['thin', 'Thin'], ['angry', 'Stern'], ['worry', 'Worried']], NOSE = [[null, 'Medium'], ['small', 'Small'], ['big', 'Big']], MOUTH = [['flat', 'Flat'], ['smile', 'Smile'], ['smirk', 'Smirk'], ['frown', 'Frown']];
 export const EYE = [['#3a2c28', 'Brown'], ['#7a5a34', 'Hazel'], ['#3a6a4a', 'Green'], ['#3f6a94', 'Blue'], ['#6a7078', 'Gray']], LIP = [[null, 'Natural'], ['#a8323a', 'Red'], ['#8f3a4a', 'Plum'], ['#b8605a', 'Coral']], GLASSES = [[null, 'None'], ['gold', 'Round glasses']];
 export const START = { masculine: { face: 'square', hair: 'side', hc: 'brown', beard: null, brow: 'flat', nose: null, mouth: 'flat', lash: 0, lip: null }, feminine: { face: 'oval', hair: 'waves', hc: 'brown', beard: null, brow: 'thin', nose: 'small', mouth: 'smile', lash: 1, lip: '#a8323a' }, between: { face: 'heart', hair: 'pixie', hc: 'black', beard: null, brow: 'flat', nose: 'small', mouth: 'smirk', lash: 0, lip: null } };
-export const PLAIN = { skin: 1, eye: '#3a2c28', glasses: null, scar: 0, call: 'monarch', ...START.between };
+export const PLAIN = { skin: 1, eye: '#3a2c28', glasses: null, scar: 0, call: 'monarch', wear: null, mark: null, fits: {}, ...START.between };
+// Which wardrobe a player dresses from: the job, and for leaders and the opposition, the kind of government.
+export const closet = (job, gov) => job === 'leader' ? { monarchy: 'monarch', oneparty: 'chairman', dictatorship: 'dictator' }[gov] || 'president' : job === 'opposition' ? (gov === 'dictatorship' ? 'underground' : 'opposition') : WARDROBE[job] ? job : null;
 const keys = { face: FACES, hair: HAIR, hc: HAIR_COLOR, beard: BEARD, brow: BROW, nose: NOSE, mouth: MOUTH, eye: EYE, lip: LIP, glasses: GLASSES };
 export function tidyFace(f) { // anything odd that arrives from another browser becomes a plain default
   const o = { ...PLAIN }; if (!f || typeof f !== 'object') return o;
   for (const k in keys) if (keys[k].some(x => x[0] === (f[k] ?? null)) || (k === 'beard' && EARNED.includes(f[k]))) o[k] = f[k] ?? null;
-  if (Number.isInteger(f.skin) && f.skin >= 0 && f.skin < SK.length) o.skin = f.skin; o.lash = f.lash ? 1 : 0; if (['king', 'queen', 'monarch'].includes(f.call)) o.call = f.call; return o;
+  if (Number.isInteger(f.skin) && f.skin >= 0 && f.skin < SK.length) o.skin = f.skin; o.lash = f.lash ? 1 : 0; if (['king', 'queen', 'monarch'].includes(f.call)) o.call = f.call;
+  if (EYEWEAR.some(x => x.id === f.wear)) o.wear = f.wear; if (MARKS.some(x => x.id === f.mark)) o.mark = f.mark; o.fits = {}; for (const j in WARDROBE) if (WARDROBE[j].some(w => w.id === f.fits?.[j] && !w.later && w.how)) o.fits[j] = f.fits[j]; return o;
 }
 export function randomFace(r = Math.random) { const pick = a => a[Math.floor(r() * a.length)], base = pick(Object.values(START)), f = { ...PLAIN, ...base }; for (const k of ['face', 'hair', 'brow', 'nose', 'mouth', 'eye']) f[k] = pick(keys[k])[0]; f.hc = pick(HAIR_COLOR.slice(0, 6))[0]; f.skin = Math.floor(r() * SK.length); f.beard = !base.lash && r() < 0.5 ? pick(BEARD)[0] : null; f.glasses = r() < 0.15 ? 'gold' : null; f.call = base.lash ? 'queen' : r() < 0.7 ? 'king' : 'monarch'; return f; }
 // The bots always look like themselves.
@@ -177,7 +180,8 @@ export function outfit(job, gov, prison) {
 export const BACK = ['#4f5f58', '#5a5040', '#42505e', '#50583e', '#5a4450', '#4a4a5e'];
 const kept = new Map();
 // look: { job, gov, prison, age, seat }
-export const dressed = (f, look = {}) => ({ ...f, age: look.age || 0, outfit: outfit(look.job, look.gov, look.prison), bg: BACK[(look.seat || 0) % 6] });
+export const dressed = (f, look = {}) => { const { fits, ...s } = f, k = closet(look.job, look.gov), w = !look.prison && k && fits?.[k] && WARDROBE[k].find(x => x.id === fits[k]);
+  return { ...s, beard: k === 'dictator' && f.beard === 'toothbrush' ? 'chevron' : f.beard, age: look.age || 0, outfit: w ? w.o : outfit(look.job, look.gov, look.prison), bg: BACK[(look.seat || 0) % 6] }; };
 export function png(f, look = {}) {
   const s = dressed(f, look), k = JSON.stringify(s) + !!look.head; if (kept.has(k)) return kept.get(k);
   const [X, Y, w, h] = look.head ? [8, 6, 48, 52] : [0, 0, PW, PH]; // small pictures show just the head
