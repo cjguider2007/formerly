@@ -6,7 +6,7 @@ export const WARDROBE = {
   president: [
     F('suit', 'Dark suit', '', { t: 'suit', c: '#33343e', tie: '#8f2b27', pin: 1 }),
     F('sleeves', 'Rolled sleeves', 'Pass five laws in one term', { t: 'shirt', tie: '#3f6a94', add: ['braces', 'bareArms'] }),
-    F('bandage', 'Sash and bandaged hand', 'Survive a coup against you', { t: 'suit', c: '#33343e', tie: '#3a3a40', add: ['sash'], sash: '#3f6a94', over: ['bandage'] }),
+    F('bandage', 'Sash and bandaged ear', 'Survive a coup against you', { t: 'suit', c: '#33343e', tie: '#3a3a40', add: ['sash'], sash: '#3f6a94', over: ['bandage'] }),
     F('tails', 'White tie', 'Finish a National Program', { t: 'tails' }),
     F('suitcase', 'Coat and suitcase', 'Get impeached', { t: 'overcoat', c: '#6a5a48', tie: '#8f2b27', hat: 'fedora', hc: '#5a4a3a', over: ['suitcase'] })],
   monarch: [
@@ -138,7 +138,7 @@ export const ADD = {
 };
 // in front of everything, hands included
 export const OVER = {
-  bandage(q, o, h) { q.r(8, 76, 14, 4, h.S('#33343e', .7)); q.m((x, y) => y > 63 && y < 77 && Math.abs(x + .5 - 15) < 6 - (y < 66 ? 66 - y : 0) * .8, '#efe8d6', (x, y) => .76 - .26 * (x - 15) / 6); for (const i of [0, 1, 2, 3]) q.r(10 + i * 3, 59 + (i === 0 || i === 3 ? 1 : 0), 2, 6, h.S(h.skin, i > 1 ? .5 : .66)); q.r(20, 66, 3, 5, h.S(h.skin, .5)); for (const y of [66, 69, 72, 75]) line(q, 9, y + 1, 20, y - 1, 1, h.S('#efe8d6', .4)); q.r(13, 69, 3, 2, h.S('#a8323a', .6)); },
+  bandage(q, o, h) { const X = 32 - h.fw - 1.2, U = (x, y) => x + .5 - X - (y - 38) * .1, V = y => y + .5 - 38; q.m((x, y) => Math.abs(U(x, y)) < 3.6 && Math.abs(V(y)) < 6.5, '#f2ede0', (x, y) => .8 - .035 * U(x, y) - .015 * V(y)); q.m((x, y) => Math.abs(U(x, y)) < 3.6 && V(y) > 5 && V(y) < 6.5, '#f2ede0', () => .46); q.m((x, y) => U(x, y) > 2.6 && U(x, y) < 3.6 && Math.abs(V(y)) < 6.5, '#f2ede0', () => .4); for (const y of [34, 41]) q.r(Math.round(X + 1), y, 5, 2, h.S('#dccba6', .66)); },
   suitcase(q, o, h) { q.r(38, 66, 24, 14, h.S('#8a5a34', .62)); q.r(38, 66, 24, 1, h.S('#8a5a34', .9)); q.r(61, 66, 1, 14, h.S('#8a5a34', .3)); for (const x of [42, 56]) q.r(x, 66, 2, 14, h.S('#4a2f1c', .5)); q.r(46, 62, 8, 1, h.S('#4a2f1c', .6)); q.r(46, 62, 1, 4, h.S('#4a2f1c', .6)); q.r(53, 62, 1, 4, h.S('#4a2f1c', .6)); for (const x of [42, 56]) q.r(x, 69, 2, 2, h.S(G, .8)); q.r(47, 71, 6, 4, h.S(LINEN, .7)); q.r(48, 72, 4, 1, h.S('#3f6a94', .5)); },
   tag(q, o, h) { line(q, 20, 66, 18, 70, 1, h.S(LINEN, .7)); q.r(13, 70, 9, 6, h.S('#e0d2a4', .72)); q.r(15, 72, 5, 1, h.S(INK, .5)); q.r(15, 74, 4, 1, h.S(INK, .5)); },
   watering(q, o, h) { const k = '#6a8f86'; q.r(44, 69, 14, 11, h.S(k, .62)); q.r(44, 69, 14, 1, h.S(k, .88)); q.r(56, 70, 2, 10, h.S(k, .4)); line(q, 44, 76, 38, 68, 2, h.S(k, .55)); q.r(35, 66, 5, 3, h.S(k, .75)); for (let i = 0; i < 10; i++) q.r(45 + i, 68 - Math.round(Math.sin(i / 9 * 3.14) * 5), 2, 2, h.S(k, .5)); },
