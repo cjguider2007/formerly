@@ -30,7 +30,7 @@ export class Match {
     if (this.stage === 'cabinet') { const b = G.leader(this.s).id; return this.bots[b] ? [] : [b]; }
     if (this.stage === 'sides') return this.humans().filter(i => this.s.war.side[i] == null); // the two leaders already have a side
     if (this.stage === 'muster') return this.s.war.leaders.filter((i, k) => !this.bots[i] && W.crew(this.s, k).length).sort((a, b) => a - b);
-    if (this.stage === 'peace') { const b = this.s.war.leaders[this.s.war.won]; return this.bots[b] ? [] : [b]; }
+    if (this.stage === 'peace') { if (this.s.war.kind === 'foreign' && this.s.war.won) return []; const b = this.s.war.leaders[this.s.war.won]; return this.bots[b] ? [] : [b]; }
     if (this.stage === 'chamber') return this.humans().filter(i => this.seated(i)); // someone in prison only watches
     return this.humans();
   }
@@ -87,7 +87,7 @@ export class Match {
       const s = this.s; if (!s || !s.articles || !['cabinet', 'spring', 'session', 'next', 'sides', 'muster', 'war', 'peace'].includes(this.stage)) return;
       if (s.over) { this.stage = 'over'; return; }
       if (s.phase === 'cabinet') { this.stage = 'cabinet'; const b = G.leader(s).id; if (!this.bots[b]) return; G.setCabinet(s, this.bots[b].cabinet(G.view(s, b, false))); this.stage = 'next'; continue; }
-      if (['sides', 'muster', 'war', 'peace'].includes(s.phase)) { this.offers = []; this.pact = {}; this.stage = s.phase; if (this.needs().length || !this.humans().length) return; this['do_' + s.phase]({}); if (this.report) { this.report.n = this.n - 1; if (this.reports.at(-1) !== this.report) this.reports.push(this.report); } continue; }
+      if (['sides', 'muster', 'war', 'peace'].includes(s.phase)) { this.offers = []; this.pact = {}; this.stage = s.phase; if (s.phase === 'war' && s.war.kind === 'foreign' && !s.war.told) { const w = s.war; w.told = true; this.reports.push({ type: 'march', n: this.n - 1, year: s.year, country: w.country, goal: w.goal, by: w.by, just: w.just }); } if (this.needs().length || !this.humans().length) return; this['do_' + s.phase]({}); if (this.report) { this.report.n = this.n - 1; if (this.reports.at(-1) !== this.report) this.reports.push(this.report); } continue; }
       if (s.phase === 'orders') { const t = B.springTalks(s, this.bots); this.offers = t.waiting; this.pact = t.pact; this.names(); this.stage = 'spring'; return; }
       if (s.phase === 'session') { this.offers = B.voteTrades(s, this.bots).concat(B.squeezes(s, this.bots), B.recruiting(s, this.bots)); this.stage = 'session'; return; }
       return;
@@ -152,7 +152,7 @@ export class Match {
       const w = inputs[i], d = w.duty || {}, duty = { ...(G.dutyOptions(s, s.players[i])[Number.isInteger(d.pick) ? d.pick : 0] || {}) };
       if (s.players[i].job === 'treasury') Object.assign(duty, { tax: Math.sign(+d.tax || 0), borrow: Math.max(0, Math.min(2, Math.round(+d.borrow || 0))), budget: d.budget ? Object.fromEntries(SLOTS.map(k => [k, Math.max(0, Math.min(12, Math.round(+d.budget[k] || 0)))])) : null });
       if (Number.isInteger(d.heir)) duty.heir = d.heir; if (d.pay) duty.pay = String(d.pay);
-      return { duty, move: this.legal(i, w.move, 1), bill: G.legalBills(s).find(x => w.bill && x.law === w.bill.law && x.dir === w.bill.dir && !!x.repealBan === !!w.bill.repealBan) || null };
+      return { duty, move: this.legal(i, w.move, 1), bill: G.legalBills(s).find(x => w.bill && G.sameBill(x, w.bill)) || null };
     });
     const moves = o.map(x => x.move), was = picture(s); G.resolveOne(s, o); this.feats.spring(was, s, moves, s.log.slice(from), this.n - 1); this.names();
     this.report = { type: 'july', year, from, to: s.log.length, before, after: this.snap(), moves, missing: this.humans().filter(i => !inputs[i]) }; this.stage = 'next';
@@ -187,9 +187,10 @@ export class Match {
   do_muster(inputs) { const s = this.s; for (const k of [0, 1]) { const b = s.war.leaders[k], w = inputs[b]?.posts; W.muster(s, k, w && !this.bots[b] ? w : (this.bots[b] || this.standin[b]).staff(G.view(s, b, false), k)); } W.start(s); this.stage = 'next'; }
   do_war(inputs) {
     const s = this.s, before = this.snap(), year = s.year, past = picture(s), o = this.seats.map((_, i) => { const b = this.brain(i, inputs); return b ? b.warOrder(G.view(s, i, false)) : inputs[i]; }), r = W.fight(s, o);
-    this.feats.war(past, s, r, this.n - 1); this.report = { type: 'war', year, ...r, before: before, was: r.was, armies: [r.before, r.after], after: this.snap(), missing: this.humans().filter(i => !inputs[i]) }; this.stage = 'next';
+    this.feats.war(past, s, r, this.n - 1); this.report = { type: 'war', year, foe: past.war.kind === 'foreign' ? past.war.country : null, ...r, before: before, was: r.was, armies: [r.before, r.after], after: this.snap(), missing: this.humans().filter(i => !inputs[i]) }; this.stage = 'next';
   }
   do_peace(inputs) {
+    if (this.s.war.kind === 'foreign') { const s = this.s, w = s.war, b = w.leaders[0], from = s.log.length, year = s.year, brain = this.brain(b, inputs), want = w.won ? [] : brain ? brain.spoils(G.view(s, b, false)) : Array.isArray(inputs[b].want) ? inputs[b].want.map(String).slice(0, 9) : [], gen = w.posts[0].war ?? null, hold = [...w.hold], side = [...w.side]; const r = W.settle(s, want); this.feats.home(s, { ...r, gen, by: w.by }, this.n - 1); this.names(); this.report = { ...r, type: 'peace', foreign: true, year, from, to: s.log.length, boss: b, hold, side }; this.stage = 'next'; return; }
     const s = this.s, w = s.war, b = w.leaders[w.won], from = s.log.length, year = s.year, brain = this.brain(b, inputs), x = brain ? brain.terms(G.view(s, b, false)) : { fates: inputs[b].fates || {}, articles: inputs[b].articles || {} }, side = [...w.side], hold = [...w.hold], how = w.how, won = w.won, began = w.began;
     const fates = W.peace(s, x); this.feats.peace(s, { side, won, how, began, boss: b, fates }, this.n - 1); this.names(); this.report = { type: 'peace', year, from, to: s.log.length, side, hold, won, how, boss: b, fates }; this.stage = 'next';
   }

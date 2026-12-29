@@ -11,7 +11,7 @@ export function person(m, i, R) {
     case 'session': return { move: pick(G.movesTwo(s, s.players[i])), ask: true, impeach: R() < 0.5, charter: pick(['republic', 'monarchy']), after: pick(['republic', 'monarchy']), answer: 'accuse' };
     case 'sides': return { side: Math.floor(R() * 4) }; case 'muster': return { posts: { war: Math.floor(R() * 5), treasury: 99 } };
     case 'war': { const l = W.choices(s, i), x = pick(l), k = s.war.side[i]; return { ...x, plans: k < 2 ? Object.fromEntries(W.fronts(s, k).map(f => [W.key(f.from, f.to), pick(['attack', 'hold', 'back', 'dance'])])) : null }; }
-    case 'peace': return { fates: { 0: 'exile', 1: 'weaken', 2: 'pardon', 3: 'boil' }, articles: { rule: pick(['elected', 'crown', 'party', 'strongman']), term: '6', rights: 'few' } };
+    case 'peace': return { want: ['boil', 'land', 'money', 'glory', 'trade', 'friend'], fates: { 0: 'exile', 1: 'weaken', 2: 'pardon', 3: 'boil' }, articles: { rule: pick(['elected', 'crown', 'party', 'strongman']), term: '6', rights: 'few' } };
     case 'chamber': return { votes: [1, 0, 1], tie: R() < 0.5, veto: 0, decrees: [0, 1], address: pick(['pledge', 'object']) };
   }
 }

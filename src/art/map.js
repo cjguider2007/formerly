@@ -2,17 +2,17 @@
 // d = { title: [line, name], gov, people: [{ name, color }], regions: [{ inf, angry, simmer }], pins: [{ region, text, year }], rail, views, home, pick }
 import { W, H, C, mix, BAY, D, vn, begin, end, put, getp, fillPoly, silk, spr, halo, silkAt, rectf, shadowRect, mixHex, snap, unsnap } from './kit.js';
 export const REG=[['HIGHMOOR',178,86,'mine','#a9a288',[8,20,10,12,40,10]],['IRONVALE',246,82,'mill','#b09a86',[30,18,14,8,22,8]],['EASTMARCH',318,96,'fort','#a3ab86',[14,10,8,16,44,8]],['GOLDFIELD',170,134,'farm','#c9b874',[16,40,20,6,8,10]],['CROWNHAVEN',243,132,'crown','#cf9f78',[38,14,18,16,6,8]],['MILLBROOK',314,146,'rail','#9db08a',[24,12,28,10,18,8]],['PORT MERRIN',196,178,'port','#8fae9e',[10,42,12,20,6,10]],['SANDREACH',276,182,'oil','#d3bf94',[18,12,38,18,6,8]]];
-const NB=[['SELMARK',62,60],['SELMARK',58,150],['VARKOVY',170,22],['VARKOVY',250,14],['VARKOVY',330,26],['OSTREL',412,84],['OSTREL',420,160]];
+const NB=[['SELMARK',62,60,8],['SELMARK',58,150,9],['VARKOVY',170,22,8],['VARKOVY',250,14,10],['VARKOVY',330,26,9],['OSTREL',412,84,8],['OSTREL',420,160,9]];
 export const NBC={SELMARK:'#b7b093',VARKOVY:'#a79a8c',OSTREL:'#b3a78f',BRANNICA:'#aaa995'};
 export function world(x,y){ // returns {k:'sea'|'home'|'for', i}
   const wx=x+(vn(x*.045,y*.045)-.5)*22+(vn(x*.16+9,y*.16)-.5)*7, wy=y+(vn(x*.045+50,y*.045+7)-.5)*22+(vn(x*.16+31,y*.16)-.5)*7;
   const coast=203+10*Math.sin(wx*.026+1)-26*Math.exp(-(((wx-140)/26)**2))-20*Math.exp(-(((wx-238)/13)**2))+(wx>350?(wx-350)*.1:0);
   const south=250-24*Math.exp(-(((wx-262)/78)**4));
-  if(wy>south) return {k:'for',n:'BRANNICA'};
+  if(wy>south) return {k:'for',n:'BRANNICA',i:wx<262?8:9};
   if(wy>coast) return {k:'sea'};
   if(((wx-300)/13)**2+((wy-120)/7)**2<1) return {k:'sea',lake:1};
   let b=1e9,r=null; for(let i=0;i<REG.length;i++){ const d=(wx-REG[i][1])**2+(wy-REG[i][2])**2; if(d<b){b=d;r={k:'home',i};} }
-  for(const n of NB){ const d=(wx-n[1])**2+(wy-n[2])**2-(n[0]==='VARKOVY'?-300:0); if(d<b){b=d;r={k:'for',n:n[0]};} }
+  for(const n of NB){ const d=(wx-n[1])**2+(wy-n[2])**2-(n[0]==='VARKOVY'?-300:0); if(d<b){b=d;r={k:'for',n:n[0],i:n[3]};} }
   return r;
 }
 const wid=w=>w.k==='sea'?'s':w.k==='home'?'h'+w.i:'f'+w.n;
@@ -28,17 +28,22 @@ export const ICON={
 export const IP={k:'#2e2824',b:'#6e6a62',s:'#4a4a4c',w:'#efe6cc',r:'#9c3a30',g:'#7a7a6a',y:'#d9ae44',o:'#a87828'};
 const OTHER='#8d8674', BAN={republic:['#6b1d1c','#8f2b27'],monarchy:['#4a1a38','#6a2450'],oneparty:['#4a4a1e','#6a6a2c'],dictatorship:['#143a42','#24505a']};
 let id=null, wm=null; const ground={}; // the shape of the land never changes, so it is worked out once
-function land(){ id=new Array(480*270); wm=new Array(480*270); for(let y=0;y<270;y++) for(let x=0;x<480;x++){ const w=world(x,y); wm[y*480+x]=w; id[y*480+x]=wid(w); } }
+const SPOTS=[[['VARKOVY PASS',168,30,'mine'],['VARKOVY PLAINS',320,34,'farm'],['VARKOVY CITY',250,32,'crown']],[['SELMARK HILLS',72,92,'mine'],['SELMARK CITY',62,150,'crown']],[['OSTREL WOODS',414,92,'farm'],['OSTREL CITY',420,152,'crown']],[['BRANNICA COAST',212,244,'port'],['BRANNICA CITY',312,244,'crown']]]; // the neighbors' own places, for a war or for land won in one
+export const spots=(c,all)=>c==null?REG:REG.concat(SPOTS[c].slice(0,all?9:1).map(q=>[q[0],q[1],q[2],q[3],NBC[NAMES[c]]])), NAMES=['VARKOVY','SELMARK','OSTREL','BRANNICA'];
+export const turn=(w,c,all)=>c!=null&&w.k==='for'&&w.n===NAMES[c]&&(all||w.i===8)?{k:'home',i:w.i}:w; // that country's land counts as part of the map
+let had=null;
+function land(c=null){ if(wm&&had===c) return; had=c; id=new Array(480*270); wm=new Array(480*270); for(let y=0;y<270;y++) for(let x=0;x<480;x++){ const w=turn(world(x,y),c); wm[y*480+x]=w; id[y*480+x]=wid(w); } }
 export function regionAt(x,y){ if(!wm) land(); const w=wm[Math.max(0,Math.min(269,y|0))*480+Math.max(0,Math.min(479,x|0))]; return w.k==='home'?w.i:null; }
 export const lead=r=>{ const t=Math.max(...r.inf), l=r.inf.map((v,i)=>[v,i]).filter(q=>t-q[0]<.5); return l.length===1&&t>0?l[0][1]:null; };
 export const POWERS=[['Kestren',16,202,'LENDS MONEY','#2f4a6a',['......w......','.....www.....','w...wwwww...w','ww.wwwwwww.ww','.wwwwwwwwwww.','..wwwwwwwww..','....wwwww....','...w.www.w...','..w..www..w..']],['Orlande',382,202,'SELLS ARMS','#6a2f2f',['......y......','..y...y...y..','...y.www.y...','....wwwww....','yyywwwwwwwyyy','....wwwww....','...y.www.y...','..y...y...y..','......y......']]];
 export function draw(cv,d){
-  begin(cv,480,270); if(!wm) land(); const top=d.regions.map(lead), key=top.map(t=>t==null?'-':d.people[t].color).join();
+  begin(cv,480,270); land(d.annex??null); const all=spots(d.annex), top=d.regions.map(r=>r.lost!=null?null:lead(r)), key=(d.annex??'')+d.regions.map(r=>r.lost??'').join()+top.map(t=>t==null?'-':d.people[t].color).join();
   const at=(x,y)=>id[Math.max(0,Math.min(H-1,y))*W+Math.max(0,Math.min(W-1,x))];
   if(ground.key===key) unsnap(ground.px); else {
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const w=wm[y*W+x]; let c; const n=vn(x*.5,y*.5);
     if(w.k==='sea'){ let near=9; for(let r=1;r<8&&near===9;r++) for(const [a,b] of [[r,0],[-r,0],[0,r],[0,-r]]) if(at(x+a,y+b)!=='s'){near=r;break;} c=C(near<=2?'#9db4b6':near===5?'#8aa5ad':'#6f8f9e'); if(near>7&&((y%9===0&&vn(x*.12,y)>.62))) c=C('#83a0aa'); }
-    else if(w.k==='home'){ c=C(REG[w.i][4]); if(top[w.i]!=null) c=mix(c,C(d.people[top[w.i]].color),.46); if(n>.72) c=mix(c,[255,245,215],.16); else if(n<.24) c=mix(c,[60,44,30],.12); }
+    else if(w.k==='home'&&d.regions[w.i].lost!=null){ c=C(NBC[NAMES[d.regions[w.i].lost]]); if((x+y)%6===0) c=mix(c,[70,58,44],.2); if((x-y+600)%9<2) c=mix(c,[143,43,39],.35); }
+    else if(w.k==='home'){ c=C(all[w.i][4]); if(top[w.i]!=null) c=mix(c,C(d.people[top[w.i]].color),.46); if(n>.72) c=mix(c,[255,245,215],.16); else if(n<.24) c=mix(c,[60,44,30],.12); }
     else { c=C(NBC[w.n]); if((x+y)%6===0) c=mix(c,[70,58,44],.2); }
     const me=at(x,y); let bord=0; for(const [a,b] of [[1,0],[0,1]]){ const o=at(x+a,y+b); if(o!==me){ const ho=o[0]==='h', hm=me[0]==='h'; if(o==='s'||me==='s') bord=Math.max(bord,3); else if(ho!==hm) bord=Math.max(bord,4); else if(ho&&hm) bord=Math.max(bord,1); else bord=Math.max(bord,2); } }
     if(bord===1) c=((x+y)%4<3)?C('#6d5a44'):c; if(bord===2) c=C('#6f624f'); if(bord===3) c=C('#3f3a34'); if(bord===4) c=C('#6b1d1c'); put(x,y,c); }
@@ -56,7 +61,7 @@ export function draw(cv,d){
   spr(['...k....','..wkw...','.wwkww..','...k....','rrrrrrr.','.rrrrr..'],222,214,{k:'#3a2e24',w:'#efe6cc',r:'#7a3a2a'},true); spr(['...k....','..wkw...','.wwkww..','...k....','rrrrrrr.','.rrrrr..'],346,225,{k:'#3a2e24',w:'#efe6cc',r:'#7a3a2a'},true);
   { const cx=112,cy=222; for(let a=0;a<360;a+=3){ put(Math.round(cx+Math.cos(a*D)*11),Math.round(cy+Math.sin(a*D)*11),C('#d9cfb2')); } fillPoly([[cx,cy-14],[cx+3,cy],[cx-3,cy]],C('#c3343c')); fillPoly([[cx,cy+14],[cx+3,cy],[cx-3,cy]],C('#efe6cc')); fillPoly([[cx-14,cy],[cx,cy-3],[cx,cy+3]],C('#d9cfb2')); fillPoly([[cx+14,cy],[cx,cy-3],[cx,cy+3]],C('#d9cfb2')); halo('N',cx,cy-21,'#efe6cc'); }
 
-  REG.forEach(([n,x,y,ic,c],i)=>{ const r=d.regions[i], rows=ICON[ic], iw=rows[0].length, tint=top[i]==null?c:mixHex(c,d.people[top[i]].color,.46); spr(rows,Math.round(x-iw/2),y-10,IP,true); halo(n,x,y+2,'#1c1410',mixHex(tint,'#fff4d8',.5));
+  all.forEach(([n0,x,y,ic,c],i)=>{ const r=d.regions[i], n=i>7?r.name.toUpperCase():n0; if(r.lost!=null){ halo(n,x,y+2,'#4a3a34',mixHex(NBC[NAMES[r.lost]],'#fff4d8',.4)); halo('LOST '+(r.lostIn||''),x,y+10,'#8f1f1f'); return; } const rows=ICON[ic], iw=rows[0].length, tint=top[i]==null?c:mixHex(c,d.people[top[i]].color,.46); spr(rows,Math.round(x-iw/2),y-10,IP,true); halo(n,x,y+2,'#1c1410',mixHex(tint,'#fff4d8',.5));
     if(d.home===i) spr(['..k..','.krk.','krrrk','kwkwk','kwkwk'],x+11,y-7,{k:'#2a211a',r:'#c3343c',w:'#efe6cc'});
     if(r.angry||r.simmer) spr(['..r..','.rr..','.ryr.','ryyrr','ryyyr','.rrr.'],x-17,y-8,r.angry?{r:'#c3242c',y:'#ffcf5a'}:{r:'#a86a2c',y:'#e8b860'},true);
     const bw=40, bx=Math.round(x-bw/2), by=y+9, sum=Math.max(100,r.inf.reduce((a,b)=>a+b,0)); shadowRect(bx,by+1,bw+2,6,.35); rectf(bx-1,by-1,bw+2,6,'#2a211a'); rectf(bx,by,bw,4,OTHER); let t=0; r.inf.forEach((q,k)=>{ const a=Math.round(t/sum*bw); t+=q; const b=Math.round(t/sum*bw); if(b>a){ rectf(bx+a,by,b-a,4,d.people[k].color); rectf(bx+a,by,b-a,1,mixHex(d.people[k].color,'#fff4d8',.3)); } }); });

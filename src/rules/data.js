@@ -22,7 +22,18 @@ export const REGIONS = [
   { name: 'Millbrook',   kind: 'rail',     pop: 11, blocs: { workers: 4, business: 3, church: 3 } },
   { name: 'Port Merrin', kind: 'port',     pop: 13, blocs: { business: 4, workers: 3, city: 3 } },
   { name: 'Sandreach',   kind: 'oil',      pop: 9,  blocs: { business: 5, landowners: 3, army: 2 } },
+  { name: 'the new region', kind: 'conquered', pop: 7, blocs: { workers: 4, landowners: 3, church: 3 } }, // only in play after winning land in a war; its real name is in state.regions
 ];
+export const HOME = 8; // how many regions a country starts with
+// The four neighbors you can fight. Places are numbered from 8 on; 8 is the border land you could keep. links = who touches whom.
+export const FOES = [
+  { places: ['the Varkovy Pass', 'the Varkovy plains', 'Varkovy City'], links: [[0, 8], [1, 10], [2, 9], [8, 10], [9, 10]], city: 10, land: 'Upper Varkovy' },
+  { places: ['the Selmark hills', 'Selmark City'], links: [[0, 8], [3, 9], [8, 9]], city: 9, land: 'Selmark Hills' },
+  { places: ['the Ostrel woods', 'Ostrel City'], links: [[2, 8], [5, 9], [8, 9]], city: 9, land: 'Ostrel Woods' },
+  { places: ['the Brannica coast', 'Brannica City'], links: [[6, 8], [7, 9], [8, 9]], city: 9, land: 'Brannica Coast', sea: true },
+];
+export const GOALS = ['land', 'money', 'friend', 'glory']; // why you say you're going
+export const PRIZES = { land: 3, money: 2, friend: 2, trade: 1, glory: 1 }; // what each costs at the peace table
 
 export const COUNTRIES = [
   { name: 'Varkovy',  temper: 0.8, power: 3 },
@@ -90,9 +101,9 @@ export const goal = (n, years) => years === 25 ? { 2: 3, 4: 6, 5: 5, 6: 8 }[n] ?
 export const agendaText = (a, years = 17) => AGENDAS[a].text.replace('#', { 4: 'four', 5: 'five', 6: 'six', 8: 'eight' }[goal(AGENDAS[a].n, years)]);
 export const AGENDAS = {
   solvent:  { needs: 'health', text: 'Leave the country with little debt.',               met: s => s.eco.debt < 44 },
-  uplift:   { needs: 'health', text: 'Raise living standards in every region.',           met: s => s.regions.every(r => r.living >= 50) },
+  uplift:   { needs: 'health', text: 'Raise living standards in every region.',           met: s => s.regions.every(r => r.lost != null || r.living >= 50) },
   jobs:     { needs: 'health', text: 'Leave the country with nearly everyone in work.',    met: s => s.eco.jobless < 5.2 },
-  calm:     { needs: 'health', text: 'Leave no region resentful.',                         met: s => s.regions.every(r => r.resent < 9) },
+  calm:     { needs: 'health', text: 'Leave no region resentful.',                         met: s => s.regions.every(r => r.lost != null || r.resent < 9) },
   liberty:  { needs: 'health', text: 'Leave voting, press, labor, policing and courts no harsher than the middle.', met: s => ['voting', 'press', 'labor', 'policing', 'courts'].every(k => s.laws[k] <= 2) },
   builder:  { needs: 'health', n: 4, text: 'See # National Programs finished.',                met: s => s.stats.programs >= goal(4, s.years) },
   fortune:  { needs: 'self',   n: 2, text: 'Retire with # coins in your secret fund.',        met: (s, p) => p.fund >= goal(2, s.years) },
@@ -144,6 +155,6 @@ export const TUNE = {
   coupArmy: 40,
   coupAlone: 65,          // army support at which generals move without anyone else on board
   coupRegion: 0.02, coupCapital: 0.08, coupWarned: 0.15, // odds for each region you lead, for the capital, and lost if someone talks
-  war: { riseArmy: 26, base: [9, 10.5], armyPer: 9, popPer: 9, dig: 1.8, walls: 1.2, nerve: 1.2, weary: 3, serve: 1.3, win: 3, winLead: 6 }, // riseArmy = army support needed to start one; dig = how much holding helps
+  war: { riseArmy: 26, base: [9, 10.5], armyPer: 9, popPer: 9, dig: 1.8, walls: 1.2, nerve: 1.2, weary: 3, serve: 1.3, win: 3, winLead: 6, us: 8.5, them: 14, threat: 0.045, attack: 0.55, eager: 3.4, treason: 0.8 }, // riseArmy = army support needed to start one; dig = how much holding helps
   thiefTrail: 9,          // how much louder each theft is than the one before
 };

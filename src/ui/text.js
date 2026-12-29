@@ -1,5 +1,5 @@
 // Every word the plain version shows for moves, laws, agendas and party names.
-import { COUNTRIES, REGIONS, PROGRAMS, LAWS } from '../rules/data.js';
+import { COUNTRIES, REGIONS, FOES, PROGRAMS, LAWS } from '../rules/data.js';
 export const JOB = { leader: 'President', treasury: 'Treasury', foreign: 'Foreign Affairs', war: 'War', interior: 'Interior', opposition: 'Opposition' };
 export const BLOC = { workers: 'Workers', landowners: 'Landowners', business: 'Business', army: 'The army', church: 'The church', city: 'City middle class' };
 export const jobName = (j, g) => j === 'leader' ? { republic: 'President', monarchy: 'Monarch', oneparty: 'Party chairman', dictatorship: 'Dictator' }[g] || 'Leader' : j === 'opposition' ? { republic: 'Opposition', monarchy: 'Out of office', oneparty: 'Sidelined wing', dictatorship: 'Banned opposition' }[g] || 'Opposition' : JOB[j];
@@ -60,19 +60,21 @@ export const MOVE = {
 };
 const cap = x => x[0].toUpperCase() + x.slice(1);
 
-export const billName = (s, b) => { if (b.repealBan) return 'Let presidents serve back-to-back terms'; const now = b.now ?? s.laws[b.law]; return `${LAWS[b.law].name}: ${LAWS[b.law].settings[now]} → ${LAWS[b.law].settings[now + b.dir] ?? 'done'}`; };
+export const GOAL = { land: ['Take land', 'Hold their border land for a full year. It becomes a region of yours, and it will hate you for ten years.'], money: ['Make them pay', 'Take any one of their regions, then send the bill.'], friend: ['Change their government', 'Take their capital. The next government will be very friendly.'], glory: ['Teach them a lesson', 'Take any one of their regions and come home to a parade.'], defend: ['Throw them out', 'Get every region back and break their nerve.'] };
+export const billShort = b => b.war != null ? 'War' : b.repealBan ? 'Terms' : LAWS[b.law].name;
+export const billName = (s, b) => { if (b.war != null) return `War on ${COUNTRIES[b.war].name}: ${GOAL[b.goal][0].toLowerCase()}`; if (b.repealBan) return 'Let presidents serve back-to-back terms'; const now = b.now ?? s.laws[b.law]; return `${LAWS[b.law].name}: ${LAWS[b.law].settings[now]} → ${LAWS[b.law].settings[now + b.dir] ?? 'done'}`; };
 export function target(s, m) { // the "who or where" of a move, in words
   const n = i => s.players[i].name;
   if (m.do === 'sway' || m.do === 'bribe' || (m.do === 'speech' && m.bill != null)) return `${m.dir > 0 ? 'For' : 'Against'} "${s.bills[m.bill] ? billName(s, s.bills[m.bill]) : 'a bill'}"`;
   if (m.do === 'speech') return 'To the whole country';
   if (m.gov) return GOV[m.gov];
-  if (m.who != null) return n(m.who); if (m.region != null) return `${REGIONS[m.region].name} (${REGIONS[m.region].kind}, ${REGIONS[m.region].pop}% of people)`;
+  if (m.who != null) return n(m.who); if (m.region != null) return `${s.regions[m.region].name} (${REGIONS[m.region].kind}, ${REGIONS[m.region].pop}% of people)`;
   if (m.bloc) return BLOC[m.bloc]; if (m.country != null) return COUNTRIES[m.country].name; if (m.job) return JOB[m.job];
   if (m.problem != null) return cap(s.problems[m.problem]?.type || 'crisis');
   if (m.evidence != null) { const e = s.evidence.find(x => x.id === m.evidence); return e ? `${n(e.about)}: ${ACT[e.act]}` : 'A story'; }
   return '';
 }
-export const ACT = { steal: 'stealing public money', plot: 'plotting a coup', bribe: 'bribing congress', smear: 'planting false stories', sabotage: 'sabotaging a crisis', blackmail: 'blackmail' };
+export const ACT = { steal: 'stealing public money', plot: 'plotting a coup', bribe: 'bribing congress', smear: 'planting false stories', sabotage: 'sabotaging a crisis', treason: 'helping the enemy', blackmail: 'blackmail' };
 export const DUTY = {
   leader: ['National Program', 'Pick the big project the government works on. Three steps to finish.'],
   treasury: ['The budget', 'Set taxes, borrow if you must, and move up to three coins.'],
@@ -87,7 +89,7 @@ export function dutyLabel(s, d) {
   if (d.focus) return { train: 'Train', expand: 'Expand (costs money)', modernize: 'Modernize (helps growth)', cut: 'Cut back (saves money, angers the army)' }[d.focus];
   if (d.stance) return `${cap(d.stance)} ${COUNTRIES[d.country].name}`;
   if (d.target === 'job') return `${jobName(d.id, s.government)}${(h => h ? ` (${h.name})` : '')(s.players.find(p => p.job === d.id))}`;
-  if (d.target === 'region') return REGIONS[d.id].name; if (d.target === 'law') return `The law on ${LAWS[d.id].name.toLowerCase()}`;
+  if (d.target === 'region') return s.regions[d.id].name; if (d.target === 'law') return `The law on ${LAWS[d.id].name.toLowerCase()}`;
   return '';
 }
 export const QUIZ = [
@@ -122,7 +124,10 @@ export const ORDER = {
   bonds: ['Sell war bonds', 'More troops, more debt.'], print: ['Print money', 'Even more troops. Prices jump and morale slips.'], seize: ['Seize property', 'The most troops. Your own regions and every business owner resent it.'], steal: ['Skim from the war chest', 'One coin for you. Morale drops, and it leaves evidence.'],
   arms: ['Ask {who} for weapons', 'Friendlier countries say yes more often. The bill comes after the war.'], block: ['Cut off their suppliers', 'The other side has a much harder time getting foreign weapons this half-year.'],
   calm: ['Keep your regions calm', 'Morale goes up and anger goes down behind your lines.'], hunt: ['Hunt for spies', 'Stops uprisings and about half of any defections on your side.'], stir: ['Stir up {where}', 'It might come over to you without a fight. Best where people already like your side.'],
+  support: ['Back the war', 'Morale goes up. People like you a little more.'], oppose: ['Speak out against it', 'Morale drops. People love you for it if the war is going badly.'], betray: ['Secretly help the enemy', 'Three coins if you get away with it. You get caught 80% of the time: prison, every coin gone, and nobody trusts you.'], terms: ['Ask for peace', 'If they hold none of our land, it\'s a truce. If they do, we lose.'], rest: ['Sit in a cell', 'You are in prison.'],
   switch: ['Change sides', 'You take your troops with you. You can only do it once, and you can be caught.'],
   shelter: ['Shelter refugees', 'Gain influence at home, and trust.'], sell: ['Sell supplies to {side}', 'Their army grows. You might pocket a coin.'], calls: ['Call for peace', 'Both sides lose heart.'], join: ['Join {side}', 'You bring your army support with you.'],
 };
 export const FATE = { pardon: ['Pardon', 'Anger cools and history likes you for it. They keep most of what they had.'], weaken: ['Break their power', 'They lose much of their influence and their army. Their regions resent it.'], exile: ['Exile for three years', 'They lose over half their influence and can\'t act. Their regions are furious.'] };
+export const FWAROLE = { leader: 'You lead a country at war', war: 'You run the army', treasury: 'You pay for the war', foreign: 'You find the weapons', interior: 'You keep the home front together', watcher: 'You aren\'t in the war cabinet', prison: 'You are in prison' };
+export const PRIZE = { land: ['Their border land', 'A ninth region. It sends people to congress and resents you for about ten years.'], money: ['Money', 'A big chunk of the national debt disappears.'], friend: ['A friendly government', 'They like you for good, and trade grows.'], trade: ['Trade rights', 'Growth jumps and more people find work.'], glory: ['A parade', 'Voters trust you and your ministers more.'] };
