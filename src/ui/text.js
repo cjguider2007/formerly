@@ -2,17 +2,18 @@
 import { COUNTRIES, REGIONS, FOES, PROGRAMS, LAWS } from '../rules/data.js';
 export const JOB = { leader: 'President', treasury: 'Treasury', foreign: 'Foreign Affairs', war: 'War', interior: 'Interior', opposition: 'Opposition' };
 export const BLOC = { workers: 'Workers', landowners: 'Landowners', business: 'Business', army: 'The army', church: 'The church', city: 'City middle class' };
-export const jobName = (j, g) => j === 'leader' ? { republic: 'President', monarchy: 'Monarch', oneparty: 'Party chairman', dictatorship: 'Dictator', junta: 'Junta leader' }[g] || 'Leader' : j === 'opposition' ? { republic: 'Opposition', monarchy: 'Out of office', oneparty: 'Sidelined wing', dictatorship: 'Banned opposition', junta: 'Out of the cabinet' }[g] || 'Opposition' : JOB[j];
-export const GOV = { republic: 'Republic', monarchy: 'Monarchy', oneparty: 'One-party state', dictatorship: 'Dictatorship', junta: 'Junta' };
+export const jobName = (j, g) => j === 'leader' ? { republic: 'President', monarchy: 'Monarch', oneparty: 'Party chairman', dictatorship: 'Dictator', junta: 'Junta leader', theocracy: 'Religious ruler' }[g] || 'Leader' : j === 'opposition' ? { republic: 'Opposition', monarchy: 'Out of office', oneparty: 'Sidelined wing', dictatorship: 'Banned opposition', junta: 'Out of the cabinet', theocracy: 'Out of office' }[g] || 'Opposition' : JOB[j];
+export const GOV = { republic: 'Republic', monarchy: 'Monarchy', oneparty: 'One-party state', dictatorship: 'Dictatorship', junta: 'Junta', theocracy: 'Religious rule' };
 export const HOW = {
   republic: 'Congress votes on everything. The president breaks ties, can veto, and can\'t serve two terms in a row.',
   monarchy: 'The crown decides which bills become law. The council can delay a decree by one year. Favor gets you influence, and maybe the throne.',
   oneparty: 'Everyone is a wing of one party. The party congress votes, and party regulars follow the chairman. The wings can throw the chairman out.',
   dictatorship: 'The dictator rules by decree. Everyone else answers at the yearly address. The dictator has to keep three backers happy.',
   junta: 'The army runs the country, and votes are counted in troops. Whoever has more troops than the leader can demand the job. The leader steps down, or it is civil war. Elections are promised for a certain year.',
+  theocracy: 'The church approves the leader. Everyone speaks for or against a bill, the leader decides, and seven elders bless it or refuse. Lose the church\'s favor and you get one year to win it back. After that, the job goes to whoever the church likes most.',
 };
 export const ARTICLE = {
-  rule: ['Who leads', { elected: 'An elected president', crown: 'A crowned monarch', party: 'The chairman of the only party', strongman: 'Whoever holds the army', officers: 'A council of officers' }],
+  rule: ['Who leads', { elected: 'An elected president', crown: 'A crowned monarch', party: 'The chairman of the only party', strongman: 'Whoever holds the army', officers: 'A council of officers', faith: 'Whoever the church approves' }],
   term: ['President\'s term', { 4: '4 years', 6: '6 years' }],
   apportion: ['Seats in congress', { population: 'By population', equal: 'Equal per region' }],
   army: ['The army answers to', { leader: 'The president', minister: 'The War minister', regions: 'The regions' }],
@@ -53,6 +54,11 @@ export const MOVE = {
   sabotage: ['Make the crisis worse', 'Quietly. Leaves evidence.', 2],
   emergency: ['Declare an emergency', 'Pass one bill by decree. People resent it.', 2],
   flatter: ['Flatter the leader', 'Win favor. Costs a little public trust.', 1],
+  worship: ['Be seen in church', 'Win some favor with the church. Free, and good for the soul.', 1],
+  donate: ['Give the church a coin', 'From your secret fund. A lot of favor, and nobody asks where it came from.', 1],
+  tithe: ['Send the church public money', 'Some favor for you, more debt for the country, a little less trust.', 1],
+  miracle: ['Fake a miracle', 'A big jump in favor, and a crowd. Once a game. It leaves evidence, and if that comes out you\'re finished with the church.', 1],
+  heresy: ['Accuse someone of heresy', 'It sticks if you have proof of something, or if the church likes you more than them. If it doesn\'t, you lose favor. The elders hear one case a year. A leader gets a year\'s warning first.', 1],
   challenge: ['Challenge the chairman', 'Win a majority of the party congress and take the job.', 1],
   accuse: ['Accuse someone of plotting', 'Pays if they are. Costs you favor if they aren\'t.', 1],
   purge: ['Have someone taken away', 'Prison, no evidence needed. If they were innocent, people notice.', 1],
@@ -81,7 +87,7 @@ export function target(s, m) { // the "who or where" of a move, in words
   if (m.evidence != null) { const e = s.evidence.find(x => x.id === m.evidence); return e ? `${n(e.about)}: ${ACT[e.act]}` : 'A story'; }
   return '';
 }
-export const ACT = { steal: 'stealing public money', plot: 'plotting a coup', bribe: 'bribing congress', smear: 'planting false stories', sabotage: 'sabotaging a crisis', treason: 'helping the enemy', blackmail: 'blackmail', scheme: 'planning an assassination', hit: 'an assassination attempt' };
+export const ACT = { steal: 'stealing public money', plot: 'plotting a coup', bribe: 'bribing congress', smear: 'planting false stories', sabotage: 'sabotaging a crisis', treason: 'helping the enemy', blackmail: 'blackmail', scheme: 'planning an assassination', hit: 'an assassination attempt', miracle: 'faking a miracle' };
 export const DUTY = {
   leader: ['National Program', 'Pick the big project the government works on. Three steps to finish.'],
   treasury: ['The budget', 'Set taxes, borrow if you must, and move up to three coins.'],
@@ -115,6 +121,8 @@ export const NAMES = {
   merge: ['The Coalition of Temporary Friends', 'The Marriage of Convenience', 'Enemies of Our Enemies', 'The Awkward Alliance', 'The Two-Headed Party', 'Agree to Disagree', 'Strange Bedfellows United', 'The Party We Swore We\'d Never Join'],
   split: ['The Injured Party', 'We Quit First', 'The Principled Exit', 'The Party of One (or More)'],
 };
+// A made-up faith about the sun, so the jokes land on politicians and never on anybody's religion.
+export const CREEDS = ['The Church of the Noonday Sun', 'The Order of the Long Candle', 'The Assembly of the Bright Morning', 'The Fellowship of Good Weather', 'The Temple of the Warm Side', 'The Society of the Second Sunrise', 'The Keepers of the Last Match', 'The Congregation of the Open Window'];
 export function namesFor(p, used, n = 3, rnd = Math.random) {
   const far = Math.hypot(p.e, p.p), pool = far < 0.25 ? NAMES.c : NAMES[(p.e < 0 ? 's' : 'm') + (p.p < 0 ? 'l' : 'o')][far > 0.65 ? 1 : 0];
   const near = pool.filter(x => !used.includes(x)), rest = NAMES.c.filter(x => !used.includes(x) && !near.includes(x)), out = [];

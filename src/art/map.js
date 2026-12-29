@@ -26,7 +26,7 @@ export const ICON={
  port:['......s......','.....s.s.....','......s......','...sssssss...','......s......','s.....s.....s','ss....s....ss','.sss.sss.sss.','...sssssss...'],
  oil:['......k......','.....kkk.....','.....k.k.....','....k.k.k....','....kk.kk....','...k..k..k...','...kkkkkkk...','..k...k...k..']};
 export const IP={k:'#2e2824',b:'#6e6a62',s:'#4a4a4c',w:'#efe6cc',r:'#9c3a30',g:'#7a7a6a',y:'#d9ae44',o:'#a87828'};
-const OTHER='#8d8674', BAN={republic:['#6b1d1c','#8f2b27'],monarchy:['#4a1a38','#6a2450'],oneparty:['#4a4a1e','#6a6a2c'],dictatorship:['#143a42','#24505a'],junta:['#30351f','#4a5230']};
+const OTHER='#8d8674', BAN={republic:['#6b1d1c','#8f2b27'],monarchy:['#4a1a38','#6a2450'],oneparty:['#4a4a1e','#6a6a2c'],dictatorship:['#143a42','#24505a'],junta:['#30351f','#4a5230'],theocracy:['#1f3f46','#2c5a60']};
 let id=null, wm=null; const ground={}; // the shape of the land never changes, so it is worked out once
 const SPOTS=[[['VARKOVY PASS',168,30,'mine'],['VARKOVY PLAINS',320,34,'farm'],['VARKOVY CITY',250,32,'crown']],[['SELMARK HILLS',72,92,'mine'],['SELMARK CITY',62,150,'crown']],[['OSTREL WOODS',414,92,'farm'],['OSTREL CITY',420,152,'crown']],[['BRANNICA COAST',212,244,'port'],['BRANNICA CITY',312,244,'crown']]]; // the neighbors' own places, for a war or for land won in one
 export const spots=(c,all)=>c==null?REG:REG.concat(SPOTS[c].slice(0,all?9:1).map(q=>[q[0],q[1],q[2],q[3],NBC[NAMES[c]]])), NAMES=['VARKOVY','SELMARK','OSTREL','BRANNICA'];

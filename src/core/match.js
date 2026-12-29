@@ -5,7 +5,7 @@ import * as G from '../rules/engine.js';
 import * as B from '../rules/bots.js';
 import * as W from '../rules/war.js';
 import { ARTICLES, JOBS, SLOTS, SLOT_OF } from '../rules/data.js';
-import { NAMES, namesFor } from '../ui/text.js';
+import { NAMES, CREEDS, namesFor } from '../ui/text.js';
 import { Feats, picture } from './feats.js';
 
 const PLACES = [['Halvoria', 'Halvorian'], ['Umbravia', 'Umbravian'], ['Costalotta', 'Costalottan'], ['Lower Splendor', 'Splendorite'], ['Pomposia', 'Pomposian'], ['Dullmark', 'Dullmarker']];
@@ -17,7 +17,7 @@ export class Match {
   // seats: [{ name, bot: null | 'honest' | 'mixed' | 'schemer' }]
   constructor({ seats, seed, mix = 'mixed', all = false, years, rule = null, hits = true }) {
     years = [17, 25].includes(years) ? years : 17;
-    Object.assign(this, { seats, seed: seed | 0, mix, all, years, hits: hits !== false, rule: ARTICLES.rule.includes(rule) ? rule : null, n: 0, stage: 'join', s: null, report: null, reports: [], offers: [], pact: {}, lines: [], naming: [], crews: [], own: new Set() });
+    Object.assign(this, { seats, seed: seed | 0, mix, all, years, hits: hits !== false, rule: ARTICLES.rule.includes(rule) ? rule : null, n: 0, stage: 'join', s: null, report: null, reports: [], offers: [], pact: {}, lines: [], naming: [], creed: null, crews: [], own: new Set() });
     this.bots = seats.map((p, i) => p.bot ? B.makeBot(p.bot, (seed % 1e6) + i * 97 + 5) : null);
     this.standin = seats.map((p, i) => p.bot ? null : B.makeBot('honest', (seed % 1e6) + i * 131 + 11)); // plays a turn for someone who is missing
     this.home = this.pre(); this.feats = new Feats(seats.length);
@@ -60,12 +60,14 @@ export class Match {
   // After a merger the members choose the faction's name with their next orders. A write-in counts as a vote for that name.
   nameVote(inputs) {
     const s = this.s, open = this.naming; this.naming = [];
+    if (this.creed) { const tally = new Map(); this.seats.forEach((_, i) => { const w = inputs[i], t = this.bots[i] ? this.creed[((this.seed ^ (this.n * 31 + i * 7)) >>> 0) % this.creed.length] : clean(w?.creed, 40); if (!t) return; const k = t.toLowerCase(), e = tally.get(k) || { name: t, n: 0, first: tally.size }; e.n += this.bots[i] ? 1 : 1.5; tally.set(k, e); }); const w = [...tally.values()].sort((a, b) => b.n - a.n || a.first - b.first)[0]; s.faith = w ? w.name : this.creed[0]; this.creed = null; s.log.push({ year: s.year, kind: 'church', text: `The church has a name at last: ${s.faith}.` }); } // people count a little more than bots
     for (const q of open) { const p = s.parties.find(x => q.members.every(i => x.members.includes(i))); if (!p || p.members.length < 2 || s.government === 'oneparty') continue;
       const taken = s.parties.filter(x => x !== p).map(x => x.name.toLowerCase()), tally = new Map(); for (const i of q.members) { const w = inputs[i], t = this.bots[i] || !w || w.faction == null ? (this.bots[i] ? q.options[((this.seed ^ (this.n * 31 + i * 7)) >>> 0) % q.options.length] : null) : clean(w.faction, 40); if (!t || taken.includes(t.toLowerCase())) continue; const k = t.toLowerCase(), e = tally.get(k) || { name: t, n: 0, seats: 0 }; e.n++; e.seats += s.players[i].seats; tally.set(k, e); }
       const w = [...tally.values()].sort((a, b) => b.n - a.n || b.seats - a.seats || (a.name < b.name ? -1 : 1))[0]; if (!w) continue; // a tie goes to the bigger wing
       p.name = w.name; this.own.add(w.name); s.log.push({ year: s.year, kind: 'party', text: `${q.members.map(i => s.players[i].name).join(' and ')} name their faction: ${w.name}.` }); }
   }
   names() { // merged and split parties get new names
+    if (this.s.church && !this.s.faith && !this.creed) { const at = (this.seed >>> 0) % CREEDS.length; this.creed = [0, 1, 2, 3].map(k => CREEDS[(at + k * 3) % CREEDS.length]); } // the first time the church takes over, everyone votes on what it is called
     const crews = this.s.parties.map(p => [...p.members]); if (this.s.government !== 'oneparty') for (const p of this.s.parties) if (p.members.length > 1 && !this.crews.some(c => p.members.every(i => c.includes(i)))) { // a new line-up
       const free = NAMES.merge.filter(x => !this.s.parties.some(q => q !== p && q.name === x)), at = (this.seed + this.n * 5) >>> 0, options = [...(this.own.has(p.name) || NAMES.merge.includes(p.name) ? [p.name] : []), ...Array.from({ length: free.length }, (_, k) => free[(at + k * 3) % free.length]).filter((x, k, l) => x !== p.name && l.indexOf(x) === k)].slice(0, 4);
       this.naming = this.naming.filter(q => !q.members.some(i => p.members.includes(i))).concat({ members: [...p.members], options }); }
@@ -151,7 +153,7 @@ export class Match {
       const b = this.brain(i, inputs); if (b) return b.one(G.view(s, i, false), this.pact[i]);
       const w = inputs[i], d = w.duty || {}, duty = { ...(G.dutyOptions(s, s.players[i])[Number.isInteger(d.pick) ? d.pick : 0] || {}) };
       if (s.players[i].job === 'treasury') Object.assign(duty, { tax: Math.sign(+d.tax || 0), borrow: Math.max(0, Math.min(2, Math.round(+d.borrow || 0))), budget: d.budget ? Object.fromEntries(SLOTS.map(k => [k, Math.max(0, Math.min(12, Math.round(+d.budget[k] || 0)))])) : null });
-      if (Number.isInteger(d.heir)) duty.heir = d.heir; if (d.pay) duty.pay = String(d.pay); if (Number.isInteger(d.gift) && s.players[d.gift]) duty.gift = d.gift; if (Number.isInteger(d.vow)) duty.vow = d.vow;
+      if (Number.isInteger(d.heir)) duty.heir = d.heir; if (d.pay) duty.pay = String(d.pay); if (Number.isInteger(d.gift) && s.players[d.gift]) duty.gift = d.gift; if (Number.isInteger(d.vow)) duty.vow = d.vow; if (s.church) duty.obey = !!d.obey;
       return { duty, move: this.legal(i, w.move, 1), bill: G.legalBills(s).find(x => w.bill && G.sameBill(x, w.bill)) || null };
     });
     const moves = o.map(x => x.move), was = picture(s); G.resolveOne(s, o); this.feats.spring(was, s, moves, s.log.slice(from), this.n - 1); this.names();
@@ -174,9 +176,9 @@ export class Match {
       return { ...x, votes: Array.from({ length: n }, (_, k) => !!w.votes?.[k]), tie: !!w.tie, veto: Number.isInteger(w.veto) ? w.veto : null, decrees: Array.isArray(w.decrees) ? w.decrees.filter(Number.isInteger) : [], address: ['pledge', 'dodge', 'object'].includes(w.address) ? w.address : 'dodge' };
     });
     this.acts = null; this.sat = null;
-    const jobs = s.players.map(p => p.job), held = s.players.map(p => p.jailedUntil > s.year), heir = s.heir, favor = [...s.favor], bills = s.bills.map(b => ({ ...b, now: s.laws[b.law] })), seats = s.players.map(p => p.seats), troops = s.units ? s.players.map(p => G.blocks(s, p)) : null, units = s.units ? s.units.map(u => [...u]) : null, problems = s.problems.map(x => ({ ...x })), about = Object.fromEntries(s.evidence.map(e => [e.id, { about: e.about, act: e.act }])), was = s.players.map(p => p.name), press = s.laws.press; s.last = [];
+    const jobs = s.players.map(p => p.job), held = s.players.map(p => p.jailedUntil > s.year), heir = s.heir, favor = [...s.favor], bills = s.bills.map(b => ({ ...b, now: s.laws[b.law] })), seats = s.players.map(p => p.seats), sat = s.players.map((_, i) => this.seated(i)), faith = s.faith || null, troops = s.units ? s.players.map(p => G.blocks(s, p)) : null, units = s.units ? s.units.map(u => [...u]) : null, problems = s.problems.map(x => ({ ...x })), about = Object.fromEntries(s.evidence.map(e => [e.id, { about: e.about, act: e.act }])), was = s.players.map(p => p.name), press = s.laws.press; s.last = [];
     const past = picture(s); G.resolveTwo(s, a); this.feats.december(past, s, a, s.log.slice(from), this.n - 1); if (!s.over) { B.botsLearn(s, this.bots); } this.names();
-    this.report = { type: 'december', year, gov, boss, press, from, to: s.log.length, before, after: this.snap(), moves: a.map(x => x.move), votes: a.map(x => x.votes), address: a.map(x => x.address), jobs, held, heir, favor, bills, seats, troops, units, problems, about, shots: s.shots.map(x => ({ ...x })), names: was, last: s.last, eco: { ...s.eco }, missing }; this.stage = 'next';
+    this.report = { type: 'december', year, gov, boss, press, from, to: s.log.length, before, after: this.snap(), moves: a.map(x => x.move), votes: a.map(x => x.votes), address: a.map(x => x.address), jobs, held, sat, faith, heir, favor, bills, seats, troops, units, problems, about, shots: s.shots.map(x => ({ ...x })), names: was, last: s.last, eco: { ...s.eco }, missing }; this.stage = 'next';
   }
 
   // ---------------------------------------------------------- civil war

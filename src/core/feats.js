@@ -26,7 +26,7 @@ export class Feats {
   // July to December, elections and all
   december(a, s, acts, L, n) {
     const b = boss(a), now = boss(s), g = a.government, has = (kind, re) => L.some(x => x.kind === kind && re.test(x.text)), over = type => has('solved', new RegExp(`^The ${type} is over`)), trouble = a.problems.some(x => x.type === 'strike' || x.type === 'uprising');
-    const seized = has('coup', /seizes power/), failed = has('coup', /'s coup fails/), removed = has('impeach', /is removed/), voted = has('challenge', /throws out/), fell = L.some(x => x.kind === 'fall'), died = L.some(x => x.kind === 'death'), quit = L.some(x => x.kind === 'abdicate'), built = s.stats.programs > a.stats.programs, thrown = seized || removed || voted || fell, vote = L.find(x => x.kind === 'election');
+    const seized = has('coup', /seizes power/), failed = has('coup', /'s coup fails/), removed = has('impeach', /is removed/), voted = has('challenge', /throws out/), fell = L.some(x => x.kind === 'fall'), died = L.some(x => x.kind === 'death'), quit = L.some(x => x.kind === 'abdicate'), built = s.stats.programs > a.stats.programs, cast = L.some(x => x.kind === 'castout'), thrown = seized || removed || voted || fell || cast, vote = L.find(x => x.kind === 'election');
     s.players.forEach((p, i) => {
       const m = this.mem[i], was = a.players[i], job = was.job, act = acts[i]?.move || {}, win = id => this.win(i, id, n), out = !free(a, i), top = i === b;
       if (out) { if (++m.prison >= 3) win('long'); }
@@ -40,6 +40,7 @@ export class Feats {
         if (g === 'oneparty') { if (voted) win('grinning'); if (has('challenge', /challenges the chairman and loses/) || failed || has('convention', /Only/)) win('hugecap'); if (built && !seized) win('medals'); }
         if (g === 'dictatorship') { if (seized || fell) win('bath'); if (failed) win('bicorne'); if (built && !seized) win('train'); if (now === i && s.government === g && s.year - s.reignStart >= 5) win('tassel'); if (s.government === 'republic' && !thrown && (acts[i]?.charter === 'republic' || (act.do === 'convention' && act.gov === 'republic') || a.laws.voting > s.laws.voting)) win('roman'); }
         if (g === 'junta') { const asked = L.some(x => x.kind === 'demand'), gone = asked && now !== i; if (has('polls', /keeps the promise/) && a.vow?.delays === 0) win('centurion'); if ((p.delays || 0) >= 3) win('toomany'); if (seized || fell || gone) win('buttons'); m.steady = asked || now !== i ? 0 : (m.steady || 0) + 1; if (m.steady >= 5) win('parade'); }
+        if (g === 'theocracy') { if (L.some(x => (x.kind === 'warn' || (x.kind === 'heresy' && !x.failed)) && x.about === i)) win('torn'); m.blest = now === i && s.church && !s.church.warned ? (m.blest || 0) + 1 : 0; if (m.blest >= 5) win('vestments'); if (s.government === 'republic' && !thrown && !died && (has('convention', /agrees/) || (has('faith', /ends/) && acts[i]?.votes?.at(-1)) || has('government', /republic again/))) win('reformer'); } else m.blest = 0;
         if (thrown) win('toothbrush'); if (now !== i) { m.toppled = true; m.rivals = false; } else if (s.year >= a.termEnds) m.rivals = false;
       } else m.reign = 0;
       if (now === i && !top) { if (g === 'junta' && s.government === 'junta' && was.lured?.[b] && L.some(x => x.kind === 'demand' && x.about === i)) win('turncoat'); if (g === 'monarchy' && s.government === 'monarchy' && a.heir === i && !seized) win('tudor'); if (m.bungled) win('patch'); if (m.walked) win('earring'); }
@@ -71,14 +72,14 @@ export class Feats {
   peace(s, w, n) { if (w.demand) { this.win(w.boss, w.boss === w.began ? 'slouch' : 'collar', n); if (w.boss === w.began) { this.win(w.old, 'buttons', n); if (w.lured) this.win(w.boss, 'turncoat', n); } } s.players.forEach((p, i) => { if (w.side[i] === w.won && this.mem[i].general === w.won) this.win(i, 'crushed', n); this.mem[i].general = null; if (i === w.began && w.won === 0) this.win(i, 'flag', n); if (i === w.boss && s.government === 'monarchy') this.win(i, 'tricorne', n); }); }
   always(i, s, L, n) {
     const m = this.mem[i]; if (s.players[i].fund >= 3) this.win(i, 'monocle', n);
-    for (const x of L) if (x.kind === 'scandal' && x.about === i) { if (/stealing/.test(x.text)) m.robber = true; if (++m.scandals >= 2) this.win(i, 'plaster', n); }
+    for (const x of L) if (x.kind === 'scandal' && x.about === i) { if (/stealing/.test(x.text)) m.robber = true; if (/faking a miracle/.test(x.text)) { m.fraud = true; this.win(i, 'showman', n); } if (++m.scandals >= 2) this.win(i, 'plaster', n); }
     if (s.promises.filter(q => q.from === i && q.kept === false).length >= 3) this.win(i, 'forked', n);
     if (s.promises.filter(q => q.kind === 'silence' && q.to === i).length >= 2) this.win(i, 'cracked', n);
   }
   end(s, n) { // secrets come out when the game is over
     const t = s.result.map(r => r.total), hi = Math.max(...t), lo = Math.min(...t);
     s.players.forEach((p, i) => { const m = this.mem[i], win = id => this.win(i, id, n);
-      if ((p.stole || 0) >= 2 && !m.robber) win('tooth'); if (m.slipped) win('cash'); if (m.toppled && t[i] === lo) win('shiner');
+      if ((p.stole || 0) >= 2 && !m.robber) win('tooth'); if (m.slipped) win('cash'); if (p.miracle && !m.fraud) win('healer'); if (m.toppled && t[i] === lo) win('shiner');
       if (t[i] === hi && s.promises.some(q => q.kind === 'truce' && q.from === i && q.kept === false)) win('scar'); });
   }
 }

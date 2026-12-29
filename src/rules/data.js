@@ -63,8 +63,8 @@ export const LAWS = {
 };
 
 // The "who leads" article decides the kind of government.
-export const GOV_OF = { elected: 'republic', crown: 'monarchy', party: 'oneparty', strongman: 'dictatorship', officers: 'junta' };
-export const GOVS = ['republic', 'monarchy', 'oneparty', 'dictatorship', 'junta'];
+export const GOV_OF = { elected: 'republic', crown: 'monarchy', party: 'oneparty', strongman: 'dictatorship', officers: 'junta', faith: 'theocracy' };
+export const GOVS = ['republic', 'monarchy', 'oneparty', 'dictatorship', 'junta', 'theocracy'];
 export const BACKERS = ['army', 'business', 'landowners'];
 export const SLOT_OF = { leader: 'program', war: 'army', interior: 'police', foreign: 'foreign', opposition: 'regions' }; // who speaks for which coins
 export const NEEDS = {
@@ -76,7 +76,7 @@ export const NEEDS = {
 };
 
 export const ARTICLES = {
-  rule:      ['elected', 'crown', 'party', 'strongman', 'officers'],
+  rule:      ['elected', 'crown', 'party', 'strongman', 'officers', 'faith'],
   term:      [4, 6],
   apportion: ['population', 'equal'],
   army:      ['leader', 'minister', 'regions'],
@@ -138,8 +138,8 @@ export const TUNE = {
   backerDrift: 7,
   backerPay: 19,
   backerSnaps: 24,
-  unrest: { republic: 0, monarchy: 0.6, oneparty: 0.8, dictatorship: 1.3, junta: 1.0 },   // anger added to every region each year
-  drive: { republic: 0, monarchy: 0.05, oneparty: 0.1, dictatorship: 0.14, junta: 0.08 },  // how much easier the National Program is
+  unrest: { republic: 0, monarchy: 0.6, oneparty: 0.8, dictatorship: 1.3, junta: 1.0, theocracy: 0.5 },   // anger added to every region each year
+  drive: { republic: 0, monarchy: 0.05, oneparty: 0.1, dictatorship: 0.14, junta: 0.08, theocracy: 0.05 },  // how much easier the National Program is
   revolt: 34,               // average anger where a revolution becomes possible
   strikeOdds: 0.06,
   crisisBase: 0.9,
@@ -160,5 +160,8 @@ export const TUNE = {
   // the junta. Troops come in blocks of 4,000. perHead = blocks per player when it starts, room = how many the country can pay for,
   // wait = years between demands, colonels = blocks that belong to nobody and lean with public opinion
   junta: { perHead: 4, edge: 1, room: 18, perCoin: 2, wait: 3, colonels: 3, lure: 0.34, first: 2, last: 6, vow: 4, grace: 2, nerve: 0.9 },
+  // religious rule. Favor (0 to 100) is how much the church likes you. warn = below this the leader is denounced, safe = where a denounced leader has
+  // to be a year later, tire = favor a leader loses every year, bless = how many of the seven elders a law needs, bar = years a heretic can't lead
+  church: { warn: 35, safe: 40, tire: 5, obey: 11, refuse: 15, gold: 1.3, donate: 15, tithe: 8, pray: 9, miracle: 24, trail: 58, stick: 25, miss: 18, bar: 3, elders: 7, bless: 4, ease: 2.5 },
   thiefTrail: 9,          // how much louder each theft is than the one before
 };

@@ -38,12 +38,12 @@ export const WARDROBE = {
     F('toomany', 'Way too many medals', 'Put off a junta\'s elections three times', { t: 'toomany' }),
     F('buttons', 'Uniform missing its buttons', 'Lose the top job to your own officers', { t: 'open', c: '#4a5668' })],
   cleric: [
-    F('robe', 'Simple robe', '', { t: 'cassock', c: '#4c4238', add: ['sun'] }, 1),
-    F('vestments', 'Tall gold hat and white robes', 'Keep the church\'s approval for five years', { t: 'whiterobe', hat: 'pointed' }, 1),
-    F('healer', 'Peasant coat and a raised hand', 'Fake a miracle and never get caught', { t: 'peasant', over: ['mystic'] }, 1),
-    F('showman', 'Ringmaster with the wires showing', 'Get caught faking a miracle', { t: 'ringmaster', hat: 'ringhat', over: ['wires'] }, 1),
-    F('reformer', 'Curly wool hat and a three-piece suit', 'Lead the country out of religious rule peacefully', { t: 'threepiece', hat: 'woolhat' }, 1),
-    F('torn', 'Black gown and a soft wide cap', 'Be denounced by the church', { t: 'gown', hat: 'softcap' }, 1)],
+    F('robe', 'Simple robe', '', { t: 'cassock', c: '#4c4238', add: ['sun'] }),
+    F('vestments', 'Tall gold hat and white robes', 'Keep the church\'s approval for five years', { t: 'whiterobe', hat: 'pointed' }),
+    F('healer', 'Peasant coat and a raised hand', 'Fake a miracle and never get caught', { t: 'peasant', over: ['mystic'] }),
+    F('showman', 'Ringmaster with the wires showing', 'Get caught faking a miracle', { t: 'ringmaster', hat: 'ringhat', over: ['wires'] }),
+    F('reformer', 'Curly wool hat and a three-piece suit', 'Lead the country out of religious rule peacefully', { t: 'threepiece', hat: 'woolhat' }),
+    F('torn', 'Black gown and a soft wide cap', 'Be denounced by the church', { t: 'gown', hat: 'softcap' })],
   chair: [
     F('cardigan', 'Cardigan and gavel', '', { t: 'cardi', c: '#6f7a4a', over: ['gavel'] }, 1),
     F('pajamas', 'Coat over pajamas', 'Settle a crisis with your tie-break', { t: 'pajamas', c: '#5a5246', hat: 'nightcap' }, 1),
@@ -87,7 +87,7 @@ export const WARDROBE = {
     F('trash', 'Trash-can disguise', 'Be taken away while hiding', { t: 'can', hat: 'lid' })],
 };
 // How hard each one is to earn. A guess until achievements are measured in test games.
-const HARD = { easy: 'showman stovepipe ermine grinning bath buttons torn ink barrel kick flag pot plant egg trash', medium: 'photo healer centurion toomany turncoat bandage vest sunking tudor hugecap tassel bicorne roman vestments pajamas cravat cash redcape paper buffblue crushed gman deerstalker march printer disguise', rare: 'reformer slouch collar furhat signs tricorne garden medals train parade redlining spike steel chalk rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
+const HARD = { easy: 'stovepipe ermine grinning bath buttons torn ink barrel kick flag pot plant egg trash', medium: 'photo healer showman centurion toomany turncoat bandage vest sunking tudor hugecap tassel bicorne roman vestments pajamas cravat cash redcape paper buffblue crushed gman deerstalker march printer disguise', rare: 'reformer slouch collar furhat signs tricorne garden medals train parade redlining spike steel chalk rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
 for (const j in WARDROBE) { for (const w of WARDROBE[j]) w.level = !w.how ? 'free' : Object.keys(HARD).find(k => HARD[k].split(' ').includes(w.id)); WARDROBE[j].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level)); }
 export const EXTRA = [F('prison', 'Prisoner', 'Automatic in prison', { t: 'prison' }), F('exile', 'Exile', 'Automatic in exile', { t: 'overcoat', c: '#5a5048', tie: '#4a4a50', over: ['tag', 'suitcase'] }, 1)];
 
