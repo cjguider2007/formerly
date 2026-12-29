@@ -42,7 +42,7 @@ export function muster(s, k, posts) { // posts = { war: id, ... }; anyone left o
   const w = s.war, free = crew(s, k), out = {}; for (const j of JOBS) { const i = free.indexOf(posts?.[j]); if (i >= 0) out[j] = free.splice(i, 1)[0]; } for (const j of JOBS) if (out[j] == null && free.length) out[j] = free.shift(); w.posts[k] = out;
 }
 export const start = s => { s.phase = 'war'; };
-export const role = (s, id) => { const w = s.war, k = w.side[id]; if (abroad(s)) return s.players[id].jailedUntil > s.year ? 'prison' : s.players[id].job === 'opposition' ? 'watcher' : s.players[id].job; return k === 2 ? 'neutral' : w.leaders[k] === id ? 'leader' : JOBS.find(j => w.posts[k][j] === id) || 'war'; };
+export const role = (s, id) => { const w = s.war, k = w.side[id]; if (abroad(s)) return s.players[id].jailedUntil > s.year ? 'prison' : ['opposition', 'crown'].includes(s.players[id].job) ? 'watcher' : s.players[id].job; return k === 2 ? 'neutral' : w.leaders[k] === id ? 'leader' : JOBS.find(j => w.posts[k][j] === id) || 'war'; };
 export const key = (a, b) => `${a}-${b}`;
 export function fronts(s, k) { // from my region into one that isn't mine
   const h = s.war.hold; return linksOf(s).flatMap(([a, b]) => h[a] === 9 || h[b] === 9 ? [] : h[a] === k && h[b] !== k ? [{ from: a, to: b, foe: h[b] }] : h[b] === k && h[a] !== k ? [{ from: b, to: a, foe: h[a] }] : []);
@@ -187,7 +187,7 @@ export function settle(s, want = []) { // want = prizes in order of preference. 
   if (won === 2) { c.view = 25; G.trust(s, boss, -3); G.note(s, 'peace', `Truce with ${foe.name}. The border is exactly where it was.`); }
   s.lastFight = { country: w.country, goal: w.goal, won, how: w.how, from: w.since, to: s.year, by: w.by, got, gone }; s.stats.fought = 1; delete s.war; s.players.forEach(p => { delete p.longshot; delete p.betrayed; });
   s.players.forEach(p => { if (p.lostJob && p.job !== 'leader') p.job = 'opposition'; delete p.lostJob; }); s.problems = []; if (s.year >= s.start + s.years) { s.over ||= 'finished'; return G.finish(s), s.lastFight; }
-  G.elections(s); let fresh = false; if (s.government === 'republic' && s.year >= s.termEnds) { s.lastLeader = boss.id; boss.job = null; G.chooseLeader(s, boss.id); fresh = true; }
+  G.fixCrown(s); G.elections(s); let fresh = false; if (G.elected(s) && s.year >= s.termEnds) { s.lastLeader = boss.id; boss.job = null; G.chooseLeader(s, boss.id); fresh = true; }
   s.phase = fresh || s.players.filter(p => JOBS.includes(p.job)).length < Math.min(G.maxMinisters(s), s.seatedMax ?? 9) ? 'cabinet' : 'orders'; if (s.phase === 'cabinet' && !fresh) s.vacancy = true; else delete s.vacancy; return s.lastFight;
 }
 
@@ -206,9 +206,9 @@ export function peace(s, { fates = {}, articles = {} } = {}) {
   for (const q in ARTICLES) if (ARTICLES[q].some(x => String(x) === String(articles[q]))) s.articles[q] = ARTICLES[q].find(x => String(x) === String(articles[q]));
   const gov = GOV_OF[articles.rule] || s.government; if (articles.courts) s.laws.courts = articles.courts === 'independent' ? Math.min(1, s.laws.courts) : Math.max(2, s.laws.courts); if (articles.rights) { const r = ARTICLES.rights.indexOf(s.articles.rights); s.laws.press = clamp(s.laws.press, r, r + 2); s.laws.policing = clamp(s.laws.policing, r, r + 2); }
   s.players.forEach(p => { p.army = clamp(p.army, 0, 100); delete p.lostJob; delete p.longshot; }); s.lastWar = { won: k, how: w.how, leaders: [...w.leaders], side: [...w.side], from: w.since, to: s.year, fates: out, ...(w.demand ? { demand: true } : {}) }; s.stats.wars = (s.stats.wars || 0) + 1; delete s.war;
-  if (gov !== s.government) G.applyGov(s, gov); if (gov === 'republic' && old && old !== boss) s.lastLeader = old.id;
-  G.install(s, boss.id, `${boss.name} leads the country after the war.`); if (s.government === 'republic') s.termEnds = s.year + s.articles.term;
-  s.players.forEach(p => { if (p !== boss) p.job = 'opposition'; }); G.elections(s); s.problems = []; s.stalled = false;
+  if (gov !== s.government) G.applyGov(s, gov); if ((gov === 'republic' || gov === 'crowned') && old && old !== boss) s.lastLeader = old.id;
+  G.install(s, boss.id, `${boss.name} leads the country after the war.`); if (G.elected(s)) s.termEnds = s.year + s.articles.term;
+  s.players.forEach(p => { if (p !== boss) p.job = 'opposition'; }); G.fixCrown(s); G.elections(s); s.problems = []; s.stalled = false;
   if (s.year >= s.start + s.years) { s.over ||= 'finished'; return G.finish(s), out; }
   s.phase = 'cabinet'; delete s.vacancy; return out;
 }

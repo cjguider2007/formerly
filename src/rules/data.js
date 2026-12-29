@@ -63,8 +63,8 @@ export const LAWS = {
 };
 
 // The "who leads" article decides the kind of government.
-export const GOV_OF = { elected: 'republic', crown: 'monarchy', party: 'oneparty', strongman: 'dictatorship', officers: 'junta', faith: 'theocracy', council: 'council' };
-export const GOVS = ['republic', 'monarchy', 'oneparty', 'dictatorship', 'junta', 'theocracy', 'council'];
+export const GOV_OF = { elected: 'republic', crown: 'monarchy', party: 'oneparty', strongman: 'dictatorship', officers: 'junta', faith: 'theocracy', council: 'council', charter: 'crowned' };
+export const GOVS = ['republic', 'monarchy', 'oneparty', 'dictatorship', 'junta', 'theocracy', 'council', 'crowned'];
 export const BACKERS = ['army', 'business', 'landowners'];
 export const SLOT_OF = { leader: 'program', war: 'army', interior: 'police', foreign: 'foreign', opposition: 'regions' }; // who speaks for which coins
 export const NEEDS = {
@@ -76,7 +76,7 @@ export const NEEDS = {
 };
 
 export const ARTICLES = {
-  rule:      ['elected', 'crown', 'party', 'strongman', 'officers', 'faith', 'council'],
+  rule:      ['elected', 'crown', 'party', 'strongman', 'officers', 'faith', 'council', 'charter'],
   term:      [4, 6],
   apportion: ['population', 'equal'],
   army:      ['leader', 'minister', 'regions'],
@@ -138,8 +138,8 @@ export const TUNE = {
   backerDrift: 7,
   backerPay: 19,
   backerSnaps: 24,
-  unrest: { republic: 0, monarchy: 0.6, oneparty: 0.8, dictatorship: 1.3, junta: 1.0, theocracy: 0.5, council: 0 },   // anger added to every region each year
-  drive: { republic: 0, monarchy: 0.05, oneparty: 0.1, dictatorship: 0.14, junta: 0.08, theocracy: 0.05, council: 0 },  // how much easier the National Program is
+  unrest: { republic: 0, monarchy: 0.6, oneparty: 0.8, dictatorship: 1.3, junta: 1.0, theocracy: 0.5, council: 0, crowned: 0 },   // anger added to every region each year
+  drive: { republic: 0, monarchy: 0.05, oneparty: 0.1, dictatorship: 0.14, junta: 0.08, theocracy: 0.05, council: 0, crowned: 0.02 },  // how much easier the National Program is
   revolt: 34,               // average anger where a revolution becomes possible
   strikeOdds: 0.06,
   crisisBase: 0.9,
@@ -166,5 +166,7 @@ export const TUNE = {
   // the council. fail and pass = what a vote does to the gridlock meter (0 to 100), half = where it drops to if the council survives, motions = how many it hears a year,
   // off = years without a vote when voted off, trail = proof a secret bloc leaves behind every year
   council: { fail: 20, pass: 10, half: 50, motions: 3, off: 2, trail: 24, sell: 38, nerve: 3.1 },
+  // the crown in a constitutional monarchy. pop = how popular it is, 0 to 100. Levels of royal power run from -2 (ceremonial) to 3 (a full monarchy again)
+  crown: { start: 57, rest: 52, title: 9, luck: 24, flop: 25, scandal: 0.45, wait: 4, call: 4, law: 29, army: 90 },
   thiefTrail: 9,          // how much louder each theft is than the one before
 };

@@ -51,7 +51,7 @@ export const WARDROBE = {
     F('pajamas', 'High collar and a black silk bow', 'Settle a crisis with your tie-break', { t: 'bowtied' }),
     F('armor', 'White collar and half a suit of armor', 'Refuse to give up the chair, and get away with it', { t: 'halfarmor' }),
     F('tammany', 'Brown suit, gray bowler and a loose bill', 'Run a secret bloc for three years without being exposed', { t: 'bigvest', hat: 'graybowler' }),
-    F('zipjacket', 'Tan zip jacket and a dark tie', 'Win every vote in your year as chair, with yours deciding at least two', { t: 'zipjacket' }),
+    F('zipjacket', 'Tan zip jacket and a dark tie', 'Win every vote in your year as chair: your own bill, your own motion, and two that hang on you', { t: 'zipjacket' }),
     F('builder', 'Very tall hat and a silk scarf', 'Finish a National Program that three chairs worked on', { t: 'engineer', hat: 'chimney' })],
   treasury: [
     F('gray', 'Gray suit', '', { t: 'suit', c: '#6e7076', tie: '#3f5a44' }),

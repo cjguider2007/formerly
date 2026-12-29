@@ -21,7 +21,7 @@ export class Feats {
       if (job === 'interior' && free(a, i)) { m.crack = s.posture === 'crackdown' ? m.crack + 1 : 0; if (m.crack >= 3) win('gman'); } else m.crack = 0;
       this.always(i, s, L, n);
     });
-    if (lead && a.government === 'republic') { const rivals = a.players.filter(p => JOBS.includes(p.job) && p.party !== lead.party && a.players.every(q => q.party !== p.party || q.seats <= p.seats)); if (rivals.length >= 2) this.mem[b].rivals = true; }
+    if (lead && ['republic', 'crowned'].includes(a.government)) { const rivals = a.players.filter(p => JOBS.includes(p.job) && p.party !== lead.party && a.players.every(q => q.party !== p.party || q.seats <= p.seats)); if (rivals.length >= 2) this.mem[b].rivals = true; }
   }
   // July to December, elections and all
   december(a, s, acts, L, n) {
@@ -35,17 +35,21 @@ export class Feats {
       a.problems.forEach((x, k) => { if (over(x.type) && act.do === 'help' && act.problem === k) { if (++m.solved >= 5) win('pipe'); if (x.type === 'foreign demand' && job === 'foreign') win('paper'); }
         if (!over(x.type) && !seized) { if (x.type === 'bank run' && job === 'treasury') win('barrel'); if (x.type === 'foreign demand' && job === 'foreign' && !(act.do === 'help' && act.problem === k)) win('kick'); } });
       if (top) {
-        if (g === 'republic') { if (failed) win('bandage'); if (built && !seized) win('vest'); if (removed) win('signs'); if (m.rivals && s.year >= a.termEnds && !thrown && s.government === 'republic' && free(s, i)) win('stovepipe'); }
+        if (g === 'republic' || g === 'crowned') { if (failed) win('bandage'); if (built && !seized) win('vest'); if (removed) win('signs'); if (m.rivals && s.year >= a.termEnds && !thrown && s.government === g && free(s, i)) win('stovepipe'); }
         if (g === 'monarchy') { m.reign = trouble ? 0 : m.reign + 1; if (m.reign >= 5) win('garden'); if (now !== i && !died && !quit) win('ermine'); if (now === i && s.government === 'monarchy') { if (s.year - s.reignStart >= 8) win('imperial'); if (s.year - s.reignStart >= 10) win('sunking'); } }
         if (g === 'oneparty') { if (voted) win('grinning'); if (has('challenge', /challenges the chairman and loses/) || failed || has('convention', /Only/)) win('hugecap'); if (built && !seized) win('medals'); }
         if (g === 'dictatorship') { if (seized || fell) win('bath'); if (failed) win('bicorne'); if (built && !seized) win('train'); if (now === i && s.government === g && s.year - s.reignStart >= 5) win('tassel'); if (s.government === 'republic' && !thrown && (acts[i]?.charter === 'republic' || (act.do === 'convention' && act.gov === 'republic') || a.laws.voting > s.laws.voting)) win('roman'); }
         if (g === 'junta') { const asked = L.some(x => x.kind === 'demand'), gone = asked && now !== i; if (has('polls', /keeps the promise/) && a.vow?.delays === 0) win('centurion'); if ((p.delays || 0) >= 3) win('toomany'); if (seized || fell || gone) win('buttons'); m.steady = asked || now !== i ? 0 : (m.steady || 0) + 1; if (m.steady >= 5) win('parade'); }
         if (g === 'theocracy') { if (L.some(x => (x.kind === 'warn' || (x.kind === 'heresy' && !x.failed)) && x.about === i)) win('torn'); m.blest = now === i && s.church && !s.church.warned ? (m.blest || 0) + 1 : 0; if (m.blest >= 5) win('vestments'); if (s.government === 'republic' && !thrown && !died && (has('convention', /agrees/) || (has('faith', /ends/) && acts[i]?.votes?.at(-1)) || has('government', /republic again/))) win('reformer'); } else m.blest = 0;
         if (g === 'council') { const l = (s.last || []).filter(q => ['budget', 'bill', 'motion'].includes(q.kind)), mine = acts[i]?.votes || [];
-          if (has('usurp', /carry the chair out/)) { win('frill'); m.refused = s.war ? 1 : 0; } if (has('usurp', /let it happen/)) win('armor'); if (l.length >= 2 && l.every(q => !q.pass)) win('ink'); const own = l.filter((q, k) => (q.kind !== 'motion' || a.motions?.[q.motion]?.do !== 'expel') && Math.abs(q.y - q.n - (mine[k] ? 1 : -1)) < 2).length; if (l.length && own >= 2 && l.every((q, k) => q.pass === !!mine[k])) win('zipjacket'); // own = votes the others left close enough for the chair to settle
+          if (has('usurp', /carry the chair out/)) { win('frill'); m.refused = s.war ? 1 : 0; } if (has('usurp', /let it happen/)) win('armor'); if (l.length >= 2 && l.every(q => !q.pass)) win('ink'); const own = l.filter((q, k) => (q.kind !== 'motion' || a.motions?.[q.motion]?.do !== 'expel') && Math.abs(q.y - q.n - (mine[k] ? 1 : -1)) < 2).length; if (l.length && own >= 2 && l.some(q => q.kind === 'bill' && a.bills[q.bill]?.author === i) && l.some(q => q.kind === 'motion' && a.motions?.[q.motion]?.author === i) && l.every((q, k) => q.pass === !!mine[k])) win('zipjacket'); // own = votes the others left close enough for the chair to settle
           if (l.some(q => q.kind !== 'motion' && q.y === q.n) && has('solved', /^The .* is over/)) win('pajamas'); if (built && !seized && new Set([...(a.program?.hands || []), i]).size >= 3) win('builder'); }
         if (thrown) win('toothbrush'); if (now !== i) { m.toppled = true; m.rivals = false; } else if (s.year >= a.termEnds) m.rivals = false;
+      } else if (a.crown?.id === i) { // wearing the crown over an elected government counts as being the monarch
+        const still = s.crown?.id === i; m.reign = trouble ? 0 : m.reign + 1; if (m.reign >= 5) win('garden'); if (!still && !died && !quit && !s.players[i].abdicated && s.government !== 'monarchy') win('ermine');
+        if (still) { if (s.year - s.crown.since >= 8) win('imperial'); if (s.year - s.crown.since >= 10) win('sunking'); }
       } else m.reign = 0;
+      if (a.crown && s.crown?.id === i && a.crown.id !== i && s.crown.asHeir) win('tudor');
       if (now === i && !top) { if (g === 'junta' && s.government === 'junta' && was.lured?.[b] && L.some(x => x.kind === 'demand' && x.about === i)) win('turncoat'); if (g === 'monarchy' && s.government === 'monarchy' && a.heir === i && !seized) win('tudor'); if (m.bungled) win('patch'); if (m.walked) win('earring'); }
       if (g === 'council' && s.council?.blocs.some(x => x.members[0] === i && x.since <= a.year - 2)) win('tammany');
       if (act.do === 'coup' && failed && s.players[i].jailedUntil > a.year) m.bungled = true;

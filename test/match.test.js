@@ -4,16 +4,17 @@ export function person(m, i, R) {
   const s = m.s, pick = a => a[Math.floor(R() * a.length)];
   switch (m.stage) {
     case 'join': return { quiz: { e: R() * 2 - 1, p: R() * 2 - 1 }, party: 'P' + i, country: 'Land' + i, people: 'L' };
-    case 'draft': return { place: Math.floor(R() * 5), draft: { rule: pick(['elected', 'crown', 'party', 'strongman', 'officers', 'faith', 'council']), term: '6' } };
+    case 'draft': return { place: Math.floor(R() * 5), draft: { rule: pick(['elected', 'crown', 'party', 'strongman', 'officers', 'faith', 'council', 'charter']), term: '6' } };
     case 'vote': case 'runoff': return { vote: Math.floor(R() * 6) }; case 'propose': return { k: 'rights', v: 'few', line: '<b>We, mostly</b>' }; case 'amend': return { yes: m.amend.map(() => R() < 0.5) };
-    case 'cabinet': return { posts: { treasury: Math.floor(R() * 5), war: Math.floor(R() * 5), foreign: 99 } };
+    case 'cabinet': return { posts: { treasury: Math.floor(R() * 5), war: Math.floor(R() * 5), foreign: 99 }, guard: Math.floor(R() * 7) - 1 };
+    case 'crowning': return { vote: Math.floor(R() * 7) };
     case 'spring': return { duty: { pick: Math.floor(R() * 12), tax: 5, borrow: 9, budget: { army: 9 }, heir: Math.floor(R() * 5), pay: 'army', gift: Math.floor(R() * 7), vow: Math.floor(R() * 9), obey: R() < 0.6 }, move: R() < 0.1 ? { do: 'nonsense' } : pick(G.movesOne(s, s.players[i])), bill: pick(G.legalBills(s)), motion: R() < 0.1 ? { do: 'boil' } : pick(G.legalMotions(s, s.players[i])), offer: R() < 0.5 };
-    case 'session': return { move: pick(G.movesTwo(s, s.players[i])), ask: true, impeach: R() < 0.5, charter: pick(['republic', 'monarchy', 'theocracy', 'council']), after: pick(['republic', 'theocracy']), answer: 'accuse', stand: pick(['fight', 'yield', 'dance']), polls: pick(['hold', 'delay']), stay: R() < 0.3, stayed: pick(['accept', 'resist', 'dance']), fallback: pick([null, 'war']) };
+    case 'session': return { move: pick(G.movesTwo(s, s.players[i])), ask: true, impeach: R() < 0.5, charter: pick(['republic', 'monarchy', 'theocracy', 'council', 'crowned']), after: pick(['republic', 'theocracy']), answer: 'accuse', stand: pick(['fight', 'yield', 'dance']), polls: pick(['hold', 'delay']), stay: R() < 0.3, stayed: pick(['accept', 'resist', 'dance']), fallback: pick([null, 'war']), wear: R() < 0.5, keep: R() < 0.5 };
     case 'sides': return { side: Math.floor(R() * 4) }; case 'muster': return { posts: { war: Math.floor(R() * 5), treasury: 99 } };
     case 'war': { const l = W.choices(s, i), x = pick(l), k = s.war.side[i]; return { ...x, plans: k < 2 ? Object.fromEntries(W.fronts(s, k).map(f => [W.key(f.from, f.to), pick(['attack', 'hold', 'back', 'dance'])])) : null }; }
-    case 'peace': return { want: ['boil', 'land', 'money', 'glory', 'trade', 'friend'], fates: { 0: 'exile', 1: 'weaken', 2: 'pardon', 3: 'boil' }, articles: { rule: pick(['elected', 'crown', 'party', 'strongman', 'officers', 'faith', 'council']), term: '6', rights: 'few' } };
+    case 'peace': return { want: ['boil', 'land', 'money', 'glory', 'trade', 'friend'], fates: { 0: 'exile', 1: 'weaken', 2: 'pardon', 3: 'boil' }, articles: { rule: pick(['elected', 'crown', 'party', 'strongman', 'officers', 'faith', 'council', 'charter']), term: '6', rights: 'few' } };
     case 'gavel': return { votes: [1, 0, 1, 1, 0, 1] };
-    case 'chamber': return { votes: [1, 0, 1, R() < 0.5, R() < 0.5], tie: R() < 0.5, veto: 0, decrees: [0, 1], address: pick(['pledge', 'object']) };
+    case 'chamber': return { votes: [1, 0, 1, R() < 0.5, R() < 0.5], tie: R() < 0.5, hold: pick([null, 0, 1, 9]), veto: 0, decrees: [0, 1], address: pick(['pledge', 'object']) };
   }
 }
 const rng = n => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
