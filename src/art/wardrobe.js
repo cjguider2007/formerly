@@ -76,7 +76,7 @@ export const WARDROBE = {
     F('trash', 'Trash-can disguise', 'Be taken away while hiding', { t: 'can', hat: 'lid' })],
 };
 // How hard each one is to earn. A guess until achievements are measured in test games.
-const HARD = { easy: 'bigcrown moth bath buttons torn ink barrel kick flag plant egg trash', medium: 'bandage vest stovepipe robe wig overalls tassel bicorne roman vestments pajamas visor cash shoe paper engineer dress gloves detective megaphone printer disguise', rare: 'signs armor garden medals train parade tophat sash mud constable rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
+const HARD = { easy: 'stovepipe bigcrown moth bath buttons torn ink barrel kick flag plant egg trash', medium: 'bandage vest robe wig overalls tassel bicorne roman vestments pajamas visor cash shoe paper engineer dress gloves detective megaphone printer disguise', rare: 'signs armor garden medals train parade tophat sash mud constable rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
 for (const j in WARDROBE) { for (const w of WARDROBE[j]) w.level = !w.how ? 'free' : Object.keys(HARD).find(k => HARD[k].split(' ').includes(w.id)); WARDROBE[j].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level)); }
 export const EXTRA = [F('prison', 'Prisoner', 'Automatic in prison', { t: 'prison' }), F('exile', 'Exile', 'Automatic in exile', { t: 'overcoat', c: '#5a5048', tie: '#4a4a50', over: ['tag', 'suitcase'] }, 1)];
 
