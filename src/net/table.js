@@ -1,10 +1,10 @@
 // What a screen talks to. SoloTable and OnlineTable look the same from outside:
 // match, seat, sealed, waiting, deadline, asks (offers I made), inbox (offers to me), wire (messages), and submit().
 import { Match } from '../core/match.js';
-export const REV = 11; // goes up when the rules of the game change. Older games open in old/<rev>/, so their history stays the same.
+export const REV = 12; // goes up when the rules of the game change. Older games open in old/<rev>/, so their history stays the same.
 const id = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
 export const SPEEDS = { relaxed: 1.6, normal: 1, quick: 0.65, off: 0 };
-const BASE = { join: 200, draft: 180, vote: 90, runoff: 60, propose: 120, amend: 60, cabinet: 75, spring: 200, session: 150, chamber: 45, sides: 60, muster: 60, war: 100, peace: 100 };
+const BASE = { join: 200, draft: 180, vote: 90, runoff: 60, propose: 120, amend: 60, cabinet: 75, spring: 200, session: 150, chamber: 45, gavel: 45, sides: 60, muster: 60, war: 100, peace: 100 };
 
 // A short fingerprint of the game. Everyone's should match every turn.
 const print = s => { let a = 5381; const j = JSON.stringify(s); for (let i = 0; i < j.length; i++) a = (Math.imul(a, 33) ^ j.charCodeAt(i)) >>> 0; return a; };
@@ -21,7 +21,7 @@ class Table { // offers work the same way for both kinds
 }
 const threat = o => o.kind.startsWith('demand:'), tidy = (o, no, tell) => ({ a: o.a, b: o.b, kind: o.kind, mine: o.mine ?? 0, theirs: o.theirs ?? 0, ...(no ? { no: 1 } : {}), ...(tell ? { tell: 1 } : {}) });
 
-const KEY = 'formerly-solo-12', READ = 60000; // a minute at most to read the results
+const KEY = 'formerly-solo-13', READ = 60000; // a minute at most to read the results
 export class SoloTable extends Table {
   constructor(on, cfg, turns = [], scratch = false) { super(on); this.scratch = scratch; // a scratch table is never saved
     this.solo = true; this.seat = 0; this.cfg = cfg; this.turns = turns; this.match = new Match(cfg); for (const t of turns) this.match.apply(t); this.fresh(); }
@@ -78,7 +78,7 @@ export class OnlineTable extends Table {
     if (odd > even && !(this.healed ||= new Set()).has(n)) { this.healed.add(n); this.heals = (this.heals || 0) + 1; console.warn('This browser drifted from the table. Replaying.'); this.live = false; this.reset(); this.offered = null; this.build(); await this.catchUp(); return true; }
     if (this.match.n === n) { this.match.apply({ inputs, deals }); this.reset(); this.tapped(); }
   }
-  secs() { const f = SPEEDS[this.game.speed] ?? 1, m = this.match; if (!f) return 86400; return Math.max(45, Math.round(BASE[m.stage] * f + (m.stage !== 'chamber' && m.s?.problems?.length ? 40 : 0))); }
+  secs() { const f = SPEEDS[this.game.speed] ?? 1, m = this.match; if (!f) return 86400; return Math.max(45, Math.round(BASE[m.stage] * f + (!['chamber', 'gavel'].includes(m.stage) && m.s?.problems?.length ? 40 : 0))); }
   listen() {
     const n = this.match.n; this.off.turn?.(); this.turn = null; this.said1 = false; if (this.offered !== n) { this.offered = n; this.botOffers(); } this.gotDeals();
     const need = this.match.needs().map(i => this.uids[i]);

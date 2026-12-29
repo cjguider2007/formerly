@@ -63,8 +63,8 @@ export const LAWS = {
 };
 
 // The "who leads" article decides the kind of government.
-export const GOV_OF = { elected: 'republic', crown: 'monarchy', party: 'oneparty', strongman: 'dictatorship', officers: 'junta', faith: 'theocracy' };
-export const GOVS = ['republic', 'monarchy', 'oneparty', 'dictatorship', 'junta', 'theocracy'];
+export const GOV_OF = { elected: 'republic', crown: 'monarchy', party: 'oneparty', strongman: 'dictatorship', officers: 'junta', faith: 'theocracy', council: 'council' };
+export const GOVS = ['republic', 'monarchy', 'oneparty', 'dictatorship', 'junta', 'theocracy', 'council'];
 export const BACKERS = ['army', 'business', 'landowners'];
 export const SLOT_OF = { leader: 'program', war: 'army', interior: 'police', foreign: 'foreign', opposition: 'regions' }; // who speaks for which coins
 export const NEEDS = {
@@ -76,7 +76,7 @@ export const NEEDS = {
 };
 
 export const ARTICLES = {
-  rule:      ['elected', 'crown', 'party', 'strongman', 'officers', 'faith'],
+  rule:      ['elected', 'crown', 'party', 'strongman', 'officers', 'faith', 'council'],
   term:      [4, 6],
   apportion: ['population', 'equal'],
   army:      ['leader', 'minister', 'regions'],
@@ -138,8 +138,8 @@ export const TUNE = {
   backerDrift: 7,
   backerPay: 19,
   backerSnaps: 24,
-  unrest: { republic: 0, monarchy: 0.6, oneparty: 0.8, dictatorship: 1.3, junta: 1.0, theocracy: 0.5 },   // anger added to every region each year
-  drive: { republic: 0, monarchy: 0.05, oneparty: 0.1, dictatorship: 0.14, junta: 0.08, theocracy: 0.05 },  // how much easier the National Program is
+  unrest: { republic: 0, monarchy: 0.6, oneparty: 0.8, dictatorship: 1.3, junta: 1.0, theocracy: 0.5, council: 0 },   // anger added to every region each year
+  drive: { republic: 0, monarchy: 0.05, oneparty: 0.1, dictatorship: 0.14, junta: 0.08, theocracy: 0.05, council: 0 },  // how much easier the National Program is
   revolt: 34,               // average anger where a revolution becomes possible
   strikeOdds: 0.06,
   crisisBase: 0.9,
@@ -163,5 +163,8 @@ export const TUNE = {
   // religious rule. Favor (0 to 100) is how much the church likes you. warn = below this the leader is denounced, safe = where a denounced leader has
   // to be a year later, tire = favor a leader loses every year, bless = how many of the seven elders a law needs, bar = years a heretic can't lead
   church: { warn: 35, safe: 40, tire: 5, obey: 11, refuse: 15, gold: 1.3, donate: 15, tithe: 8, pray: 9, miracle: 24, trail: 58, stick: 25, miss: 18, bar: 3, elders: 7, bless: 4, ease: 2.5 },
+  // the council. fail and pass = what a vote does to the gridlock meter (0 to 100), half = where it drops to if the council survives, motions = how many it hears a year,
+  // off = years without a vote when voted off, trail = proof a secret bloc leaves behind every year
+  council: { fail: 20, pass: 10, half: 50, motions: 3, off: 2, trail: 24, sell: 38, nerve: 3.1 },
   thiefTrail: 9,          // how much louder each theft is than the one before
 };

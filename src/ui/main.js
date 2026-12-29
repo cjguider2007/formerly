@@ -556,7 +556,7 @@ function preview(want = SEATS.some(x => x[0] === Q.get('desk')) ? Q.get('desk') 
   ui.note = 'Couldn\'t set up that desk.'; draw();
 }
 function screen() {
-  if (ui.page !== 'table') { SoloTable.saved = (() => { try { return !!localStorage.getItem('formerly-solo-12'); } catch { return false; } })(); return page[ui.page](); }
+  if (ui.page !== 'table') { SoloTable.saved = (() => { try { return !!localStorage.getItem('formerly-solo-13'); } catch { return false; } })(); return page[ui.page](); }
   m = T.match; if (!m) return page.lobby(); if (!T.scratch) shelf.earn(m.feats.won[T.seat], gameKey()); if (!T.solo && !T.live && m.stage !== 'over') return one(`<p>${T.error || 'Catching up on the story so far…'}</p>`);
   if (!T.solo && !T.caught) { T.caught = true; ui.seen = m0(T); }
   v = m.view(T.seat); me = v?.players[T.seat]; if (ui.turn !== m.n) begin();
