@@ -61,9 +61,9 @@ export const WARDROBE = {
     F('flag', 'Gold-leaf cap and a white flag', 'Lose a war you started', { t: 'lapels', hat: 'kepi', over: ['flag'] }, 1)],
   interior: [
     F('overcoat', 'Dark overcoat', '', { t: 'overcoat', c: '#33343a' }),
-    F('leather', 'Long leather coat and a low hat', 'Run a crackdown for three years', { t: 'leather', hat: 'snapbrim', hc: '#3d3230' }),
+    F('gman', 'Pinstripe suit and gray fedora', 'Run a crackdown for three years', { t: 'pinstripe', hat: 'snapbrim' }),
     F('deerstalker', 'Deerstalker cap and cape', 'Uncover a real plot', { t: 'inverness', hat: 'deerstalker', over: ['magnifier'] }),
-    F('constable', 'Neighborhood constable', 'Three calm years without a crackdown', { t: 'constable', hat: 'patrol' }),
+    F('chalk', 'Chalk-stripe suit and striped tie', 'Three calm years without a crackdown', { t: 'chalk' }),
     F('plant', 'Disguised as a houseplant', 'Get caught tapping a phone', { t: 'pot', hat: 'leaves' })],
   opposition: [
     F('tweed', 'Tweed jacket', '', { t: 'cardi', c: '#7a6a48' }),
@@ -77,7 +77,7 @@ export const WARDROBE = {
     F('trash', 'Trash-can disguise', 'Be taken away while hiding', { t: 'can', hat: 'lid' })],
 };
 // How hard each one is to earn. A guess until achievements are measured in test games.
-const HARD = { easy: 'stovepipe ermine grinning bath buttons torn ink barrel kick flag pot plant egg trash', medium: 'bandage vest sunking tudor hugecap tassel bicorne roman vestments pajamas cravat cash redcape paper buffblue crushed leather deerstalker megaphone printer disguise', rare: 'signs tricorne garden medals train parade redlining spike steel constable rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
+const HARD = { easy: 'stovepipe ermine grinning bath buttons torn ink barrel kick flag pot plant egg trash', medium: 'bandage vest sunking tudor hugecap tassel bicorne roman vestments pajamas cravat cash redcape paper buffblue crushed gman deerstalker megaphone printer disguise', rare: 'signs tricorne garden medals train parade redlining spike steel chalk rebel' }, ORDER = ['free', 'easy', 'medium', 'rare'];
 for (const j in WARDROBE) { for (const w of WARDROBE[j]) w.level = !w.how ? 'free' : Object.keys(HARD).find(k => HARD[k].split(' ').includes(w.id)); WARDROBE[j].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level)); }
 export const EXTRA = [F('prison', 'Prisoner', 'Automatic in prison', { t: 'prison' }), F('exile', 'Exile', 'Automatic in exile', { t: 'overcoat', c: '#5a5048', tie: '#4a4a50', over: ['tag', 'suitcase'] }, 1)];
 
@@ -96,6 +96,9 @@ export const BASE = {
     q.m(h.body(58, 31), k, (x, y) => sh(x, y, h.lit(x, y) - .04)); q.poly([[25, 58], [39, 58], [34, 72], [30, 72]], LINEN, x => x < 32 ? .84 : .62); q.poly([[30, 61], [34, 61], [35, 70], [32, 73], [29, 70]], '#26232a', x => x < 32 ? .72 : .5);
     for (const a of [-1, 1]) { const L = a < 0 ? .72 : .5; q.poly([[32 + a * 7, 50], [32 + a * 13, 49], [32 + a * 16, 57], [32 + a * 12, 62], [32 + a * 7, 59]], k, () => L + .06); line(q, 32 + a * 13, 49, 32 + a * 16, 57, 1, h.S(k, a < 0 ? .96 : .74)); line(q, 32 + a * 12, 62, 32 + a * 7, 59, 1, h.S(k, .16)); q.poly([[32 + a * 7, 59], [32 + a * 12, 62], [32 + a * 20, 64], [32 + a * 18, 71], [32 + a * 2, 80], [32 + a * 3, 71]], k, (x, y) => sh(x, y, L)); line(q, 32 + a * 20, 64, 32 + a * 18, 71, 1, h.S(k, .14)); line(q, 32 + a * 18, 71, 32 + a * 3, 79, 1, h.S(k, .14)); line(q, 32 + a * 12, 63, 32 + a * 20, 64, 1, h.S(k, a < 0 ? .92 : .72));
       q.poly([[32 + a * 20, 60], [32 + a * 28, 63], [32 + a * 28, 66], [32 + a * 20, 63]], k, () => L + .1); q.r(32 + a * 22 - 1, 61, 2, 2, h.S('#17141a', .6)); q.r(32 + a * 21 - 1, 75, 3, 3, h.S('#17141a', .5)); q.p(32 + a * 21 - 1, 75, h.S('#8a7a74', .8)); } },
+  chalk(q, o, h) { const k = '#77706a', T = '#353a52'; q.m(h.body(59, 30), k, (x, y) => h.lit(x, y) + ((Math.round(x + (x < 32 ? -1 : 1) * (y - 60) * .12) % 5 + 5) % 5 === 0 ? .26 : 0)); q.poly([[22, 56], [42, 56], [35, 80], [29, 80]], '#f4efe2', x => x < 32 ? .88 : .68); q.poly([[29, 60], [35, 60], [35, 64], [37, 72], [36, 80], [28, 80], [27, 72], [29, 64]], T, (x, y) => { const s = ((x + y) % 7 + 7) % 7; return (x < 32 ? .7 : .48) + (s < 1 ? .42 : s === 2 ? .24 : 0); }); line(q, 29, 64, 35, 64, 1, h.S(T, .2));
+    for (const a of [-1, 1]) { const L = a < 0 ? .74 : .5; q.poly([[32 + a * 4, 56], [32 + a * 10, 55], [32 + a * 11, 60], [32 + a * 7, 69], [32 + a * 3, 60]], '#f4efe2', () => a < 0 ? .96 : .76); line(q, 32 + a * 7, 69, 32 + a * 3, 61, 1, h.S('#f4efe2', .4));
+      q.poly([[32 + a * 9, 53], [32 + a * 13, 57], [32 + a * 18, 64], [32 + a * 14, 67], [32 + a * 19, 70], [32 + a * 7, 80], [32 + a * 4, 80], [32 + a * 9, 66]], h.mixHex(k, '#ffffff', .06), (x, y) => L + ((Math.round((x - 32) * a - (y - 60) * -.55) % 5 + 5) % 5 === 0 ? .22 : 0)); line(q, 32 + a * 18, 64, 32 + a * 14, 67, 1, h.S(k, .16)); line(q, 32 + a * 14, 67, 32 + a * 19, 70, 1, h.S(k, .2)); line(q, 32 + a * 19, 71, 32 + a * 8, 80, 1, h.S(k, .2)); } },
   pinstripe(q, o, h) { const k = '#4b5168'; q.m(h.body(59, 30), k, (x, y) => h.lit(x, y) + ((x + (x < 32 ? 0 : 1)) % 4 === 0 ? .2 : 0)); q.poly([[22, 57], [42, 57], [33, 77], [31, 77]], LINEN, x => x < 32 ? .86 : .66); q.poly([[29, 60], [35, 60], [36, 64], [38, 74], [34, 80], [30, 80], [27, 74], [28, 64]], '#8f3038', (x, y) => (x < 32 ? .74 : .52) + (((x + y) % 6 + 6) % 6 < 1.5 ? .24 : 0)); line(q, 29, 64, 35, 64, 1, h.S('#8f3038', .22));
     for (const a of [-1, 1]) { const L = a < 0 ? .72 : .48; q.poly([[32 + a * 7, 54], [32 + a * 11, 57], [32 + a * 18, 63], [32 + a * 20, 67], [32 + a * 13, 69], [32 + a * 2, 80], [32 + a * 6, 68]], h.mixHex(k, '#ffffff', .1), () => L); line(q, 32 + a * 20, 67, 32 + a * 13, 69, 1, h.S(k, .2)); line(q, 32 + a * 13, 69, 32 + a * 4, 79, 1, h.S(k, .2)); q.poly([[32 + a * 5, 56], [32 + a * 9, 56], [32 + a * 9, 64], [32 + a * 3, 61]], LINEN, () => a < 0 ? .94 : .72); }
     q.poly([[45, 73], [47, 69], [49, 72], [51, 69], [53, 73]], LINEN, () => .82); q.r(44, 73, 10, 1, h.S(k, .24)); },
