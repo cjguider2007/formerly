@@ -98,7 +98,7 @@ export const PROGRAMS = {
 // needs = 'health' agendas want a working country; 'self' agendas do not.
 // Goals that count things grow with the length of the game. n = the number needed.
 export const goal = (n, years) => years === 25 ? { 2: 3, 4: 6, 5: 5, 6: 8 }[n] ?? n : n;
-export const agendaText = (a, years = 17) => AGENDAS[a].text.replace('#', { 4: 'four', 5: 'five', 6: 'six', 8: 'eight' }[goal(AGENDAS[a].n, years)]);
+export const agendaText = (a, years = 17) => AGENDAS[a].text.replace('#', { 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 8: 'eight' }[goal(AGENDAS[a].n, years)]);
 export const AGENDAS = {
   solvent:  { needs: 'health', text: 'Leave the country with little debt.',               met: s => s.eco.debt < 44 },
   uplift:   { needs: 'health', text: 'Raise living standards in every region.',           met: s => s.regions.every(r => r.lost != null || r.living >= 50) },

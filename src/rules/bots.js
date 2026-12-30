@@ -6,10 +6,10 @@ import * as W from './war.js';
 const V = (s, i) => G.view(s, i, false);
 
 const GREED = { honest: 0, mixed: 0.5, schemer: 1 };
-export function makeBot(style, seed, lean = null) { // lean = {move, by}: a habit, used to test what each move is worth
+export function makeBot(style, seed, lean = null, calm = null) { // lean = {move, by}: a habit, used to test what each move is worth. calm = {move: extra}: for advice, almost no whims, and the whole list of moves is kept in ranked
   let x = (seed * 2654435761) >>> 0 || 1; const r = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
   const greed = GREED[style], b = { style, grudges: {} };
-  const best = (list, score) => { let w = list[0], m = -1e9; for (const o of list) { const v = score(o) + r() * 1.6 + (lean && o.do === lean.move ? lean.by : 0); if (v > m) { m = v; w = o; } } return w; };
+  const best = (list, score) => { if (calm && list[0]?.do && !['bid', 'oust', 'expel'].includes(list[0].do)) return (b.ranked = list.map(o => [o, score(o) + (calm[o.do] || 0)]).sort((p, q) => q[1] - p[1]).map(p => p[0]))[0]; let w = list[0], m = -1e9; for (const o of list) { const v = score(o) + r() * (calm ? 0.05 : 1.6) + (lean && o.do === lean.move ? lean.by : 0); if (v > m) { m = v; w = o; } } return w; };
   const wantsLaw = (v, me, l) => { // how much this player wants the law to move up
     const L = LAWS[l]; let w = me.e * L.push.e * 60 + me.p * L.push.p * 45;
     for (const [k, d] of Object.entries(L.likes)) w += d * (v.blocs[k].support[v.me] - 50) / 60;

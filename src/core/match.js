@@ -80,7 +80,7 @@ export class Match {
       if (p.members.length > 1 && !NAMES.merge.includes(p.name) && !this.own.has(p.name)) p.name = NAMES.merge.find(x => !used.includes(x)) || p.name;
       if (p.members.length === 1 && (/^(Party of |The Party$)/.test(p.name) || NAMES.merge.includes(p.name) || this.own.has(p.name))) { const old = this.first?.[p.members[0]]; p.name = old && !used.includes(old) ? old : NAMES.split.find(x => !used.includes(x)) || p.name; } used.push(p.name); }
   }
-  snap() { const s = this.s; return s.players.map(p => ({ trust: p.trust, seats: p.seats, inf: s.regions.reduce((a, r) => a + r.inf[p.id], 0), legacy: p.legacy, fund: p.fund, army: p.army, favor: s.favor[p.id], known: s.evidence.filter(e => e.known.includes(p.id)).map(e => e.id) })); }
+  snap() { const s = this.s; return s.players.map(p => ({ trust: p.trust, seats: p.seats, inf: s.regions.reduce((a, r) => a + r.inf[p.id], 0), legacy: p.legacy, fund: p.fund, army: p.army, favor: s.favor[p.id], known: s.evidence.filter(e => e.known.includes(p.id)).map(e => e.id), deeds: { ...p.deeds } })); }
 
   apply({ inputs = {}, deals = [] }) {
     const st = this.stage, n = this.n; this.n++; this.report = null;
