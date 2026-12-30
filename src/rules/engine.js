@@ -1,7 +1,7 @@
 // The rules of Formerly a Republic (stage 1, republic). No graphics, no network.
 // State is plain JSON. Every function that changes it takes the state first.
 // Randomness comes from state.seed, so the same choices always give the same game.
-import { JOBS, SLOTS, BLOCS, REGIONS, HOME, FOES, GOALS, COUNTRIES, LAWS, ARTICLES, PROGRAMS, AGENDAS, MIXES, TUNE, GOV_OF, BACKERS, SLOT_OF, NEEDS } from './data.js';
+import { PASTIMES, JOBS, SLOTS, BLOCS, REGIONS, HOME, FOES, GOALS, COUNTRIES, LAWS, ARTICLES, PROGRAMS, AGENDAS, MIXES, TUNE, GOV_OF, BACKERS, SLOT_OF, NEEDS } from './data.js';
 
 import * as W from './war.js';
 
@@ -155,7 +155,7 @@ export const legacy = (p, d, why) => { p.legacy += d; if (p.job) { const k = p.j
 export function createGame({ names, seed = 1, mix = 'mixed', years = TUNE.years, start = 1920, quiz = [], all = false, hits = true, country = 'Halvoria', people = 'Halvorian' }) {
   if (names.length < 3 || names.length > 6) throw new Error('3 to 6 players');
   const s = {
-    v: 3, seed: seed | 0, seed0: seed | 0, start, year: start, years, phase: 'founding', over: null, government: 'republic',
+    v: 3, seed: seed | 0, seed0: seed | 0, shuffle: Math.abs(seed | 0) % 997, start, year: start, years, phase: 'founding', over: null, government: 'republic',
     country, people, articles: null, govLog: [], favor: names.map(() => 50), heir: null, backers: Object.fromEntries(BACKERS.map(b => [b, 60])), paranoia: 0, reignStart: start, delayed: {}, needs: [], nextNeeds: [], asks: [], changed: start, hits, shots: [], shotAt: [], laws: Object.fromEntries(Object.keys(LAWS).map(k => [k, 2])), all,
     eco: { growth: 2.5, jobless: 6, prices: 2, debt: 35, boom: 0, tax: 1 },
     budget: { army: 2, police: 2, foreign: 1, program: 3, regions: 2 }, loans: 0,
@@ -482,6 +482,7 @@ export function resolveOne(s, orders) {
   for (const j of JOBS) { const p = holder(s, j); if (p && canAct(s, p)) { p.track.n = (p.track.n || 0) + 1; legacy(p, TUNE.servePay * skill(p), 'served'); favor(s, p, 2); } }
   s.players.filter(p => p.job === 'opposition').forEach(p => favor(s, p, -1));
   s.players.forEach(p => { (p.jobYears ||= {})[p.job] = (p.jobYears[p.job] || 0) + 1; });
+  serveTime(s, orders);
   // free moves
   for (const p of s.players) {
     const m = orders[p.id].move, q = m.who != null ? P(s, m.who) : null, hit = p.target && ((p.target.target === 'job' && q?.job === p.target.id) || (p.target.target === 'region' && m.region === p.target.id)) ? 1.5 : 1;
@@ -514,6 +515,7 @@ export function resolveOne(s, orders) {
   for (const e of s.evidence) if (!e.public && rand(s) < TUNE.freePressBreaks * [1.25, 1, 0.55, 0.2, 0][s.laws.press] * e.strength / 50) expose(s, e, null);
   brewTrouble(s);
   if (s.units) payday(s); W.threaten(s); s.nextNeeds = []; for (const k of SLOTS) if (s.nextNeeds.length < 2 && s.budget[k] < 4 && rand(s) < TUNE.needOdds) s.nextNeeds.push({ slot: k, text: pick(s, NEEDS[k]) });
+  s.players.forEach(p => { if (p.jailedUntil === s.year + 0.5) p.jailedUntil = s.year; }); // six extra months are up in July
   s.phase = 'session';
 }
 
@@ -537,6 +539,34 @@ function brewTrouble(s) {
   if (rand(s) < TUNE.borderScare - (s.laws.draft - 2) * 0.02 + brawl + Math.max(0, 2 - s.budget.army) * 0.08) add('border scare', 'war', 2);
   s.regions.forEach((r, i) => { if (r.lost == null && r.buried + r.resent > TUNE.resentErupts && rand(s) < 0.35) { add('uprising', 'interior', i); r.buried *= 0.4; } });
 }
+
+// ---------------------------------------------------------------- prison
+export const behindBars = (s, p) => p.jailedUntil > s.year && !(p.exiled > s.year); // exile is somewhere else entirely
+export function pastime(s, p) { // which one comes up this half-year. Never the same twice in a row, and everyone's browser agrees
+  const k = Object.keys(PASTIMES), roll = t => { let x = Math.imul(t * 31 + p.id * 7 + p.home * 113 + (s.shuffle || 0) * 1009 + 5, 2654435761) >>> 0; x = Math.imul(x ^ (x >>> 15), 2246822519) >>> 0; return ((x ^ (x >>> 13)) >>> 0) % k.length; }, now = s.year * 2 + (s.phase === 'session' ? 1 : 0); let was = -1;
+  for (let t = s.start * 2; t <= now; t++) { const n = roll(t); was = n === was ? (n + 1) % k.length : n; } return k[was];
+}
+const hidden = (s, p, q) => s.evidence.filter(e => e.about === q.id && !e.public && !e.known.includes(p.id) && !(e.act === 'bloc' && blocOf(s, p.id)?.members.includes(q.id))).sort((a, b) => b.strength - a.strength)[0];
+function whisper(s, p, q, both) { // something true about q: proof of what they did, or else what they really want. Returns what was learned
+  const e = hidden(s, p, q), out = {}; if (e) { e.known.push(p.id); out.act = e.act; } if (!e || both) { (p.heard ||= {})[q.id] = true; out.goal = true; } return out;
+}
+// cell = { game, won: true | false | null (sat it out), prize: 'trust' | 'region' | 'secret', region, who, act: 'papers' | 'friend' }. Returns what happened, for that player's eyes only
+function doTime(s, p, cell) {
+  const X = TUNE.cell, g = PASTIMES[cell?.game], r = { game: cell?.game ?? null, won: g ? cell.won ?? null : null, act: cell?.act ?? null }, k = g?.risky ? X.big : 1;
+  if (r.won === true) { const q = P(s, cell.who), land = s.regions[cell.region];
+    if (cell.prize === 'secret' && q && q.id !== p.id) { r.prize = 'secret'; r.who = q.id; r.learned = whisper(s, p, q, g.risky); }
+    else if (cell.prize === 'region' && land && land.lost == null) { r.prize = 'region'; r.region = cell.region; r.by = X.inf * k; gain(land, p, r.by); }
+    else { r.prize = 'trust'; r.by = X.trust * k; trust(s, p, r.by); } legacy(p, 0.4, 'prison wit'); }
+  if (r.won === false && g.risky) {
+    if (cell.game === 'lock' && Number.isInteger(p.jailedUntil)) { p.jailedUntil += 0.5; r.cost = 'time'; } // half a year is until July
+    else if (cell.game === 'tap') { const spy = holder(s, 'interior') || leader(s), e = spy && spy.id !== p.id && s.evidence.filter(x => x.about === p.id && !x.public && !x.known.includes(spy.id)).sort((a, b) => b.strength - a.strength)[0]; if (e) e.known.push(spy.id); else if (spy && spy.id !== p.id) (spy.heard ||= {})[p.id] = true; r.cost = 'secret'; r.to = spy?.id ?? null; r.proof = !!e; }
+    else { trust(s, p, -X.slip); r.cost = 'trust'; }
+  }
+  if (r.act === 'papers') { r.up = X.letter[s.laws.press]; trust(s, p, r.up); legacy(p, 0.6, 'letters from prison'); if (s.laws.press < 4) note(s, 'cell', `The papers print a letter ${p.name} wrote in prison.`, { about: p.id }); }
+  if (r.act === 'friend') { p.pals = (p.pals || 0) + 1; if (p.pals >= X.friends) { p.pals = 0; const l = s.players.filter(q => q.id !== p.id), q = l.map(z => [z, hidden(s, p, z)?.strength ?? 0]).sort((a, b) => b[1] - a[1] || b[0].seats - a[0].seats || a[0].id - b[0].id)[0][0]; r.paid = { who: q.id, ...whisper(s, p, q, false) }; p.army = clamp(p.army + 6, 0, 100); } else r.pals = p.pals; }
+  return r;
+}
+function serveTime(s, orders) { s.cells = s.players.map(p => behindBars(s, p) ? doTime(s, p, orders[p.id].cell) : null); }
 
 // ---------------------------------------------------------------- turn two
 const GOVERNMENTS = Object.values(GOV_OF);
@@ -588,6 +618,7 @@ export function resolveTwo(s, acts) {
   if (s.phase !== 'session') throw new Error(`Not the Session: ${s.phase}`);
   const boss0 = leader(s), items = ballot(s), swing = s.bills.map(() => 0); let impeach = null, coup = null, decree = null, rise = null, demand = null, yielded = false, heresy = null; const doubt = s.church?.doubt || null; s.shots = []; const strikes = [];
   for (const p of s.players) { const a = acts[p.id] ||= {}; a.move ||= { do: 'rest' }; a.votes ||= []; const m = a.move; if (m.do !== 'rest' && !movesTwo(s, p).some(x => Object.keys({ ...x, ...m }).every(k => x[k] === m[k]))) throw new Error(`Illegal session move ${JSON.stringify(m)} by ${p.name}`); s.stats.moves2[m.do] = (s.stats.moves2[m.do] || 0) + 1; }
+  serveTime(s, acts);
   // arrests come first: a sealed move still happens unless it is a coup
   const jailed = new Set();
   for (const p of s.players) if (acts[p.id].move.do === 'arrest') {
@@ -881,7 +912,7 @@ export function view(s, id, log = true) { // log = false skips the history, whic
   const v = copy(log ? s : { ...s, log: s.log.slice(-25) }), me = P(v, id); delete v.seed;
   v.poll = poll(s);
   const blur = x => Math.round(x * 4) / 4;
-  for (const p of v.players) if (p.id !== id) { for (const k of ['agenda', 'fund', 'plot', 'army', 'target', 'deeds', 'legacy', 'stole', 'found', 'grudge', 'byJob', 'jobYears', 'lastSmear', 'heard', 'scheme', 'struck']) if (!(k === 'agenda' && me.heard?.[p.id])) delete p[k]; p.e = blur(p.e); p.p = blur(p.p); }
+  for (const p of v.players) if (p.id !== id) { for (const k of ['agenda', 'fund', 'plot', 'army', 'target', 'deeds', 'legacy', 'stole', 'found', 'grudge', 'byJob', 'jobYears', 'lastSmear', 'heard', 'scheme', 'struck', 'pals']) if (!(k === 'agenda' && me.heard?.[p.id])) delete p[k]; p.e = blur(p.e); p.p = blur(p.p); }
   v.evidence = v.evidence.filter(e => e.public || e.known.includes(id)).map(e => ({ ...e, known: e.known.includes(id) ? [id] : [] }));
 
   if (s.government === 'dictatorship' && me.job === 'leader') { // the longer the rule, the worse the reports
@@ -899,6 +930,6 @@ export function view(s, id, log = true) { // log = false skips the history, whic
   if (v.council) v.council.blocs = v.council.blocs.filter(b => b.members.includes(id));
   if (v.backing) v.backing = Object.fromEntries(Object.entries(v.backing).filter(([k, a]) => +k === id || a === id)); delete v.warned; delete v.helped; (v.shots || []).forEach(x => { if (x.by == null) delete x.by; });
   if (v.war && v.war.side[id] != null) { const f = 1 - v.war.side[id]; if (f >= 0) { v.war.troops[f] = Math.round(v.war.troops[f] / 2) * 2; v.war.morale[f] = Math.round(v.war.morale[f] / 10) * 10; } }
-  delete v.stats.moves1; delete v.stats.moves2; v.me = id;
+  if (v.cells) v.cells = v.cells.map((c, i) => i === id ? c : null); delete v.stats.moves1; delete v.stats.moves2; v.me = id;
   return v;
 }

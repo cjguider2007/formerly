@@ -114,6 +114,8 @@ export const AGENDAS = {
 
 export const MIXES = { statesmen: 0.8, mixed: 0.6, cutthroat: 0.3 };
 
+// Prison. One pastime comes up each half-year; no two in a row are the same. risky = losing costs something, winning pays more.
+export const PASTIMES = { cards: { risky: false }, soap: { risky: false }, tap: { risky: true }, lock: { risky: true }, letter: { risky: true } };
 export const TUNE = {
   impeachNeeds: 60, impeachProof: 18, outrage: 32, // votes to remove a president, how fresh the scandal must be, and how easily independents turn
   years: 17,
@@ -168,5 +170,8 @@ export const TUNE = {
   council: { fail: 20, pass: 10, half: 50, motions: 3, off: 2, trail: 24, sell: 38, nerve: 3.1 },
   // the crown in a constitutional monarchy. pop = how popular it is, 0 to 100. Levels of royal power run from -2 (ceremonial) to 3 (a full monarchy again)
   crown: { start: 57, rest: 52, title: 9, luck: 24, flop: 25, scandal: 0.45, wait: 4, call: 4, law: 29, army: 90 },
+  // prison. trust and inf = what a won pastime is worth, big = how much more the risky ones pay, letter = trust from the papers under each press law,
+  // friends = visits before a guard or cellmate pays you back, slip = trust lost when a smuggled letter is found
+  cell: { trust: 3, inf: 4, big: 1.6, letter: [3, 2.6, 1.5, 0.7, 0.2], friends: 2, slip: 4 },
   thiefTrail: 9,          // how much louder each theft is than the one before
 };

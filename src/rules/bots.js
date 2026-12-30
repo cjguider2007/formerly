@@ -1,6 +1,6 @@
 // Computer players. They only ever see view(state, id), the same as a person would.
 // style: honest (never plays dirty), schemer (dirty whenever it pays), mixed.
-import { JOBS, BLOCS, REGIONS, FOES, PRIZES, LAWS, PROGRAMS, AGENDAS, ARTICLES, SLOTS, SLOT_OF, BACKERS, TUNE } from './data.js';
+import { PASTIMES, JOBS, BLOCS, REGIONS, FOES, PRIZES, LAWS, PROGRAMS, AGENDAS, ARTICLES, SLOTS, SLOT_OF, BACKERS, TUNE } from './data.js';
 import * as G from './engine.js';
 import * as W from './war.js';
 const V = (s, i) => G.view(s, i, false);
@@ -66,6 +66,10 @@ export function makeBot(style, seed, lean = null, calm = null) { // lean = {move
   b.mergeWith = v => { const me = v.players[v.me], mine = G.partyOf(v, me); if (mine.members.length > 1) return null; const c = v.parties.filter(q => q.id !== mine.id && q.members.length < 3 && !(q.members.length + 1 >= v.players.length - 1)); const q = c.map(z => [z, G.dist(me, G.partyLine(v, z))]).sort((a, d) => a[1] - d[1])[0]; return q && q[1] < 0.36 && r() < 0.35 ? q[0].id : null; };
   b.takeMerge = (v, id) => G.dist(v.players[v.me], v.players[id]) < 0.45 && (b.grudges[id] || 0) < 2;
 
+  b.time = (v, game) => { // half a year in a cell. Careful ones leave the risky pastimes alone
+    const me = v.players[v.me], risky = PASTIMES[game].risky, tries = !risky || r() < 0.35 + greed * 0.4, rival = v.players.filter(p => p.id !== v.me).sort((a, c) => c.seats - a.seats)[0], good = v.regions.map((q, i) => [i, q.lost == null ? REGIONS[i].pop - Math.abs(Math.max(...q.inf) - q.inf[v.me]) * 0.4 : -9]).sort((a, c) => c[1] - a[1])[0][0];
+    const p = r(); return { game, won: tries ? r() < (risky ? 0.45 : 0.55) : null, prize: p < 0.4 ? 'trust' : p < 0.7 ? 'region' : 'secret', region: good, who: rival.id, act: v.laws.press < 3 && r() < 0.6 ? 'papers' : 'friend' };
+  };
   b.one = (v, pact = null) => { // pact = the minister they agreed to build with
     const me = v.players[v.me], boss = G.leader(v), rival = v.players.filter(p => p.id !== v.me).sort((a, c) => c.seats - a.seats)[0];
     const duty = best(G.dutyOptions(v, me), d => {
@@ -112,7 +116,8 @@ export function makeBot(style, seed, lean = null, calm = null) { // lean = {move
       return 0;
     });
     const bill = best(G.legalBills(v), z => b.wantsBill(v, z));
-    return { duty, move, bill: b.wantsBill(v, bill) > 1.2 ? bill : null, ...(v.council ? { motion: b.motion(v), offer: b.runs(v) } : {}) };
+    const cell = G.behindBars(v, me) ? { cell: b.time(v, G.pastime(v, me)) } : {};
+    return { ...cell, duty, move, bill: b.wantsBill(v, bill) > 1.2 ? bill : null, ...(v.council ? { motion: b.motion(v), offer: b.runs(v) } : {}) };
   };
 
   b.two = v => {
@@ -162,7 +167,7 @@ export function makeBot(style, seed, lean = null, calm = null) { // lean = {move
     const hate = v.bills.map((z, i) => [i, z.repealBan ? 9 : b.wantsBill(v, z)]).sort((a, c) => a[1] - c[1])[0];
     const pal = v.favor?.[v.me] ?? 50, ask = mine && (v.nextNeeds.some(n => n.slot === mine) || r() < 0.2);
     if (move.do === 'challenge') b.lostChallenge = true;
-    return { move, ask: !!ask, votes, tie: true, decrees: me.job === 'leader' ? v.bills.map((z, i) => i).filter(i => b.wantsBill(v, v.bills[i]) > 0 || v.bills[i].author === v.me) : [], address: (me.p < -0.1 && me.trust > 45 && greed < 1 && r() < 0.35) || pal > 75 && r() < 0.2 ? 'object' : pal < 60 || greed ? 'pledge' : 'dodge', fallback: greed > 0.4 || me.p > 0.5 ? 'war' : null, answer: me.plot ? (greed ? 'deny' : 'confess') : r() < 0.2 ? 'accuse' : 'deny', charter: ['republic', 'monarchy', 'oneparty', 'dictatorship', 'junta', 'theocracy', 'council', 'crowned'].find(likes) || null, after: !G.elected(v) && me.p < 0.15 ? 'republic' : me.e > 0.2 && r() < 0.5 ? 'monarchy' : v.government !== 'theocracy' && v.blocs.church.support[v.me] > 62 && r() < 0.5 ? 'theocracy' : v.government !== 'junta' && r() < 0.35 ? 'junta' : 'dictatorship', ...(v.crown ? { wear: b.style !== 'honest' || r() < 0.5, ...(v.me === v.crown.id ? { hold: (h => h && h[1] < -2.5 && !(v.crown.pop < 40) && G.canHold(v, v.bills[h[0]]) ? h[0] : null)(hate), keep: greed * 2.4 + (me.agenda === 'ruler' ? 1.4 : 0) + me.p + (v.crown.odds - 0.5) * 6 + (r() - 0.5) > 2, decrees: v.bills.map((_, i) => i).filter(i => b.wantsBill(v, v.bills[i]) > 0) } : {}) } : {}), ...(v.council ? { stay: b.stays(v), stayed: b.lets(v) } : {}), ...(v.units && me.job === 'leader' ? { stand: b.stand(v), polls: b.holds(v) } : {}), veto: G.elected(v) && hate && hate[1] < -4 ? hate[0] : null, impeach: v.government === 'oneparty' ? boss.trust < 40 + r() * 20 || pal < 35 : boss && boss.party !== me.party && scandal > 16 + (r() * 14), decree: fav ? fav[0] : null };
+    return { ...(G.behindBars(v, me) ? { cell: b.time(v, G.pastime(v, me)) } : {}), move, ask: !!ask, votes, tie: true, decrees: me.job === 'leader' ? v.bills.map((z, i) => i).filter(i => b.wantsBill(v, v.bills[i]) > 0 || v.bills[i].author === v.me) : [], address: (me.p < -0.1 && me.trust > 45 && greed < 1 && r() < 0.35) || pal > 75 && r() < 0.2 ? 'object' : pal < 60 || greed ? 'pledge' : 'dodge', fallback: greed > 0.4 || me.p > 0.5 ? 'war' : null, answer: me.plot ? (greed ? 'deny' : 'confess') : r() < 0.2 ? 'accuse' : 'deny', charter: ['republic', 'monarchy', 'oneparty', 'dictatorship', 'junta', 'theocracy', 'council', 'crowned'].find(likes) || null, after: !G.elected(v) && me.p < 0.15 ? 'republic' : me.e > 0.2 && r() < 0.5 ? 'monarchy' : v.government !== 'theocracy' && v.blocs.church.support[v.me] > 62 && r() < 0.5 ? 'theocracy' : v.government !== 'junta' && r() < 0.35 ? 'junta' : 'dictatorship', ...(v.crown ? { wear: b.style !== 'honest' || r() < 0.5, ...(v.me === v.crown.id ? { hold: (h => h && h[1] < -2.5 && !(v.crown.pop < 40) && G.canHold(v, v.bills[h[0]]) ? h[0] : null)(hate), keep: greed * 2.4 + (me.agenda === 'ruler' ? 1.4 : 0) + me.p + (v.crown.odds - 0.5) * 6 + (r() - 0.5) > 2, decrees: v.bills.map((_, i) => i).filter(i => b.wantsBill(v, v.bills[i]) > 0) } : {}) } : {}), ...(v.council ? { stay: b.stays(v), stayed: b.lets(v) } : {}), ...(v.units && me.job === 'leader' ? { stand: b.stand(v), polls: b.holds(v) } : {}), veto: G.elected(v) && hate && hate[1] < -4 ? hate[0] : null, impeach: v.government === 'oneparty' ? boss.trust < 40 + r() * 20 || pal < 35 : boss && boss.party !== me.party && scandal > 16 + (r() * 14), decree: fav ? fav[0] : null };
   };
   // ---- the junta: fight for the job or hand it over, and keep the promise or not
   b.stand = v => { const me = v.players[v.me], mine = G.blocks(v, me), top = Math.max(0, ...v.players.filter(p => p.id !== v.me && G.canDemand(v, p)).map(p => G.blocks(v, p))); return mine / Math.max(1, top) + greed * 0.12 + (me.agenda === 'ruler' ? 0.12 : 0) + (me.trust - 50) / 200 + (r() - 0.5) * 0.3 > TUNE.junta.nerve + (v.lastWar ? 0.25 : 0) ? 'fight' : 'yield'; };

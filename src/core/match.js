@@ -157,6 +157,10 @@ export class Match {
     if (w) for (const j of JOBS) { const id = w[j]; if (Number.isInteger(id) && s.players[id] && !used.has(id) && s.players[id].jailedUntil <= s.year && Object.values(posts).filter(x => x != null).length < G.mostPicks(s) && !(s.crown && j === 'war')) { posts[j] = id; used.add(id); } }
     const g = k == null ? null : inputs[k] && !this.bots[k] ? inputs[k].guard : (this.bots[k] || this.standin[k]).guard(G.view(s, k, false)); G.setCabinet(s, w && !this.bots[b] ? posts : (this.bots[b] || this.standin[b]).cabinet(G.view(s, b, false)), Number.isInteger(g) && s.players[g] ? g : null); this.stage = 'next';
   }
+  cell(i, w) { // a half-year in prison. The game picks the pastime, the player says how it went
+    const s = this.s, p = s.players[i], c = w.cell; if (!G.behindBars(s, p)) return {}; if (!c) return { cell: { game: G.pastime(s, p), won: null, act: null } };
+    return { cell: { game: G.pastime(s, p), won: c.won === true || c.won === false ? c.won : null, prize: ['trust', 'region', 'secret'].includes(c.prize) ? c.prize : 'trust', region: Number.isInteger(c.region) ? c.region : p.home, who: Number.isInteger(c.who) && s.players[c.who] && c.who !== i ? c.who : (i + 1) % s.players.length, act: ['papers', 'friend'].includes(c.act) ? c.act : null } };
+  }
   legal(i, m, turn) { return m && (turn === 1 ? G.movesOne : G.movesTwo)(this.s, this.s.players[i]).find(x => same(x, m)) || { do: 'rest' }; }
   do_spring(inputs, deals) {
     const s = this.s, before = this.snap(), from = s.log.length, year = s.year; this.nameVote(inputs); deals.forEach(d => this.deal(d));
@@ -165,16 +169,16 @@ export class Match {
       const w = inputs[i], d = w.duty || {}, duty = { ...(G.dutyOptions(s, s.players[i])[Number.isInteger(d.pick) ? d.pick : 0] || {}) };
       if (s.players[i].job === 'treasury') Object.assign(duty, { tax: Math.sign(+d.tax || 0), borrow: Math.max(0, Math.min(2, Math.round(+d.borrow || 0))), budget: d.budget ? Object.fromEntries(SLOTS.map(k => [k, Math.max(0, Math.min(12, Math.round(+d.budget[k] || 0)))])) : null });
       if (Number.isInteger(d.heir) && s.players[d.heir]) duty.heir = d.heir; if (d.pay) duty.pay = String(d.pay); if (Number.isInteger(d.gift) && s.players[d.gift]) duty.gift = d.gift; if (Number.isInteger(d.vow)) duty.vow = d.vow; if (s.church) duty.obey = !!d.obey;
-      return { duty, move: this.legal(i, w.move, 1), bill: G.legalBills(s).find(x => w.bill && G.sameBill(x, w.bill)) || null, ...(s.council ? { motion: w.motion ? { do: String(w.motion.do), job: w.motion.job, who: w.motion.who } : null, offer: !!w.offer } : {}) };
+      return { ...this.cell(i, w), duty, move: this.legal(i, w.move, 1), bill: G.legalBills(s).find(x => w.bill && G.sameBill(x, w.bill)) || null, ...(s.council ? { motion: w.motion ? { do: String(w.motion.do), job: w.motion.job, who: w.motion.who } : null, offer: !!w.offer } : {}) };
     });
     const moves = o.map(x => x.move), was = picture(s); G.resolveOne(s, o); this.feats.spring(was, s, moves, s.log.slice(from), this.n - 1); this.names();
-    this.report = { type: 'july', year, from, to: s.log.length, before, after: this.snap(), moves, missing: this.humans().filter(i => !inputs[i]) }; this.stage = 'next';
+    this.report = { type: 'july', cells: s.cells, year, from, to: s.log.length, before, after: this.snap(), moves, missing: this.humans().filter(i => !inputs[i]) }; this.stage = 'next';
   }
   do_session(inputs, deals) { // fall orders are sealed, but nothing happens until everyone has voted
     const s = this.s; this.sat = { before: this.snap(), from: s.log.length, missing: this.humans().filter(i => !inputs[i]) }; this.nameVote(inputs); deals.forEach(d => this.deal(d));
     this.acts = this.seats.map((_, i) => {
       const b = this.brain(i, inputs); if (b) return b.two(G.view(s, i, false)); const w = inputs[i];
-      return { move: this.legal(i, w.move, 2), votes: null, impeach: !!w.impeach, decree: Number.isInteger(w.decree) ? w.decree : 0, decrees: [], ask: !!w.ask && !!SLOT_OF[s.players[i].job], address: 'dodge', answer: ['deny', 'confess', 'accuse'].includes(w.answer) ? w.answer : 'deny', charter: w.charter || null, after: w.after || null, fallback: w.fallback === 'war' ? 'war' : null, stand: w.stand === 'fight' ? 'fight' : 'yield', polls: w.polls === 'hold' ? 'hold' : 'delay', ...(s.crown ? { wear: !!w.wear, keep: !!w.keep } : {}), ...(s.council ? { stay: !!w.stay, stayed: w.stayed === 'accept' ? 'accept' : 'resist' } : {}) };
+      return { ...this.cell(i, w), move: this.legal(i, w.move, 2), votes: null, impeach: !!w.impeach, decree: Number.isInteger(w.decree) ? w.decree : 0, decrees: [], ask: !!w.ask && !!SLOT_OF[s.players[i].job], address: 'dodge', answer: ['deny', 'confess', 'accuse'].includes(w.answer) ? w.answer : 'deny', charter: w.charter || null, after: w.after || null, fallback: w.fallback === 'war' ? 'war' : null, stand: w.stand === 'fight' ? 'fight' : 'yield', polls: w.polls === 'hold' ? 'hold' : 'delay', ...(s.crown ? { wear: !!w.wear, keep: !!w.keep } : {}), ...(s.council ? { stay: !!w.stay, stayed: w.stayed === 'accept' ? 'accept' : 'resist' } : {}) };
     });
     this.stage = 'chamber'; if (s.council && !this.needs().length && this.chairWaits()) this.do_chamber({});
   }
@@ -197,7 +201,7 @@ export class Match {
     this.acts = null; this.sat = null;
     const jobs = s.players.map(p => p.job), held = s.players.map(p => p.jailedUntil > s.year), heir = s.heir, favor = [...s.favor], bills = s.bills.map(b => ({ ...b, now: s.laws[b.law] })), seats = s.players.map(p => p.seats), sat = s.players.map((_, i) => this.seated(i)), faith = s.faith || null, council = s.council ? { order: [...s.council.order], grid: s.council.grid, off: s.players.map(p => G.muted(s, p)), motions: (s.motions || []).map(x => ({ ...x, desk: s.players[x.who]?.desk ?? null })), strong: s.council.strong, next: G.chairs(s) } : null, crown = s.crown ? { id: s.crown.id, pop: s.crown.pop, level: s.crown.level, nominee: s.crown.nominee, solo: s.crown.sole === s.year } : null, troops = s.units ? s.players.map(p => G.blocks(s, p)) : null, units = s.units ? s.units.map(u => [...u]) : null, problems = s.problems.map(x => ({ ...x })), about = Object.fromEntries(s.evidence.map(e => [e.id, { about: e.about, act: e.act }])), was = s.players.map(p => p.name), press = s.laws.press; s.last = [];
     const past = picture(s); G.resolveTwo(s, a); this.feats.december(past, s, a, s.log.slice(from), this.n - 1); if (!s.over) { B.botsLearn(s, this.bots); } this.names();
-    this.report = { type: 'december', year, gov, boss, press, from, to: s.log.length, before, after: this.snap(), moves: a.map(x => x.move), votes: a.map(x => x.votes), address: a.map(x => x.address), jobs, held, sat, faith, council, crown,  grid: s.council?.grid ?? null, heir, favor, bills, seats, troops, units, problems, about, shots: s.shots.map(x => ({ ...x })), names: was, last: s.last, eco: { ...s.eco }, missing }; this.stage = 'next';
+    this.report = { type: 'december', cells: s.cells, year, gov, boss, press, from, to: s.log.length, before, after: this.snap(), moves: a.map(x => x.move), votes: a.map(x => x.votes), address: a.map(x => x.address), jobs, held, sat, faith, council, crown,  grid: s.council?.grid ?? null, heir, favor, bills, seats, troops, units, problems, about, shots: s.shots.map(x => ({ ...x })), names: was, last: s.last, eco: { ...s.eco }, missing }; this.stage = 'next';
   }
 
   do_gavel(inputs) { this.do_chamber(inputs); }

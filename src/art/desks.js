@@ -4,6 +4,7 @@ import { C, W, H, mix, BAY, D, hash, vn, put, getp, pj, rectf, Tex, mixHex, rnd,
 import { T, box, texTop, texSide, lathe, plane, runScene, PAL, cord, bez, glow, phoneParts, phoneColored, penStandParts, vetoStampParts, cupParts, clippingParts, pizzaParts, mugParts, nameplateParts, lampParts, pencilParts, cigarAshtrayParts } from './desk3d.js';
 import { world, ICON, IP } from './map.js';
 import { portrait, PW, PH } from './face.js';
+import { draw as cell } from './cell.js';
 
 const K = y => 1.45 / (1 + y * .0012), CAM = { oy: 282, s: 1.45, k: .0012, gy: .9, gz: .6 };
 const sheet = (w, h, c, k, z = .9) => { const t = new Tex(w, h, c, k, k * z); t.crisp = []; return t; }; // a texture whose print stays sharp
@@ -232,4 +233,4 @@ function opposition(cv, d) {
 export const table = cv => runScene(cv, { ...CAM, w: 480, ox: 240 }, { seat: 'pres', farY: -9, stains: [[-150, 60, 11], [160, 190, 10]], blot: null }, () => {}, { seat: 'pres', base: .8, win: 0, lamp: [0, 120, 230, .3], lampScr: [240, 60], vig: .5 });
 const LEAD = { republic: president, monarchy: monarch, oneparty: chairman, dictatorship: dictator, junta: general, theocracy: priest, council: moderator, crowned: president }, DESK = { crown: monarch, interior, treasury, war, foreign, opposition };
 export const has = job => job === 'leader' || job in DESK;
-export const draw = (cv, d) => (d.job === 'leader' ? LEAD[d.gov] || president : DESK[d.job])(cv, d);
+export const draw = (cv, d) => d.job === 'cell' ? cell(cv, d) : (d.job === 'leader' ? LEAD[d.gov] || president : DESK[d.job])(cv, d);
