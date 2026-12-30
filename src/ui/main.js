@@ -2,7 +2,7 @@
 import * as G from '../rules/engine.js';
 import { ARTICLES, REGIONS, COUNTRIES, FOES, PRIZES, LAWS, PROGRAMS, JOBS, SLOTS, BLOCS, AGENDAS, agendaText, BACKERS, SLOT_OF, GOVS, TUNE } from '../rules/data.js';
 import { room as foundRoom, cartoon, compass as wayTo, crest, CLERK } from '../art/founding.js';
-import { JOB, BLOC, ARTICLE, MOVE, ACT, DUTY, QUIZ, GOV, HOW, jobName, target, dutyLabel, billName, namesFor, SIDE, WARJOB, WAROLE, ORDER as WARDO, FATE, GOAL, FWAROLE, PRIZE, billShort, crownBill, ROYAL } from './text.js';
+import { deedWord, JOB, BLOC, ARTICLE, MOVE, ACT, DUTY, QUIZ, GOV, HOW, jobName, target, dutyLabel, billName, namesFor, SIDE, WARJOB, WAROLE, ORDER as WARDO, FATE, GOAL, FWAROLE, PRIZE, billShort, crownBill, ROYAL } from './text.js';
 import * as W from '../rules/war.js';
 import { draw as drawWar } from '../art/warmap.js';
 import { SoloTable, OnlineTable, REV } from '../net/table.js';
