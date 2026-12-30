@@ -157,7 +157,7 @@ export const TUNE = {
   coupArmy: 40,
   coupAlone: 65,          // army support at which generals move without anyone else on board
   coupRegion: 0.02, coupCapital: 0.08, coupWarned: 0.15, // odds for each region you lead, for the capital, and lost if someone talks
-  war: { riseArmy: 26, base: [9, 10.5], armyPer: 9, perBlock: 0.45, popPer: 9, dig: 1.8, walls: 1.2, nerve: 1.2, weary: 3, serve: 1.3, win: 3, winLead: 6, us: 8.5, them: 14, threat: 0.045, attack: 0.55, eager: 3.4, treason: 0.8 }, // riseArmy = army support needed to start one; dig = how much holding helps
+  war: { riseArmy: 26, base: [9, 10.5], armyPer: 9, perBlock: 0.45, popPer: 9, nerve: 1.2, raise: 3.4, raiseAbroad: 3, dig: 1.18, clear: 1.12, luck: 0.15, fed: 1.25, hungry: 0.82, visit: 1.2, leak: 1.14, trench: 1.14, wagons: 2, draft: 4, traitor: 46, weary: 3, serve: 1.3, win: 3, winLead: 6, us: 8.5, them: 18.5, threat: 0.045, attack: 0.55, eager: 3.4, treason: 0.8 }, // riseArmy = army support needed to start one, raise = soldiers a whole country sends per half-year, dig = how much holding helps, clear = how lopsided a fight must be to end, luck = how far a battle can swing, wagons = armies the Money job can feed for free
   hit: { kill: 0.1, wound: 0.4, caught: { kill: 0.3, wound: 0.4, miss: 0.5 }, plan: 50, trail: 85, watch: 0.14, nerve: 0.4 }, // assassination: odds of each result, of being caught on the spot, how much proof the plan and the shot leave, and how sharp Interior is
   // the junta. Troops come in blocks of 4,000. perHead = blocks per player when it starts, room = how many the country can pay for,
   // wait = years between demands, colonels = blocks that belong to nobody and lean with public opinion

@@ -929,7 +929,8 @@ export function view(s, id, log = true) { // log = false skips the history, whic
   if (v.crown && s.crown.id === id) v.crown.odds = Math.round(armyOdds(s) * 10) / 10; // the generals will only tell the monarch, and only roughly
   if (v.council) v.council.blocs = v.council.blocs.filter(b => b.members.includes(id));
   if (v.backing) v.backing = Object.fromEntries(Object.entries(v.backing).filter(([k, a]) => +k === id || a === id)); delete v.warned; delete v.helped; (v.shots || []).forEach(x => { if (x.by == null) delete x.by; });
-  if (v.war && v.war.side[id] != null) { const f = 1 - v.war.side[id]; if (f >= 0) { v.war.troops[f] = Math.round(v.war.troops[f] / 2) * 2; v.war.morale[f] = Math.round(v.war.morale[f] / 10) * 10; } }
+  if (v.war?.force) { const w = v.war, k = w.side[id], sure = k < 2 && w.seen[k] === w.half; for (const f of k === 2 ? [0, 1] : [1 - k]) { // the other side's armies are only ever about this big, unless your spies counted them
+      if (!sure) w.force[f] = w.force[f].map(n => n < 0.5 ? 0 : Math.max(1, Math.round(n / 2) * 2)); if (!sure) w.pool[f] = Math.round(w.pool[f] / 3) * 3; w.owing[f] = 0; w.troops[f] = sure ? w.troops[f] : Math.round(w.troops[f] / 3) * 3; w.morale[f] = Math.round(w.morale[f] / 10) * 10; w.stuck = w.stuck.map(x => x); } delete w.inside; delete w.fedBy; if (k < 2) w.sold[1 - k] = 0; }
   if (v.cells) v.cells = v.cells.map((c, i) => i === id ? c : null); delete v.stats.moves1; delete v.stats.moves2; v.me = id;
   return v;
 }
